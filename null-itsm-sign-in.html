@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
     <title>NULL ITSM — Sign In</title>
+    <script src="js/local-api-mode.js"></script>
     <script>
       /* If a valid demonstration session already exists, go straight
          to the Command Center without showing the sign-in form.
@@ -13,6 +14,7 @@
          auth module uses: sessionStorage "null-itsm-session" as
          JSON {"user": "<name>"}. */
       (function () {
+        if (document.documentElement.dataset.localApi) return;
         try {
           var raw = sessionStorage.getItem("null-itsm-session");
           if (raw) {
@@ -522,6 +524,12 @@
         .forgot { margin-top: 0.4rem; padding: 0.25rem 0.75rem; }
         .demo-note { margin-top: 0.5rem; padding-top: 0.5rem; line-height: 1.4; }
       }
+      #api-signin-note { display:none; }
+      [data-local-api] .demo-note { display:none; }
+      [data-local-api] #api-signin-note { display:block; }
+      [data-local-api]:not([data-api-ready]) #signin-form { display:none; }
+      #signin-form [hidden] { display:none !important; }
+      #signin-form select { width:100%; padding:12px; font:inherit; }
     </style>
   </head>
   <body>
@@ -583,11 +591,12 @@
       <div class="card" id="card">
           <h2 id="card-title">Sign In to NULL</h2>
 
+          <p id="api-signin-note" role="status">Loading local API sign-in. If this stays visible, reload the page.</p>
           <form id="signin-form" novalidate>
             <p class="error" id="form-error" role="alert"></p>
 
-            <div class="field">
-              <label class="visually-hidden" for="username">Username</label>
+            <div class="field" id="username-field">
+              <label class="visually-hidden" for="username" id="username-label">Username</label>
               <input
                 id="username"
                 name="username"
@@ -597,7 +606,7 @@
               />
             </div>
 
-            <div class="field">
+            <div class="field" id="password-field">
               <label class="visually-hidden" for="password">Password</label>
               <div class="password-wrap">
                 <input
@@ -623,10 +632,23 @@
               </div>
             </div>
 
+            <div class="field" id="mfa-field" hidden>
+              <label class="visually-hidden" for="mfa-code">Authenticator code</label>
+              <input id="mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit authenticator code" />
+            </div>
+            <div class="field" id="organization-field" hidden>
+              <label class="visually-hidden" for="organization">Organization</label>
+              <select id="organization"></select>
+            </div>
+            <div class="field" id="new-password-field" hidden>
+              <label class="visually-hidden" for="new-password">New password</label>
+              <input id="new-password" type="password" autocomplete="new-password" placeholder="New password" />
+            </div>
             <button type="submit" class="signin-btn" id="signin-btn">
               <span class="spinner" aria-hidden="true"></span>
               <span id="signin-label">Sign In</span>
             </button>
+            <button type="button" class="forgot" id="restart-signin" hidden>Back to sign in</button>
           </form>
 
           <button type="button" class="forgot" id="forgot">Forgot password?</button>
@@ -671,6 +693,7 @@
            have loaded; the early check in <head> handles most cases
            before render, this is the fallback once auth.js is ready. */
         document.addEventListener("DOMContentLoaded", function () {
+          if (document.documentElement.dataset.localApi) return;
           if (window.NULLAuth && typeof window.NULLAuth.redirectIfAuthed === "function") {
             window.NULLAuth.redirectIfAuthed();
             return;
@@ -700,6 +723,7 @@
 
         form.addEventListener("submit", function (event) {
           event.preventDefault();
+          if (document.documentElement.dataset.localApi) return;
           var name = username.value.trim();
           if (!name || !password.value) {
             error.textContent = "Enter your username and password to sign in.";
@@ -759,5 +783,6 @@
     </script>
     <script src="data:application/javascript;base64,LyoKICogTlVMTCBJVFNNIOKAlCBzaGFyZWQgZGVtb25zdHJhdGlvbiBhdXRoZW50aWNhdGlvbi4KICoKICogVGhpcyBpcyBhIERFTU9OU1RSQVRJT04gbG9naW4gZm9yIGEgc3RhdGljIEdpdEh1YiBQYWdlcyBkZXBsb3ltZW50LgogKiBUaGVyZSBpcyBubyBiYWNrZW5kOiB0aGUgInNlc3Npb24iIGlzIGEgZmxhZyBpbiBzZXNzaW9uU3RvcmFnZSB0aGF0CiAqIGxhc3RzIGZvciB0aGUgY3VycmVudCBicm93c2VyIHRhYiBzZXNzaW9uIG9ubHkuIEl0IGlzIE5PVCByZWFsCiAqIGF1dGhlbnRpY2F0aW9uIOKAlCBhbnlvbmUgY2FuIHNldCB0aGUgZmxhZyBmcm9tIGRldnRvb2xzLiBSZWFsCiAqIGF1dGhlbnRpY2F0aW9uIHJlcXVpcmVzIGEgc2VjdXJlIGJhY2tlbmQgdGhhdCB2ZXJpZmllcyBjcmVkZW50aWFscwogKiBzZXJ2ZXItc2lkZSBhbmQgaXNzdWVzIGEgcHJvdGVjdGVkIHNlc3Npb24gdG9rZW4uCiAqCiAqIExvYWRlZCBieSBldmVyeSBOVUxMIElUU00gcGFnZS4gRXhwb3NlcyB3aW5kb3cuTlVMTEF1dGg6CiAqICAgc2V0U2Vzc2lvbih1c2VybmFtZSkgIOKAlCByZWNvcmQgYSBzaWduZWQtaW4gZGVtb25zdHJhdGlvbiBzZXNzaW9uCiAqICAgZ2V0U2Vzc2lvbigpICAgICAgICAgIOKAlCB0aGUgc2lnbmVkLWluIHVzZXJuYW1lLCBvciBudWxsCiAqICAgaXNBdXRoZWQoKSAgICAgICAgICAgIOKAlCB0cnVlIHdoZW4gYSBkZW1vbnN0cmF0aW9uIHNlc3Npb24gZXhpc3RzCiAqICAgY2xlYXJTZXNzaW9uKCkgICAgICAgIOKAlCByZW1vdmUgdGhlIHNlc3Npb24gKG5vIG5hdmlnYXRpb24pCiAqICAgc2lnbk91dCgpICAgICAgICAgICAgIOKAlCBjbGVhciB0aGUgc2Vzc2lvbiBhbmQgZ28gdG8gdGhlIHNpZ24taW4gcGFnZQogKiAgIHJlZGlyZWN0SWZBdXRoZWQoKSAgICDigJQgb24gdGhlIHNpZ24taW4gcGFnZTogaWYgYWxyZWFkeSBzaWduZWQgaW4sCiAqICAgICAgICAgICAgICAgICAgICAgICAgICAgY29udGludWUgdG8gdGhlIENvbW1hbmQgQ2VudGVyCiAqICAgcmVxdWlyZUF1dGgoKSAgICAgICAgIOKAlCBvbiBwcm90ZWN0ZWQgcGFnZXM6IGlmIG5vdCBzaWduZWQgaW4sCiAqICAgICAgICAgICAgICAgICAgICAgICAgICAgcmVkaXJlY3QgdG8gdGhlIHNpZ24taW4gcGFnZQogKi8KKGZ1bmN0aW9uICgpIHsKICAidXNlIHN0cmljdCI7CgogIHZhciBTRVNTSU9OX0tFWSA9ICJudWxsLWl0c20tc2Vzc2lvbiI7CiAgdmFyIFNJR05fSU5fUEFHRSA9ICJudWxsLWl0c20tc2lnbi1pbi5odG1sIjsKICB2YXIgSE9NRV9QQUdFID0gIm51bGwtaXRzbS1jb21tYW5kLWNlbnRlci5odG1sIjsKCiAgLyogVGhlIHNlc3Npb24gdmFsdWUgaXMgSlNPTiBvZiBzaGFwZSB7InVzZXIiOiAiPG5hbWU+In0gdW5kZXIKICAgICBTRVNTSU9OX0tFWSDigJQgdGhlIGV4YWN0IGtleSBhbmQgc2hhcGUgYWxsIHNldmVuIGludGVybmFsIHBhZ2VzCiAgICAgZ3VhcmQgb24uIFJldHVybnMgdGhlIHNpZ25lZC1pbiB1c2VybmFtZSwgb3IgbnVsbC4gKi8KICBmdW5jdGlvbiByZWFkU2Vzc2lvbigpIHsKICAgIHRyeSB7CiAgICAgIHZhciByYXcgPSBzZXNzaW9uU3RvcmFnZS5nZXRJdGVtKFNFU1NJT05fS0VZKTsKICAgICAgaWYgKCFyYXcpIHJldHVybiBudWxsOwogICAgICB0cnkgewogICAgICAgIHZhciBwYXJzZWQgPSBKU09OLnBhcnNlKHJhdyk7CiAgICAgICAgaWYgKHBhcnNlZCAmJiB0eXBlb2YgcGFyc2VkLnVzZXIgPT09ICJzdHJpbmciICYmIHBhcnNlZC51c2VyKSB7CiAgICAgICAgICByZXR1cm4gcGFyc2VkLnVzZXI7CiAgICAgICAgfQogICAgICAgIHJldHVybiBudWxsOwogICAgICB9IGNhdGNoIChlKSB7CiAgICAgICAgcmV0dXJuIG51bGw7CiAgICAgIH0KICAgIH0gY2F0Y2ggKGUpIHsKICAgICAgcmV0dXJuIG51bGw7CiAgICB9CiAgfQoKICBmdW5jdGlvbiBjdXJyZW50UGFnZSgpIHsKICAgIHZhciBwYXRoID0gd2luZG93LmxvY2F0aW9uLnBhdGhuYW1lIHx8ICIiOwogICAgdmFyIHNsYXNoID0gcGF0aC5sYXN0SW5kZXhPZigiLyIpOwogICAgcmV0dXJuIHNsYXNoID49IDAgPyBwYXRoLnNsaWNlKHNsYXNoICsgMSkgOiBwYXRoOwogIH0KCiAgdmFyIE5VTExBdXRoID0gewogICAgc2V0U2Vzc2lvbjogZnVuY3Rpb24gKHVzZXJuYW1lKSB7CiAgICAgIHRyeSB7CiAgICAgICAgc2Vzc2lvblN0b3JhZ2Uuc2V0SXRlbSgKICAgICAgICAgIFNFU1NJT05fS0VZLAogICAgICAgICAgSlNPTi5zdHJpbmdpZnkoeyB1c2VyOiBTdHJpbmcodXNlcm5hbWUgfHwgIiIpIH0pCiAgICAgICAgKTsKICAgICAgfSBjYXRjaCAoZSkgeyAvKiBzdG9yYWdlIHVuYXZhaWxhYmxlIOKAlCBzZXNzaW9uIHNpbXBseSB3b24ndCBwZXJzaXN0ICovIH0KICAgIH0sCgogICAgZ2V0U2Vzc2lvbjogZnVuY3Rpb24gKCkgewogICAgICB2YXIgbmFtZSA9IHJlYWRTZXNzaW9uKCk7CiAgICAgIHJldHVybiBuYW1lID8gbmFtZSA6IG51bGw7CiAgICB9LAoKICAgIGlzQXV0aGVkOiBmdW5jdGlvbiAoKSB7CiAgICAgIHJldHVybiAhIXJlYWRTZXNzaW9uKCk7CiAgICB9LAoKICAgIGNsZWFyU2Vzc2lvbjogZnVuY3Rpb24gKCkgewogICAgICB0cnkgewogICAgICAgIHNlc3Npb25TdG9yYWdlLnJlbW92ZUl0ZW0oU0VTU0lPTl9LRVkpOwogICAgICB9IGNhdGNoIChlKSB7IC8qIHN0b3JhZ2UgdW5hdmFpbGFibGUgKi8gfQogICAgfSwKCiAgICBzaWduT3V0OiBmdW5jdGlvbiAoKSB7CiAgICAgIHRoaXMuY2xlYXJTZXNzaW9uKCk7CiAgICAgIC8qIHJlcGxhY2UoKSBzbyB0aGUgYnJvd3NlciBCYWNrIGJ1dHRvbiBkb2VzIG5vdCByZXR1cm4gdG8gYQogICAgICAgICBwcm90ZWN0ZWQgcGFnZSBmcm9tIGhpc3RvcnkgYWZ0ZXIgc2lnbi1vdXQuICovCiAgICAgIHdpbmRvdy5sb2NhdGlvbi5yZXBsYWNlKFNJR05fSU5fUEFHRSk7CiAgICB9LAoKICAgIHJlZGlyZWN0SWZBdXRoZWQ6IGZ1bmN0aW9uICgpIHsKICAgICAgaWYgKHRoaXMuaXNBdXRoZWQoKSAmJiBjdXJyZW50UGFnZSgpICE9PSBIT01FX1BBR0UpIHsKICAgICAgICB3aW5kb3cubG9jYXRpb24ucmVwbGFjZShIT01FX1BBR0UpOwogICAgICB9CiAgICB9LAoKICAgIHJlcXVpcmVBdXRoOiBmdW5jdGlvbiAoKSB7CiAgICAgIGlmICghdGhpcy5pc0F1dGhlZCgpKSB7CiAgICAgICAgd2luZG93LmxvY2F0aW9uLnJlcGxhY2UoU0lHTl9JTl9QQUdFKTsKICAgICAgICByZXR1cm4gZmFsc2U7CiAgICAgIH0KICAgICAgcmV0dXJuIHRydWU7CiAgICB9CiAgfTsKCiAgd2luZG93Lk5VTExBdXRoID0gTlVMTEF1dGg7CgogIC8qIFByb3RlY3RlZCBwYWdlcyBvcHQgaW4gd2l0aCBhIGRhdGEtcmVxdWlyZXMtYXV0aCBhdHRyaWJ1dGUgb24KICAgICA8Ym9keT4gKG9yIGRhdGEtcmVxdWlyZS1hdXRoIG9uIHRoaXMgc2NyaXB0IHRhZyksIG9yIGJ5IGNhbGxpbmcKICAgICBOVUxMQXV0aC5yZXF1aXJlQXV0aCgpIHRoZW1zZWx2ZXMuIFRoZSBzaWduLWluIHBhZ2UgaXRzZWxmIGlzCiAgICAgbmV2ZXIgZ3VhcmRlZC4gKi8KICB2YXIgc2NyaXB0ID0gZG9jdW1lbnQuY3VycmVudFNjcmlwdDsKICB2YXIgb3B0ZWRJbiA9CiAgICAoZG9jdW1lbnQuYm9keSAmJiBkb2N1bWVudC5ib2R5Lmhhc0F0dHJpYnV0ZSgiZGF0YS1yZXF1aXJlcy1hdXRoIikpIHx8CiAgICAoc2NyaXB0ICYmIHNjcmlwdC5oYXNBdHRyaWJ1dGUoImRhdGEtcmVxdWlyZS1hdXRoIikpOwogIGlmIChvcHRlZEluICYmIGN1cnJlbnRQYWdlKCkgIT09IFNJR05fSU5fUEFHRSkgewogICAgTlVMTEF1dGgucmVxdWlyZUF1dGgoKTsKICB9CgogIC8qIEFmdGVyIHNpZ24tb3V0LCBhIHByb3RlY3RlZCBwYWdlIHJlc3RvcmVkIGZyb20gdGhlIGJhY2svZm9yd2FyZAogICAgIGNhY2hlIG11c3Qgbm90IHN0YXkgdmlzaWJsZTogcmUtY2hlY2sgdGhlIHNlc3Npb24gd2hlbmV2ZXIgYSBwYWdlCiAgICAgaXMgc2hvd24gZnJvbSBiZmNhY2hlLiAqLwogIHdpbmRvdy5hZGRFdmVudExpc3RlbmVyKCJwYWdlc2hvdyIsIGZ1bmN0aW9uIChldmVudCkgewogICAgaWYgKAogICAgICBldmVudC5wZXJzaXN0ZWQgJiYKICAgICAgY3VycmVudFBhZ2UoKSAhPT0gU0lHTl9JTl9QQUdFICYmCiAgICAgICFOVUxMQXV0aC5pc0F1dGhlZCgpCiAgICApIHsKICAgICAgd2luZG93LmxvY2F0aW9uLnJlcGxhY2UoU0lHTl9JTl9QQUdFKTsKICAgIH0KICB9KTsKfSkoKTsK"></script>
     <script src="data:application/javascript;base64,LyoKICogTlVMTCBJVFNNIOKAlCBzaGFyZWQgYXBwbGljYXRpb24gbmF2aWdhdGlvbi4KICoKICogT25lIG1vZHVsZSBtYXAgZm9yIHRoZSB3aG9sZSBhcHBsaWNhdGlvbiBzbyBldmVyeSBwYWdlIGxpbmtzIHRvIHRoZQogKiBzYW1lIGZpbGVzLiBQYWdlcyB0aGF0IHJlbmRlciBhIG5hdmlnYXRpb24gbGlzdCBtYXJrIGl0cyBjb250YWluZXIKICogd2l0aCBbZGF0YS1udWxsLW5hdl07IHRoaXMgc2NyaXB0IGZpbGxzIGl0IHdpdGggbGlua3MgdG8gYWxsIHNldmVuCiAqIG1vZHVsZXMsIGhpZ2hsaWdodHMgdGhlIG1vZHVsZSBmb3IgdGhlIGN1cnJlbnQgcGFnZSwgYW5kIHdpcmVzIGFueQogKiBbZGF0YS1zaWduLW91dF0gZWxlbWVudCB0byBOVUxMQXV0aC5zaWduT3V0KCkuCiAqCiAqIEV4cG9zZXMgd2luZG93Lk5VTExOYXY6CiAqICAgTU9EVUxFUyAgICAgICAgICAgIOKAlCBbeyBpZCwgbGFiZWwsIGZpbGUgfV0gZm9yIHRoZSBzZXZlbiBtb2R1bGVzCiAqICAgY3VycmVudE1vZHVsZSgpICAgIOKAlCB0aGUgbW9kdWxlIG1hdGNoaW5nIHRoZSBjdXJyZW50IHBhZ2UsIG9yIG51bGwKICogICBidWlsZE5hdihjb250YWluZXIp4oCUIHJlbmRlciB0aGUgbW9kdWxlIGxpbmtzIGludG8gYSBjb250YWluZXIKICovCihmdW5jdGlvbiAoKSB7CiAgInVzZSBzdHJpY3QiOwoKICB2YXIgTU9EVUxFUyA9IFsKICAgIHsgaWQ6ICJjb21tYW5kLWNlbnRlciIsIGxhYmVsOiAiQ29tbWFuZCBDZW50ZXIiLCBmaWxlOiAibnVsbC1pdHNtLWNvbW1hbmQtY2VudGVyLmh0bWwiIH0sCiAgICB7IGlkOiAidGlja2V0cyIsIGxhYmVsOiAiU2VydmljZSBEZXNrIiwgZmlsZTogIm51bGwtaXRzbS10aWNrZXRzLmh0bWwiIH0sCiAgICB7IGlkOiAiZW5kcG9pbnRzIiwgbGFiZWw6ICJFbmRwb2ludHMiLCBmaWxlOiAibnVsbC1pdHNtLWVuZHBvaW50cy5odG1sIiB9LAogICAgeyBpZDogImNoYW5nZXMiLCBsYWJlbDogIkNoYW5nZSBNYW5hZ2VtZW50IiwgZmlsZTogIm51bGwtaXRzbS1jaGFuZ2VzLmh0bWwiIH0sCiAgICB7IGlkOiAiY21kYiIsIGxhYmVsOiAiQ29uZmlndXJhdGlvbiAvIENNREIiLCBmaWxlOiAibnVsbC1pdHNtLWNtZGIuaHRtbCIgfSwKICAgIHsgaWQ6ICJhbmFseXRpY3MiLCBsYWJlbDogIkFuYWx5dGljcyIsIGZpbGU6ICJudWxsLWl0c20tYW5hbHl0aWNzLmh0bWwiIH0sCiAgICB7IGlkOiAicGxhdGZvcm0tc2V0dGluZ3MiLCBsYWJlbDogIlBsYXRmb3JtIFNldHRpbmdzIiwgZmlsZTogIm51bGwtaXRzbS1wbGF0Zm9ybS1zZXR0aW5ncy5odG1sIiB9CiAgXTsKCiAgZnVuY3Rpb24gY3VycmVudEZpbGUoKSB7CiAgICB2YXIgcGF0aCA9IHdpbmRvdy5sb2NhdGlvbi5wYXRobmFtZSB8fCAiIjsKICAgIHZhciBzbGFzaCA9IHBhdGgubGFzdEluZGV4T2YoIi8iKTsKICAgIHJldHVybiBzbGFzaCA+PSAwID8gcGF0aC5zbGljZShzbGFzaCArIDEpIDogcGF0aDsKICB9CgogIGZ1bmN0aW9uIGN1cnJlbnRNb2R1bGUoKSB7CiAgICB2YXIgZmlsZSA9IGN1cnJlbnRGaWxlKCk7CiAgICBmb3IgKHZhciBpID0gMDsgaSA8IE1PRFVMRVMubGVuZ3RoOyBpKyspIHsKICAgICAgaWYgKE1PRFVMRVNbaV0uZmlsZSA9PT0gZmlsZSkgcmV0dXJuIE1PRFVMRVNbaV07CiAgICB9CiAgICByZXR1cm4gbnVsbDsKICB9CgogIGZ1bmN0aW9uIGJ1aWxkTmF2KGNvbnRhaW5lcikgewogICAgaWYgKCFjb250YWluZXIpIHJldHVybjsKICAgIHZhciBhY3RpdmUgPSBjdXJyZW50TW9kdWxlKCk7CiAgICB2YXIgaHRtbCA9ICIiOwogICAgZm9yICh2YXIgaSA9IDA7IGkgPCBNT0RVTEVTLmxlbmd0aDsgaSsrKSB7CiAgICAgIHZhciBtID0gTU9EVUxFU1tpXTsKICAgICAgdmFyIGlzQWN0aXZlID0gYWN0aXZlICYmIGFjdGl2ZS5pZCA9PT0gbS5pZDsKICAgICAgaHRtbCArPQogICAgICAgICc8YSBocmVmPSInICsgbS5maWxlICsgJyInICsKICAgICAgICAoaXNBY3RpdmUgPyAnIGNsYXNzPSJhY3RpdmUiIGFyaWEtY3VycmVudD0icGFnZSInIDogIiIpICsKICAgICAgICAiPiIgKyBtLmxhYmVsICsgIjwvYT4iOwogICAgfQogICAgY29udGFpbmVyLmlubmVySFRNTCA9IGh0bWw7CiAgfQoKICB3aW5kb3cuTlVMTE5hdiA9IHsKICAgIE1PRFVMRVM6IE1PRFVMRVMsCiAgICBjdXJyZW50TW9kdWxlOiBjdXJyZW50TW9kdWxlLAogICAgYnVpbGROYXY6IGJ1aWxkTmF2CiAgfTsKCiAgZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigiRE9NQ29udGVudExvYWRlZCIsIGZ1bmN0aW9uICgpIHsKICAgIHZhciBjb250YWluZXJzID0gZG9jdW1lbnQucXVlcnlTZWxlY3RvckFsbCgiW2RhdGEtbnVsbC1uYXZdIik7CiAgICBmb3IgKHZhciBpID0gMDsgaSA8IGNvbnRhaW5lcnMubGVuZ3RoOyBpKyspIHsKICAgICAgYnVpbGROYXYoY29udGFpbmVyc1tpXSk7CiAgICB9CgogICAgdmFyIHNpZ25PdXRFbHMgPSBkb2N1bWVudC5xdWVyeVNlbGVjdG9yQWxsKCJbZGF0YS1zaWduLW91dF0sIFtkYXRhLW51bGwtc2lnbm91dF0iKTsKICAgIGZvciAodmFyIGogPSAwOyBqIDwgc2lnbk91dEVscy5sZW5ndGg7IGorKykgewogICAgICBzaWduT3V0RWxzW2pdLmFkZEV2ZW50TGlzdGVuZXIoImNsaWNrIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgICAgICAgZXZlbnQucHJldmVudERlZmF1bHQoKTsKICAgICAgICBpZiAod2luZG93Lk5VTExBdXRoKSB7CiAgICAgICAgICB3aW5kb3cuTlVMTEF1dGguc2lnbk91dCgpOwogICAgICAgIH0KICAgICAgfSk7CiAgICB9CiAgfSk7Cn0pKCk7Cg=="></script>
+    <script type="module" src="js/local-sign-in.js"></script>
   </body>
 </html>
