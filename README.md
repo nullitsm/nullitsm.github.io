@@ -62,3 +62,25 @@ that it cannot see the ticket. To exercise MFA and organization choice, set
 organization's display name. Use disposable local accounts only; do not
 store credentials or authenticators in this repository. Run with `demo`
 instead of `real` to check the separate demo entry point without an API.
+
+## Editorial reference design
+
+The design review keeps the existing NULL name and working flows. The
+[`null-enterprise.html`](null-enterprise.html) entry point is a separate
+enterprise landing page; the root entry point still opens sign-in.
+Architecture and server photography already used by the project is reused
+where the reference's original photographs are unavailable. The enterprise
+CTA opens the workspace; it does not imply a configured booking service.
+
+To run the Command Center visual/interaction smoke against a local static
+server listening on port 8127:
+
+```sh
+python3 -m http.server 8127 --bind 127.0.0.1
+# From a second shell at the checkout root:
+node --test tests/reference-command-center.cjs
+```
+
+The demo shows actual browser-preview counts and empty states, not the sample
+numbers from the artwork. Service health, historical date range, and SLA
+metrics remain unconnected in the Command Center demo.

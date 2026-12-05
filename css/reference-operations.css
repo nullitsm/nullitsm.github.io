@@ -1,0 +1,109 @@
+/* Shared reference treatment for the six static operations boards. */
+:root {
+  --reference-paper: #f1ebe2;
+  --reference-surface: #f5efe7;
+  --reference-line: #cfc4b8;
+  --reference-rail: #141316;
+  --reference-action: #51257c;
+  --reference-hover: #3f1d63;
+  --reference-lavender: #c8a7e5;
+}
+body.reference-ops {
+  --bg: var(--reference-paper);
+  --paper: var(--reference-paper);
+  --paper2: var(--reference-surface);
+  --surface: var(--reference-surface);
+  --surface-2: #faf5ee;
+  --card: var(--reference-surface);
+  --border: var(--reference-line);
+  --line: var(--reference-line);
+  --line2: var(--reference-line);
+  background-color: var(--reference-paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 .27 0 0 0 0 .20 0 0 0 0 .16 0 0 0 .10 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.reference-ops .sidebar { background: var(--reference-rail); }
+.reference-ops .sidebar :is(.navbtn,.navitem,.nav-item,a).active,
+.reference-ops .sidebar .nav a.sub.active,
+.reference-ops .sidebar .nav a.sub.active .ico {
+  color: #1f122b;
+}
+.reference-ops .sidebar :is(.navbtn,.navitem,.nav-item,a).active {
+  background: linear-gradient(110deg, #dec5f2, var(--reference-lavender));
+  border-radius: 4px;
+  font-weight: 700;
+}
+.reference-ops .sidebar .nav a.active .ico { color: #392450; }
+.reference-ops .topbar {
+  background: var(--reference-paper);
+  border-color: var(--reference-line);
+}
+.reference-ops .btn-primary {
+  background: var(--reference-action);
+  color: #fff;
+  min-height: 36px;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.reference-ops .btn-primary:not(:disabled):hover { background: var(--reference-hover); }
+.reference-ops :is(.pagehead,.pageheader,.page-head,.page-header) {
+  border-bottom: 1px solid var(--reference-line);
+}
+.reference-ops :is(.filters,.header-controls) :is(input,select),
+.reference-ops .topbar .search,
+.reference-ops .btn-ghost,
+.reference-ops .btn-outline {
+  background-color: var(--reference-surface);
+  border-color: var(--reference-line);
+  border-radius: 4px;
+}
+.reference-ops :is(.kpi,.stat,.s-card,.panel) {
+  border-color: var(--reference-line);
+  border-radius: 6px;
+  box-shadow: none;
+}
+.reference-ops .kpi,
+.reference-cmdb .stat { padding-block: 10px; }
+.reference-ops :is(.pagehead,.pageheader,.page-head,.page-header) h1 {
+  letter-spacing: -.035em;
+}
+.reference-endpoints .yourdevices { margin-top: 22px; }
+.reference-settings .s-card { background: var(--reference-surface); }
+@media (min-width:1024px) {
+  .reference-ops :is(.pagehead,.pageheader,.page-head,.page-header) {
+    box-sizing: border-box;
+    min-height: 122px;
+    padding-top: 8px;
+    padding-bottom: 14px;
+  }
+  .reference-ops :is(.pagehead,.pageheader,.page-head,.page-header) h1 {
+    font-size: clamp(44px, 4vw, 62px);
+    line-height: 1;
+  }
+  .reference-ops img.banner,
+  .reference-settings .page-head img.photo,
+  .reference-tickets .page-head .ph-photo {
+    right: 0;
+    width: min(62%, 670px);
+    opacity: 1;
+    clip-path: polygon(12% 0,100% 0,100% 100%,0 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 18%);
+    mask-image: linear-gradient(to right, transparent, #000 18%);
+    filter: grayscale(1) contrast(1.1);
+  }
+  .reference-tickets .page-head { padding-right: 0; }
+  .reference-tickets .page-head .ph-photo { right: 14%; width: min(49%, 560px); }
+  .reference-tickets .page-head :is(.ph-left,.head-actions) { position: relative; z-index: 1; }
+  .reference-tickets .page-head .ph-left { max-width: 36%; }
+  .reference-tickets .page-head .head-actions { margin-left: auto; }
+  .reference-tickets .page-head .ph-photo img { object-position: center 53%; }
+  .reference-changes img.banner { object-position: 56% 37%; }
+  .reference-endpoints img.banner { object-position: 58% 40%; }
+  .reference-cmdb img.banner { object-position: 60% 42%; }
+  .reference-analytics img.banner { object-position: center 49%; }
+  .reference-settings .page-head img.photo { object-position: center 31%; }
+}
+@media (max-width:767px) {
+  .reference-ops :is(.pagehead,.pageheader,.page-head,.page-header) h1 {
+    font-size: clamp(34px,9vw,48px);
+  }
+}
