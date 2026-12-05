@@ -65,12 +65,10 @@ instead of `real` to check the separate demo entry point without an API.
 
 ## Editorial reference design
 
-The design review keeps the existing NULL name and working flows. The
-[`null-enterprise.html`](null-enterprise.html) entry point is a separate
-enterprise landing page; the root entry point still opens sign-in.
-Architecture and server photography already used by the project is reused
-where the reference's original photographs are unavailable. The enterprise
-CTA opens the workspace; it does not imply a configured booking service.
+The design review keeps the existing NULL name and working flows, and
+covers Sign-In, Command Center and the operations screens. Existing project
+photography is reused where the reference's originals are unavailable.
+The root entry point still opens sign-in.
 
 To run the Command Center visual/interaction smoke against a local static
 server listening on port 8127:
