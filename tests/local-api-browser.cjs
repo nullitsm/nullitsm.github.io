@@ -37,6 +37,7 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
   let activeRefresh = 'fixture-refresh-0';
   let activeAccess;
   let count = 0;
+  let allowEdit = true;
   const rows = [];
   const access = () => ['header', Buffer.from(JSON.stringify({ org })).toString('base64url'), 'fixture'].join('.');
   const pair = () => {
@@ -46,7 +47,7 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
   };
   const headers = {
     'access-control-allow-origin': origin,
-    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-methods': 'GET, POST, PATCH, OPTIONS',
     'access-control-allow-headers': 'authorization, content-type, x-organization-id, x-request-id',
   };
 
@@ -81,16 +82,25 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
           case '/api/v1/auth/me':
           case '/api/v1/tickets':
           case '/api/v1/auth/logout':
+          case '/api/v1/tickets/fixture-ticket':
             assert.equal(reqHeaders.authorization, 'Bearer ' + activeAccess);
             assert.equal(reqHeaders['x-organization-id'], org);
             if (path.endsWith('/me')) return send(200, {
               user_id: 'fixture', organization_id: org, organization_slug: 'example',
-              email, permissions: ['tickets:read', 'tickets:create'],
+              email, permissions: ['tickets:read', 'tickets:create', ...(allowEdit ? ['tickets:update'] : [])],
             });
             if (path.endsWith('/logout')) {
               assert.equal(data.refresh_token, activeRefresh);
               activeRefresh = null;
               return send(200, { status: 'ok' });
+            }
+            if (path.endsWith('/fixture-ticket')) {
+              if (request.method() === 'GET') return send(200, rows[0]);
+              if (data.priority === 'critical') return send(403, { detail: 'Denied' });
+              assert.equal(request.method(), 'PATCH');
+              assert.deepEqual(data, { status: 'resolved', priority: 'low' });
+              Object.assign(rows[0], data);
+              return send(200, rows[0]);
             }
             if (request.method() === 'GET') return send(200, rows);
             if (data.title === 'Denied') return send(403, { detail: 'Denied' });
@@ -130,13 +140,36 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
     await content(page, '#api-create-status', 'does not have access');
     await form.locator('[name="title"]').fill('<b>Test ticket</b>');
     await form.locator('[name="priority"]').selectOption('high');
+    await form.locator('[name="description"]').fill('<em>Detailed note</em>');
     await form.locator('button').click();
     await content(page, '#api-create-status', 'Created request INC-000001');
     await content(page, '#api-request-body', '<b>Test ticket</b>');
     assert.equal(await page.locator('#api-request-body b').count(), 0, 'ticket text is not parsed as HTML');
+    const ticketButton = page.locator('#api-request-body').getByRole('button', { name: '<b>Test ticket</b>' });
+    await ticketButton.click();
+    await content(page, '#api-ticket-description', '<em>Detailed note</em>');
+    assert.equal(await page.locator('#api-ticket-description em').count(), 0);
+    const edit = page.locator('#api-ticket-edit');
+    await edit.locator('[name="status"]').selectOption('resolved');
+    await edit.locator('[name="priority"]').selectOption('low');
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await content(page, '#api-ticket-save-status', 'Request updated.');
+    await content(page, '#api-request-body', 'resolved');
+    await edit.locator('[name="priority"]').selectOption('critical');
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await content(page, '#api-status', 'could not be updated');
+    assert.equal(await page.locator('#api-ticket-detail').isVisible(), false);
+    assert.equal(await page.locator('#api-ticket-description').textContent(), '');
+    allowEdit = false;
+
     assert.equal(await page.evaluate((accessToken) => Object.values(sessionStorage).includes(accessToken), activeAccess), false);
     await page.reload();
     await content(page, '#api-request-body', 'INC-000001');
+    await ticketButton.click();
+    await content(page, '#api-ticket-facts', 'Resolved');
+    assert.equal(await edit.isVisible(), false, 'viewer cannot edit a readable ticket');
+    await page.getByRole('button', { name: 'Close details' }).click();
+    assert.equal(await ticketButton.evaluate(el => el === document.activeElement), true);
     await page.locator('#api-sign-out').click();
     await page.waitForURL(signIn + '?api=1');
     assert.equal(activeRefresh, null);

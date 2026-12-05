@@ -299,6 +299,22 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
   #api-status, #api-create-status { min-height:1.5em; margin:10px 18px; }
   #api-create-status:empty { display:none; }
   #api-requests [hidden] { display:none !important; }
+  .api-ticket-link { appearance:none; background:none; border:0; padding:3px 0; color:var(--purple-deep); font:inherit; font-weight:650; text-align:left; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; cursor:pointer; }
+  .api-ticket-link:hover { color:var(--ink); }
+  .api-ticket-link:focus-visible, #api-ticket-heading:focus-visible { outline:2px solid var(--purple-deep); outline-offset:3px; }
+  #api-ticket-detail { margin-top:12px; }
+  #api-ticket-status, #api-ticket-save-status { margin:9px 18px; min-height:1.4em; }
+  #api-ticket-status:empty, #api-ticket-save-status:empty { display:none; }
+  #api-ticket-fields, #api-ticket-edit { padding:0 18px 16px; }
+  #api-ticket-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(124px,1fr)); gap:10px; margin:0 0 14px; }
+  #api-ticket-facts div { padding:8px 10px; border:1px solid var(--line); border-radius:4px; min-width:0; }
+  #api-ticket-facts dt { color:var(--muted); font-size:11px; font-weight:700; }
+  #api-ticket-facts dd { margin:3px 0 0; overflow-wrap:anywhere; }
+  #api-ticket-description { white-space:pre-wrap; overflow-wrap:anywhere; margin:5px 0 0; }
+  #api-ticket-edit { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+  #api-ticket-edit label { display:grid; gap:4px; }
+  #api-ticket-edit select { min-width:100px; border:1px solid var(--line); border-radius:4px; padding:7px; font:inherit; background:var(--card-2); }
+
 </style>
 </head>
 <body data-requires-auth>
@@ -471,6 +487,30 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
               <tbody id="api-request-body"></tbody>
             </table>
           </div>
+        </section>
+        <section class="panel table-panel" id="api-ticket-detail" aria-labelledby="api-ticket-heading" hidden>
+          <div class="panel-head">
+            <div><p id="api-ticket-number"></p><h3 id="api-ticket-heading" tabindex="-1">Request details</h3></div>
+            <button class="view-all" id="api-ticket-close" type="button">Close details</button>
+          </div>
+          <p id="api-ticket-status" role="status"></p>
+          <div id="api-ticket-fields" hidden>
+            <dl id="api-ticket-facts"></dl>
+            <strong>Description</strong>
+            <p id="api-ticket-description"></p>
+          </div>
+          <form id="api-ticket-edit" aria-label="Edit request" hidden>
+            <label>Status<select name="status">
+              <option value="open">Open</option><option value="in_progress">In progress</option>
+              <option value="pending">Pending</option><option value="resolved">Resolved</option><option value="closed">Closed</option>
+            </select></label>
+            <label>Priority<select name="priority">
+              <option value="low">Low</option><option value="medium">Medium</option>
+              <option value="high">High</option><option value="critical">Critical</option>
+            </select></label>
+            <button class="view-all" type="submit">Save changes</button>
+          </form>
+          <p id="api-ticket-save-status" role="status"></p>
         </section>
       </section>
       <!-- KPI cards, as on the board -->
