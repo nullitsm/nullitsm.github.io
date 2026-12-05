@@ -85,6 +85,22 @@ async function main() {
       ]);
       assert.equal(details.status(), 200);
       await requireVisible(p.locator('#api-ticket-description').getByText('Disposable local browser verification', {exact:true}));
+      await p.getByRole('button', { name: 'Assign technician', exact: true }).click();
+      const technician = p.locator('#api-ticket-technician');
+      await requireVisible(technician);
+      const eligibleId = await technician.locator('option').nth(1).getAttribute('value');
+      assert.ok(eligibleId, 'Expected an eligible test account');
+      await technician.selectOption(eligibleId);
+      await p.locator('#api-ticket-assign-form [name="reason"]').fill('Local smoke triage');
+      const [assigned] = await Promise.all([
+        p.waitForResponse(r => new URL(r.url()).pathname === path + '/assign' && r.request().method() === 'POST'),
+        p.getByRole('button', { name: 'Save assignment' }).click(),
+      ]);
+      assert.equal(assigned.status(), 200);
+      assert.equal((await assigned.json()).assignee_id, eligibleId);
+      await requireVisible(p.locator('#api-ticket-activity-list').getByText('Technician assigned', {exact:true}));
+      await requireVisible(p.locator('#api-ticket-activity-list').getByText('Local smoke triage', {exact:true}));
+      console.log('PASS real browser assigns an eligible technician and reads the recorded ticket event');
       await p.locator('#api-ticket-edit [name="status"]').selectOption('resolved');
       await p.locator('#api-ticket-edit [name="priority"]').selectOption('high');
       const [updated] = await Promise.all([
@@ -101,6 +117,8 @@ async function main() {
       await ticketButton.click();
       await requireVisible(p.locator('#api-ticket-facts').getByText('Resolved', {exact:true}));
       await requireVisible(p.locator('#api-ticket-facts').getByText('High', {exact:true}));
+      await requireVisible(p.locator('#api-ticket-facts').getByText('Assigned to technician', {exact:true}));
+      await requireVisible(p.locator('#api-ticket-activity-list').getByText('Technician assigned', {exact:true}));
       console.log('PASS real browser opens ticket details and retains authorized status/priority after reload');
       if (!process.env.NULL_SMOKE_TOTP && !process.env.NULL_SMOKE_ORG) {
         const other = await isolatedContext();

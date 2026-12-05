@@ -39,6 +39,8 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
   let count = 0;
   let allowEdit = true;
   const rows = [];
+  const entries = [];
+  const technicianId = '49b04522-5d3e-44a0-a014-fbd0786ed897';
   const access = () => ['header', Buffer.from(JSON.stringify({ org })).toString('base64url'), 'fixture'].join('.');
   const pair = () => {
     activeAccess = access();
@@ -83,30 +85,48 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
           case '/api/v1/tickets':
           case '/api/v1/auth/logout':
           case '/api/v1/tickets/fixture-ticket':
+          case '/api/v1/tickets/eligible-technicians':
+          case '/api/v1/tickets/fixture-ticket/assign':
+          case '/api/v1/tickets/fixture-ticket/timeline':
             assert.equal(reqHeaders.authorization, 'Bearer ' + activeAccess);
             assert.equal(reqHeaders['x-organization-id'], org);
             if (path.endsWith('/me')) return send(200, {
               user_id: 'fixture', organization_id: org, organization_slug: 'example',
-              email, permissions: ['tickets:read', 'tickets:create', ...(allowEdit ? ['tickets:update'] : [])],
+              email, permissions: ['tickets:read', 'tickets:create', ...(allowEdit ? ['tickets:update', 'tickets:assign'] : [])],
             });
             if (path.endsWith('/logout')) {
               assert.equal(data.refresh_token, activeRefresh);
               activeRefresh = null;
               return send(200, { status: 'ok' });
             }
+            if (path.endsWith('/eligible-technicians')) {
+              assert.equal(new URL(request.url()).searchParams.get('ticket_id'), rows[0].id);
+              return send(200, [{ user_id: technicianId, full_name: 'Eligible Technician' }]);
+            }
+            if (path.endsWith('/assign')) {
+              assert.equal(request.method(), 'POST');
+              assert.deepEqual(data, { user_id: technicianId, reason: 'Tier 2 triage' });
+              rows[0].assignee_id = technicianId;
+              rows[0].assignment_state = 'technician_assigned';
+              entries.push({ kind: 'event', event_type: 'assigned', summary: { reason: data.reason }, created_at: '2026-12-05T01:04:00Z' });
+              return send(200, rows[0]);
+            }
+            if (path.endsWith('/timeline')) return send(200, { ticket_id: rows[0].id, entries });
             if (path.endsWith('/fixture-ticket')) {
               if (request.method() === 'GET') return send(200, rows[0]);
               if (data.priority === 'critical') return send(403, { detail: 'Denied' });
               assert.equal(request.method(), 'PATCH');
               assert.deepEqual(data, { status: 'resolved', priority: 'low' });
               Object.assign(rows[0], data);
+              entries.push({ kind: 'event', event_type: 'resolved', summary: {}, created_at: '2026-12-05T01:02:00Z' });
               return send(200, rows[0]);
             }
             if (request.method() === 'GET') return send(200, rows);
             if (data.title === 'Denied') return send(403, { detail: 'Denied' });
             assert.equal(data.title, '<b>Test ticket</b>');
             assert.equal(data.priority, 'high');
-            rows.push({ ...data, id: 'fixture-ticket', number: 'INC-000001', status: 'open', created_at: '2026-12-05T01:00:00Z' });
+            rows.push({ ...data, id: 'fixture-ticket', number: 'INC-000001', status: 'open', assignment_state: 'unassigned', created_at: '2026-12-05T01:00:00Z' });
+            entries.push({ kind: 'event', event_type: 'created', summary: {}, created_at: '2026-12-05T01:00:00Z' });
             return send(201, rows[0]);
           default:
             throw new Error('Unexpected browser API path ' + path);
@@ -155,6 +175,15 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await content(page, '#api-ticket-save-status', 'Request updated.');
     await content(page, '#api-request-body', 'resolved');
+    await content(page, '#api-ticket-activity-list', 'Resolved');
+    await page.getByRole('button', { name: 'Assign technician', exact: true }).click();
+    const assign = page.locator('#api-ticket-assign-form');
+    await assign.locator('[name="technician"]').selectOption(technicianId);
+    await assign.locator('[name="reason"]').fill('Tier 2 triage');
+    await assign.getByRole('button', { name: 'Save assignment' }).click();
+    await content(page, '#api-ticket-assignment-status', 'Assigned to Eligible Technician');
+    await content(page, '#api-ticket-activity-list li:first-child', 'Technician assigned');
+    await content(page, '#api-ticket-activity-list li:first-child', 'Tier 2 triage');
     await edit.locator('[name="priority"]').selectOption('critical');
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await content(page, '#api-status', 'could not be updated');
@@ -168,6 +197,8 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
     await ticketButton.click();
     await content(page, '#api-ticket-facts', 'Resolved');
     assert.equal(await edit.isVisible(), false, 'viewer cannot edit a readable ticket');
+    assert.equal(await page.locator('#api-ticket-show-assignment').isVisible(), false, 'viewer cannot assign a readable ticket');
+    await content(page, '#api-ticket-activity-list', 'Technician assigned');
     await page.getByRole('button', { name: 'Close details' }).click();
     assert.equal(await ticketButton.evaluate(el => el === document.activeElement), true);
     await page.locator('#api-sign-out').click();

@@ -1001,6 +1001,25 @@ export class NullApiClient {
     });
   }
 
+  /** Ticket activity already filtered by the API to the caller's visibility. */
+  async ticketTimeline(ticketId) {
+    return this.request(`/api/v1/tickets/${encodeURIComponent(ticketId)}/timeline`);
+  }
+
+  /** Active eligible technicians for this ticket's current assignment scope. */
+  async eligibleTechnicians(ticketId) {
+    const query = new URLSearchParams({ ticket_id: ticketId });
+    return this.request(`/api/v1/tickets/eligible-technicians?${query}`);
+  }
+
+  /** Assign a ticket; the API authorizes and rechecks eligibility at submission. */
+  async assignTicket(ticketId, userId, reason = '') {
+    return this.request(`/api/v1/tickets/${encodeURIComponent(ticketId)}/assign`, {
+      method: 'POST',
+      body: { user_id: userId, reason },
+    });
+  }
+
   // ------------------------------------------------------- endpoints (Phase 3)
 
   /**
