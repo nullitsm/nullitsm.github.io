@@ -44,6 +44,15 @@
       var parts = String(s.user).split(/\s+/);
       av.textContent = ((parts[0] || 'J')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
     }
+    /* Canonical top bar (all internal pages): same derivation via session hooks.
+       Initials rule matches the site's established behavior: first letter of
+       each of the first two words ("test" -> "T", "Jamiah McQuiller" -> "JM"). */
+    var words = String(s.user).trim().split(/\s+/).filter(Boolean);
+    var init = words.map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase();
+    var els = document.querySelectorAll('[data-session-user]');
+    for (var i = 0; i < els.length; i++) els[i].textContent = s.user;
+    var avs = document.querySelectorAll('[data-session-avatar]');
+    for (var j = 0; j < avs.length; j++) avs[j].textContent = init;
   }
 
   function wireSignOut() {

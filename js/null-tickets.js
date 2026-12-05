@@ -1,0 +1,1495 @@
+/* NULL ITSM — ticket workstream client (js/null-tickets.js)
+ *
+ * Shared client for the 8 ticket-workstream specs. Lives ALONGSIDE the
+ * frozen bridge (js/null-api.js / the inlined <!-- NULL-API --> block) and
+ * never edits it. Every call goes through window.NULLApi.getClient()
+ * (baseUrl + "/api/v1/..." paths, Bearer <redacted> + auto refresh).
+ *
+ * API-mode rule: when the bridge reports a configured, reachable backend
+ * AND an API session exists, pages read/write tickets through PostgreSQL
+ * only — no localStorage ticket path. When there is no backend configured
+ * (file://, live host) the pages keep their demo behaviour untouched.
+ * A configured-but-down backend does NOT silently fall back: pages show
+ * an honest "backend unreachable" banner over the demo data.
+ */
+(function () {
+  "use strict";
+
+  var NS = (window.NULLTickets = window.NULLTickets || {});
+  var API = "/api/v1";
+
+  /* ---------------- small helpers ---------------- */
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+  function cap(s) {
+    s = String(s == null ? "" : s);
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  }
+  function relTime(iso) {
+    if (!iso) return "—";
+    var t = Date.parse(iso);
+    if (isNaN(t)) return "—";
+    var diff = Date.now() - t;
+    if (diff < 45 * 1000) return "Just now";
+    if (diff < 3600 * 1000) return Math.floor(diff / 60000) + "m ago";
+    if (diff < 86400 * 1000) return Math.floor(diff / 3600000) + "h ago";
+    if (diff < 7 * 86400 * 1000) return Math.floor(diff / 86400000) + "d ago";
+    var d = new Date(t);
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  }
+  function fmtDateTime(iso) {
+    if (!iso) return "—";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "—";
+    return d.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  function dueText(iso) {
+    if (!iso) return null;
+    var t = Date.parse(iso);
+    if (isNaN(t)) return null;
+    var diff = t - Date.now();
+    if (diff < 0) return "Overdue";
+    if (diff < 3600 * 1000) return "Due in " + Math.max(1, Math.round(diff / 60000)) + "m";
+    if (diff < 86400 * 1000) return "Due in " + Math.round(diff / 3600000) + "h";
+    return "Due " + new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+  function q(path, params) {
+    if (!params) return path;
+    var parts = [];
+    Object.keys(params).forEach(function (k) {
+      var v = params[k];
+      if (v === undefined || v === null || v === "") return;
+      parts.push(encodeURIComponent(k) + "=" + encodeURIComponent(v));
+    });
+    return parts.length ? path + "?" + parts.join("&") : path;
+  }
+  function errMessage(err) {
+    if (!err) return "Request failed.";
+    if (typeof err === "string") return err;
+    if (err.detail) return typeof err.detail === "string" ? err.detail : "Validation failed.";
+    if (err.message) return err.message;
+    return "Request failed (status " + (err.status || "?") + ").";
+  }
+
+  /* ---------------- API-mode detection ---------------- */
+  // States: 'demo' | 'api' | 'down' | 'signedout'. Resolved once, cached.
+  var _state = null;
+  var _stateWaiters = [];
+  function resolveState() {
+    if (_state) return Promise.resolve(_state);
+    return new Promise(function (resolve) {
+      _stateWaiters.push(resolve);
+      if (_stateWaiters.length > 1) return;
+      var waited = 0;
+      var timer = setInterval(function () {
+        waited += 100;
+        var B = window.NULLApi;
+        if (B) {
+          clearInterval(timer);
+          finish();
+          return;
+        }
+        if (waited >= 5000) {
+          clearInterval(timer);
+          finish();
+        }
+      }, 100);
+      function finish() {
+        var B = window.NULLApi;
+        var st = "demo";
+        if (B && typeof B.isConfigured === "function" && B.isConfigured()) {
+          // Configured: reachability is async; resolve after checkApi.
+          B.checkApi().then(function (ok) {
+            if (!ok) st = "down";
+            else if (!B.hasApiSession()) st = "signedout";
+            else st = "api";
+            _state = st;
+            flush(st);
+          });
+          return;
+        }
+        _state = st;
+        flush(st);
+      }
+      function flush(st) {
+        var ws = _stateWaiters;
+        _stateWaiters = [];
+        ws.forEach(function (fn) { fn(st); });
+      }
+    });
+  }
+  function whenReady(cb) {
+    resolveState().then(cb);
+  }
+  function isApi() { return _state === "api"; }
+
+  /* ---------------- raw request ---------------- */
+  function req(path, opts) {
+    return window.NULLApi.getClient().request(path, opts || {});
+  }
+
+  /* ---------------- cached identity ---------------- */
+  var _me = null; // {user_id, organization_id, permissions:[], modules:[]}
+  function me(force) {
+    if (_me && !force) return Promise.resolve(_me);
+    return req(API + "/me/permissions").then(function (d) {
+      _me = d || {};
+      _me.permissions = _me.permissions || [];
+      _me.modules = _me.modules || [];
+      return _me;
+    });
+  }
+  function hasPerm(code) {
+    return !!(_me && _me.permissions.indexOf(code) !== -1);
+  }
+  function hasModule(key) {
+    return !!(_me && _me.modules.indexOf(key) !== -1);
+  }
+
+  var _ctx = null; // intake context: {user_id, full_name, email, department, team, organization_id, organization_name, location, devices:[]}
+  function intakeContext(force) {
+    if (_ctx && !force) return Promise.resolve(_ctx);
+    return req(API + "/tickets/intake/context").then(function (d) {
+      _ctx = d || {};
+      if (_ctx.user_id) rememberPeople([{ user_id: _ctx.user_id, full_name: _ctx.full_name, initials: initialsOf(_ctx.full_name) }]);
+      return _ctx;
+    });
+  }
+
+  var _groups = null; // AssignmentGroupOut[]
+  function groups(force) {
+    if (_groups && !force) return Promise.resolve(_groups);
+    return req(API + "/assignment-groups?limit=200").then(function (d) {
+      _groups = Array.isArray(d) ? d : [];
+      return _groups;
+    });
+  }
+  function activeGroups() {
+    return (_groups || []).filter(function (g) { return g.is_active; });
+  }
+  function groupName(id) {
+    if (!id) return "";
+    var g = (_groups || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    return g ? g.name : "";
+  }
+  function groupById(id) {
+    return (_groups || []).filter(function (x) { return String(x.id) === String(id); })[0] || null;
+  }
+
+  /* ---------------- name resolution ----------------
+     The backend returns author/assignee IDs without display names on
+     comments and timeline entries. Names come from the eligible-
+     technician and mention-autocomplete endpoints (and the intake
+     context / me). Anything unresolvable renders as "Unknown user" —
+     never invented. */
+  var _names = {}; // user_id -> {name, initials}
+  function initialsOf(name) {
+    if (!name) return "?";
+    var parts = String(name).trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+  }
+  function rememberPeople(list) {
+    (list || []).forEach(function (p) {
+      if (!p || !p.user_id) return;
+      _names[String(p.user_id)] = {
+        name: p.full_name || p.name || "Unknown user",
+        initials: p.initials || initialsOf(p.full_name || p.name || "?"),
+      };
+    });
+  }
+  function displayName(id) {
+    if (!id) return "Unassigned";
+    var n = _names[String(id)];
+    return n ? n.name : "Unknown user";
+  }
+  function displayInitials(id) {
+    var n = _names[String(id)];
+    return n ? n.initials : "?";
+  }
+
+  /* ---------------- tickets ---------------- */
+  function listTickets(params) {
+    return req(q(API + "/tickets", Object.assign({ limit: 500 }, params || {})));
+  }
+  function getTicket(id) {
+    return req(API + "/tickets/" + encodeURIComponent(id));
+  }
+  function getTicketByNumber(number) {
+    return req(q(API + "/tickets", { search: number, limit: 10 })).then(function (rows) {
+      rows = Array.isArray(rows) ? rows : [];
+      var hit = rows.filter(function (t) { return String(t.number).toUpperCase() === String(number).toUpperCase(); })[0];
+      if (!hit) throw new Error("Ticket " + number + " was not found in this organization.");
+      return hit;
+    });
+  }
+  function getQueue(params) {
+    return req(q(API + "/tickets/queue", Object.assign({ limit: 50 }, params || {})));
+  }
+  function createIntake(body) {
+    return req(API + "/tickets/intake", { method: "POST", body: body });
+  }
+  function updateTicket(id, body) {
+    return req(API + "/tickets/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function assignTicket(id, userId, reason, note) {
+    return req(API + "/tickets/" + encodeURIComponent(id) + "/assign", {
+      method: "POST", body: { user_id: userId, reason: reason || "", note: note || "" },
+    });
+  }
+  function assignGroup(id, groupId, reason, note) {
+    return req(API + "/tickets/" + encodeURIComponent(id) + "/assign-group", {
+      method: "POST", body: { group_id: groupId, reason: reason || "", note: note || "" },
+    });
+  }
+  function returnToQueue(id, reason) {
+    return req(API + "/tickets/" + encodeURIComponent(id) + "/return-to-queue", {
+      method: "POST", body: { reason: reason || "" },
+    });
+  }
+  function escalateTicket(id) {
+    return req(API + "/tickets/" + encodeURIComponent(id) + "/escalate", { method: "POST", body: {} });
+  }
+  function getComments(id) {
+    return req(API + "/tickets/" + encodeURIComponent(id) + "/comments");
+  }
+  function postComment(id, body, isInternal, mentions) {
+    return req(API + "/tickets/" + encodeURIComponent(id) + "/comments", {
+      method: "POST",
+      body: { body: body, is_internal: !!isInternal, mentions: mentions || [] },
+    });
+  }
+  function getTimeline(id) {
+    return req(API + "/tickets/" + encodeURIComponent(id) + "/timeline");
+  }
+  function getAssignmentHistory(id) {
+    return req(API + "/tickets/" + encodeURIComponent(id) + "/assignment-history");
+  }
+  function eligibleTechnicians(ticketId, groupId) {
+    return req(q(API + "/tickets/eligible-technicians", { ticket_id: ticketId || undefined, group_id: groupId || undefined }))
+      .then(function (rows) { rememberPeople(rows); return rows; });
+  }
+  function mentionAutocomplete(ticketId, query) {
+    return req(q(API + "/tickets/" + encodeURIComponent(ticketId) + "/mentions/autocomplete", { q: query || "" }))
+      .then(function (rows) { rememberPeople(rows); return rows; });
+  }
+  function bulkAssign(ticketIds, groupId, userId, reason) {
+    var body = { ticket_ids: ticketIds, reason: reason || "" };
+    if (groupId) body.group_id = groupId;
+    if (userId) body.user_id = userId;
+    return req(API + "/tickets/queue/bulk-assign", { method: "POST", body: body });
+  }
+
+  /* ---------------- assignment groups ---------------- */
+  function createGroup(body) {
+    return req(API + "/assignment-groups", { method: "POST", body: body });
+  }
+  function updateGroup(id, body) {
+    return req(API + "/assignment-groups/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteGroup(id) {
+    return req(API + "/assignment-groups/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function groupWorkload(id) {
+    return req(API + "/assignment-groups/" + encodeURIComponent(id) + "/workload");
+  }
+  function groupMembers(id) {
+    return req(API + "/assignment-groups/" + encodeURIComponent(id) + "/members");
+  }
+  function addGroupMember(id, userId) {
+    return req(API + "/assignment-groups/" + encodeURIComponent(id) + "/members", {
+      method: "POST", body: { user_id: userId },
+    });
+  }
+  function removeGroupMember(id, userId) {
+    return req(API + "/assignment-groups/" + encodeURIComponent(id) + "/members/" + encodeURIComponent(userId), { method: "DELETE" });
+  }
+
+  /* ---------------- dashboards / notifications / email ---------------- */
+  function dashboardsMe() {
+    return req(API + "/dashboards/me");
+  }
+  function unreadCount() {
+    return req(API + "/notifications/unread-count").then(function (d) {
+      if (d && typeof d.unread === "number") return d.unread;
+      if (d && typeof d.total === "number") return d.total;
+      return 0;
+    });
+  }
+  function listNotifications(limit) {
+    return req(q(API + "/notifications", { limit: limit || 20 }));
+  }
+  function markRead(id) {
+    return req(API + "/notifications/" + encodeURIComponent(id) + "/read", { method: "POST", body: {} });
+  }
+  function markAllRead() {
+    return req(API + "/notifications/read-all", { method: "POST", body: {} });
+  }
+  function mailboxRoles() {
+    return req(API + "/email/mailboxes/roles");
+  }
+  function gmailAuthorizeUrl(role) {
+    return req(q(API + "/email/mailboxes/gmail/authorize", { role: role }));
+  }
+
+  /* ---------------- mapping ---------------- */
+  var PRI = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
+  function priLabel(p) { return PRI[String(p || "").toLowerCase()] || "Medium"; }
+  var STATUS = { open: "Open", in_progress: "In Progress", pending: "Pending", resolved: "Resolved", closed: "Closed", on_hold: "On Hold" };
+  function statusLabel(s) { return STATUS[String(s || "").toLowerCase()] || "Open"; }
+  var SOURCE = { portal: "Portal", email: "Email", api: "API", import: "Import" };
+  function sourceLabel(s) { return SOURCE[String(s || "").toLowerCase()] || cap(s || "Portal"); }
+  function slaText(t) {
+    if (t.sla_breached) return "Breached";
+    var d = dueText(t.resolution_due_at) || dueText(t.first_response_due_at);
+    return d || "—";
+  }
+  function slaState(t) {
+    if (t.sla_breached) return "breached";
+    var due = t.resolution_due_at || t.first_response_due_at;
+    if (!due) return "";
+    var ms = Date.parse(due) - Date.now();
+    if (ms < 0) return "breached";
+    if (ms < 4 * 3600 * 1000) return "warn";
+    return "";
+  }
+  // Map a backend TicketOut to the shape the demo list/detail pages render.
+  // `mineId` (optional) marks the caller's own tickets for the "My Tickets" tab.
+  function mapTicket(t, mineId) {
+    var st = slaState(t);
+    return {
+      uuid: t.id,
+      id: t.number, // display number, e.g. INC-000001
+      title: t.title,
+      category: t.category || "General",
+      subcategory: t.subcategory || "",
+      priority: priLabel(t.priority),
+      priorityKey: String(t.priority || "medium").toLowerCase(),
+      status: String(t.status || "open").toLowerCase(),
+      statusLabel: statusLabel(t.status),
+      sla: slaText(t),
+      slaState: st,
+      assignee: t.assignee_id ? displayName(t.assignee_id) : "Unassigned",
+      assigneeId: t.assignee_id || null,
+      requesterId: t.requester_id || null,
+      requesterName: t.requester_id ? displayName(t.requester_id) : "—",
+      group: groupName(t.assignment_group_id) || "",
+      groupId: t.assignment_group_id || null,
+      assignmentState: t.assignment_state || "unassigned",
+      source: sourceLabel(t.source),
+      sourceKey: String(t.source || "portal").toLowerCase(),
+      requestType: t.request_type || "incident",
+      impact: t.impact || "",
+      urgency: t.urgency || "",
+      affectedService: t.affected_service || "",
+      desc: t.description || "",
+      created: t.created_at,
+      updated: relTime(t.updated_at),
+      updatedSort: -Date.parse(t.updated_at || t.created_at || 0),
+      _mine: !!(mineId && t.assignee_id && String(t.assignee_id) === String(mineId)),
+      _raw: t,
+    };
+  }
+  function ticketUrl(t) {
+    return "null-itsm-ticket-detail.html?id=" + encodeURIComponent(t.id || t.uuid);
+  }
+
+  /* ---------------- banners ---------------- */
+  function injectStyle() {
+    if (document.getElementById("null-tickets-style")) return;
+    var st = document.createElement("style");
+    st.id = "null-tickets-style";
+    st.textContent = [
+      ".null-api-banner{margin:14px 22px 0;padding:12px 16px;border-radius:10px;font-size:13.5px;line-height:1.5;border:1px solid}",
+      ".null-api-banner.down{background:#FFF4E0;border-color:#E8C87A;color:#5C430A}",
+      ".null-api-banner.signedout{background:#F3EDFB;border-color:#C9A8E8;color:#3D2A5C}",
+      ".null-api-banner a{font-weight:700;color:inherit}",
+      ".null-api-banner b{font-weight:700}",
+      ".null-denied{max-width:640px;margin:60px auto;padding:32px 28px;background:#FBF9F4;border:1px solid #E5DED2;border-radius:14px;text-align:center}",
+      ".null-denied h2{font-family:Georgia,'Times New Roman',serif;font-size:28px;margin:0 0 10px}",
+      ".null-denied p{color:#5A544A;line-height:1.6;margin:0 0 18px}",
+      ".null-denied .btn{display:inline-block;background:#171512;color:#F5F1E6;border-radius:8px;padding:10px 18px;text-decoration:none;font-weight:700}",
+      ".null-notif-panel{position:fixed;width:360px;max-width:calc(100vw - 24px);max-height:440px;overflow:auto;background:#FBF9F4;border:1px solid #E5DED2;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:9999;font-size:13.5px}",
+      ".null-notif-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #E5DED2;font-weight:700}",
+      ".null-notif-head button{border:0;background:none;color:#6B4E9E;font-weight:700;cursor:pointer;font-size:12.5px}",
+      ".null-notif-item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #EFE9DC;background:none;padding:11px 14px;cursor:pointer;font:inherit;color:inherit}",
+      ".null-notif-item:hover{background:#F3EEE1}",
+      ".null-notif-item.unread{background:#F3EDFB}",
+      ".null-notif-item .nt-type{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6B4E9E;margin-right:6px}",
+      ".null-notif-item .nt-time{color:#8A8375;font-size:12px}",
+      ".null-notif-item .nt-title{font-weight:700;margin:2px 0}",
+      ".null-notif-item .nt-body{color:#5A544A;line-height:1.45}",
+      ".null-notif-empty{padding:22px 14px;text-align:center;color:#8A8375}",
+      ".null-mention-list{position:absolute;z-index:9998;background:#fff;border:1px solid #DDD5C5;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.16);max-height:220px;overflow:auto;min-width:260px}",
+      ".null-mention-item{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:8px 10px;cursor:pointer;font:inherit;text-align:left}",
+      ".null-mention-item.sel,.null-mention-item:hover{background:#F3EDFB}",
+      ".null-mention-ava{width:26px;height:26px;border-radius:50%;background:#171512;color:#F5F1E6;display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 auto}",
+      ".null-mention-item .nm-name{font-weight:700}",
+      ".null-mention-item .nm-meta{color:#8A8375;font-size:12px}",
+      ".null-mention-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}",
+      ".null-mention-chip{background:#F3EDFB;border:1px solid #C9A8E8;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;color:#3D2A5C}",
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+  function showApiBanner(kind) {
+    injectStyle();
+    if (document.getElementById("null-api-banner")) return;
+    var main = document.querySelector("main") || document.body;
+    var div = document.createElement("div");
+    div.id = "null-api-banner";
+    div.className = "null-api-banner " + kind;
+    if (kind === "down") {
+      div.innerHTML = "<b>The NULL backend is unreachable right now.</b> This page is showing browser-stored demo data, not live tickets. Live data returns when the backend is back — nothing here has been sent to the server.";
+    } else if (kind === "signedout") {
+      div.innerHTML = "<b>Live backend available — sign in to connect.</b> You are signed in to the demo view. <a href=\"null-itsm-sign-in.html\">Sign in with your NULL account</a> to load live tickets from the backend.";
+    }
+    if (main.firstChild) main.insertBefore(div, main.firstChild);
+    else main.appendChild(div);
+  }
+
+  /* ---------------- navigation gating (spec 1) ---------------- */
+  // Sidebar href -> backend module key. null = not a backend module (left alone).
+  var MODULE_LINKS = {
+    "null-itsm-command-center.html": "dashboards",
+    "null-itsm-tickets.html": "tickets",
+    "null-itsm-ticket-queue.html": "tickets",
+    "null-itsm-ticket-detail.html": "tickets",
+    "null-itsm-requests.html": "requests",
+    "null-itsm-knowledge-base.html": "knowledge_base",
+    "null-itsm-service-catalog.html": null,
+    "null-itsm-endpoints.html": "endpoints",
+    "null-itsm-patching.html": "patching",
+    "null-itsm-vulnerabilities.html": "vulnerabilities",
+    "null-itsm-cmdb.html": "assets",
+    "null-itsm-changes.html": "changes",
+    "null-itsm-problem-management.html": "problems",
+    "null-itsm-analytics.html": "reports",
+    "null-itsm-platform-settings.html": "organizations",
+    "null-itsm-assignment-groups.html": "assignment_groups",
+    "null-itsm-organization-users.html": "users",
+  };
+  var MODULE_LABELS = {
+    dashboards: "Command Center", tickets: "Tickets", requests: "Requests",
+    knowledge_base: "Knowledge Base", endpoints: "Endpoints", patching: "Patching",
+    vulnerabilities: "Vulnerabilities", assets: "CMDB", changes: "Changes",
+    problems: "Problem Management", reports: "Reports & Analytics",
+    organizations: "Platform Settings", assignment_groups: "Assignment Groups",
+    users: "Organization Users",
+  };
+  // Returns true when the CURRENT page is denied (caller must stop rendering).
+  function applyNavGating() {
+    if (!_me) return false;
+    var current = (window.location.pathname.split("/").pop() || "").toLowerCase();
+    var currentModule = MODULE_LINKS[current];
+    var denied = false;
+    if (currentModule && !hasModule(currentModule)) {
+      denied = true;
+      showAccessDenied(MODULE_LABELS[currentModule] || currentModule);
+    }
+    // Hide sidebar links the caller may not open. Never hardcode by role name.
+    var links = document.querySelectorAll("aside a[href], nav a[href], .sidebar a[href]");
+    var hiddenByGroup = {};
+    var totalByGroup = {};
+    links.forEach(function (a) {
+      var href = (a.getAttribute("href") || "").split("?")[0].split("#")[0];
+      var file = href.split("/").pop().toLowerCase();
+      var mod = MODULE_LINKS[file];
+      if (!mod) return;
+      var group = a.closest(".nav-group");
+      var gid = group ? (group.id || group.className) : "";
+      totalByGroup[gid] = (totalByGroup[gid] || 0) + 1;
+      if (!hasModule(mod)) {
+        a.style.display = "none";
+        a.setAttribute("aria-hidden", "true");
+        hiddenByGroup[gid] = (hiddenByGroup[gid] || 0) + 1;
+      }
+    });
+    // Hide a nav group whose every link is hidden.
+    document.querySelectorAll(".nav-group").forEach(function (g) {
+      var gid = g.id || g.className;
+      if (totalByGroup[gid] && hiddenByGroup[gid] === totalByGroup[gid]) g.style.display = "none";
+    });
+    return denied;
+  }
+  function showAccessDenied(moduleLabel) {
+    injectStyle();
+    var main = document.querySelector("main") || document.body;
+    var div = document.createElement("div");
+    div.className = "null-denied";
+    div.innerHTML = "<h2>Access denied</h2><p>You don’t have permission to open <b>" + esc(moduleLabel || "this module") + "</b>. " +
+      "Your access is set by your organization administrator — if you need it, ask them to grant it.</p>" +
+      "<a class=\"btn\" href=\"null-itsm-command-center.html\">Return to Command Center</a>";
+    main.innerHTML = "";
+    main.appendChild(div);
+    document.title = "Access denied — NULL ITSM";
+  }
+
+  /* ---------------- bell notifications (spec 8) ---------------- */
+  var _bellWired = false;
+  var _notifPanel = null;
+  function initBell() {
+    if (_bellWired) return;
+    var btn = document.getElementById("bellBtn");
+    if (!btn) return;
+    _bellWired = true;
+    injectStyle();
+    // Drop the demo toast handler(s) attached to this button by cloning it.
+    var clone = btn.cloneNode(true);
+    clone.removeAttribute("data-toast");
+    btn.parentNode.replaceChild(clone, btn);
+    btn = clone;
+    refreshBellBadge();
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      toggleNotifPanel(btn);
+    });
+    document.addEventListener("click", function (e) {
+      if (_notifPanel && !_notifPanel.contains(e.target) && e.target !== btn && !btn.contains(e.target)) closeNotifPanel();
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeNotifPanel(); });
+    setInterval(refreshBellBadge, 60000);
+  }
+  function refreshBellBadge() {
+    unreadCount().then(function (n) {
+      setBadge(n);
+    }).catch(function () { /* leave the badge alone on failure */ });
+  }
+  function setBadge(n) {
+    var b = document.getElementById("notifBadge");
+    if (window.NULLTopbar && typeof window.NULLTopbar.setNotifCount === "function") {
+      window.NULLTopbar.setNotifCount(n);
+      return;
+    }
+    if (!b) return;
+    b.textContent = String(n);
+    b.hidden = !(n > 0);
+  }
+  function closeNotifPanel() {
+    if (_notifPanel) { _notifPanel.remove(); _notifPanel = null; }
+  }
+  function toggleNotifPanel(btn) {
+    if (_notifPanel) { closeNotifPanel(); return; }
+    var panel = document.createElement("div");
+    panel.className = "null-notif-panel";
+    panel.id = "null-notif-panel";
+    var r = btn.getBoundingClientRect();
+    panel.style.top = (r.bottom + 8) + "px";
+    panel.style.right = Math.max(8, window.innerWidth - r.right) + "px";
+    panel.innerHTML = '<div class="null-notif-head"><span>Notifications</span><button type="button" id="null-notif-readall">Mark all read</button></div>' +
+      '<div class="null-notif-empty">Loading notifications…</div>';
+    document.body.appendChild(panel);
+    _notifPanel = panel;
+    panel.querySelector("#null-notif-readall").addEventListener("click", function () {
+      markAllRead().then(function () { setBadge(0); loadNotifList(panel); })
+        .catch(function (err) { panel.querySelector(".null-notif-empty, .null-notif-list"); alert("Could not mark all read: " + errMessage(err)); });
+    });
+    loadNotifList(panel);
+  }
+  function loadNotifList(panel) {
+    listNotifications(20).then(function (rows) {
+      rows = Array.isArray(rows) ? rows : [];
+      var head = panel.querySelector(".null-notif-head");
+      var old = panel.querySelector(".null-notif-list, .null-notif-empty");
+      if (old) old.remove();
+      if (!rows.length) {
+        var empty = document.createElement("div");
+        empty.className = "null-notif-empty";
+        empty.textContent = "No notifications yet.";
+        panel.appendChild(empty);
+        return;
+      }
+      var list = document.createElement("div");
+      list.className = "null-notif-list";
+      rows.forEach(function (n) {
+        var item = document.createElement("button");
+        item.type = "button";
+        item.className = "null-notif-item" + (n.read_at ? "" : " unread");
+        item.innerHTML =
+          '<span class="nt-type">' + esc(n.type || "notice") + '</span>' +
+          '<span class="nt-time">' + esc(relTime(n.created_at)) + '</span>' +
+          '<div class="nt-title">' + esc(n.title || "") + '</div>' +
+          (n.body ? '<div class="nt-body">' + esc(n.body) + '</div>' : "");
+        item.addEventListener("click", function () {
+          markRead(n.id).then(function () { setBadge(Math.max(0, parseInt((document.getElementById("notifBadge") || {}).textContent || "0", 10) - 1)); }).catch(function () {});
+          if (n.resource_type === "ticket" && n.resource_id) {
+            window.location.href = "null-itsm-ticket-detail.html?id=" + encodeURIComponent(n.resource_id);
+          } else {
+            closeNotifPanel();
+          }
+        });
+        list.appendChild(item);
+      });
+      panel.appendChild(list);
+      // Refresh the unread badge from the fresh list.
+      var unread = rows.filter(function (n) { return !n.read_at; }).length;
+      setBadge(unread);
+    }).catch(function (err) {
+      var old = panel.querySelector(".null-notif-list, .null-notif-empty");
+      if (old) old.textContent = "Could not load notifications: " + errMessage(err);
+    });
+  }
+
+  /* ---------------- @mention autocomplete (spec 8) ---------------- */
+  // Attaches to a textarea used for INTERNAL notes only. Returns a handle:
+  // { getMentionIds(), mentioned(), clear() }.
+  // Inserted mentions are structured tokens: the composer keeps the exact
+  // "@Full Name" strings it inserted plus their user_ids; on submit only
+  // tokens still intact in the text are sent as user_ids.
+  function attachMentions(textarea, ticketId, opts) {
+    opts = opts || {};
+    var inserted = {}; // "@Full Name" -> user_id
+    var chipsBox = null;
+    if (opts.chipsContainer) {
+      chipsBox = typeof opts.chipsContainer === "string" ? document.querySelector(opts.chipsContainer) : opts.chipsContainer;
+    }
+    var list = null;
+    var items = [];
+    var selIdx = -1;
+    var query = "";
+    var seq = 0;
+
+    function closeList() {
+      if (list) { list.remove(); list = null; }
+      items = []; selIdx = -1;
+    }
+    function renderChips() {
+      if (!chipsBox) return;
+      var names = Object.keys(inserted);
+      chipsBox.innerHTML = names.map(function (tok) {
+        return '<span class="null-mention-chip">' + esc(tok) + '</span>';
+      }).join("");
+    }
+    function mentionAtCaret() {
+      var pos = textarea.selectionStart;
+      var before = textarea.value.slice(0, pos);
+      var m = before.match(/@([\w' .-]*)$/);
+      if (!m) return null;
+      return { start: before.length - m[0].length, query: m[1] };
+    }
+    function openList(anchor) {
+      closeList();
+      list = document.createElement("div");
+      list.className = "null-mention-list";
+      var r = textarea.getBoundingClientRect();
+      list.style.left = Math.max(8, r.left + window.scrollX) + "px";
+      list.style.top = (r.bottom + window.scrollY + 4) + "px";
+      list.style.width = Math.min(340, r.width) + "px";
+      document.body.appendChild(list);
+      return list;
+    }
+    function renderList() {
+      if (!list) return;
+      list.innerHTML = "";
+      if (!items.length) {
+        var none = document.createElement("div");
+        none.className = "null-notif-empty";
+        none.textContent = query ? "No technicians match “" + query + "”." : "Type a name to mention a technician.";
+        list.appendChild(none);
+        return;
+      }
+      items.forEach(function (p, i) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "null-mention-item" + (i === selIdx ? " sel" : "");
+        b.innerHTML = '<span class="null-mention-ava">' + esc(p.initials || initialsOf(p.full_name)) + '</span>' +
+          '<span><span class="nm-name">' + esc(p.full_name) + '</span><br>' +
+          '<span class="nm-meta">' + esc((p.job_title || "") + ((p.groups && p.groups.length) ? " · " + p.groups.join(", ") : "")) + '</span></span>';
+        b.addEventListener("mousedown", function (e) { e.preventDefault(); choose(i); });
+        list.appendChild(b);
+      });
+    }
+    function choose(i) {
+      var p = items[i];
+      if (!p) return;
+      var at = mentionAtCaret();
+      if (!at) { closeList(); return; }
+      var token = "@" + p.full_name;
+      var pos = textarea.selectionStart;
+      textarea.value = textarea.value.slice(0, at.start) + token + " " + textarea.value.slice(pos);
+      var caret = at.start + token.length + 1;
+      textarea.setSelectionRange(caret, caret);
+      inserted[token] = String(p.user_id);
+      renderChips();
+      closeList();
+      textarea.focus();
+    }
+    var deb = null;
+    textarea.addEventListener("input", function () {
+      if (opts.enabled && !opts.enabled()) { closeList(); return; }
+      var at = mentionAtCaret();
+      if (!at) { closeList(); return; }
+      query = at.query;
+      clearTimeout(deb);
+      var mySeq = ++seq;
+      deb = setTimeout(function () {
+        mentionAutocomplete(ticketId, query).then(function (rows) {
+          if (mySeq !== seq) return;
+          /* openList() clears the list state (closeList resets items), so
+             open it BEFORE assigning the fresh rows. */
+          openList();
+          items = rows || [];
+          selIdx = items.length ? 0 : -1;
+          renderList();
+        }).catch(function () { closeList(); });
+      }, 180);
+    });
+    textarea.addEventListener("keydown", function (e) {
+      if (!list) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); selIdx = Math.min(items.length - 1, selIdx + 1); renderList(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); selIdx = Math.max(0, selIdx - 1); renderList(); }
+      else if (e.key === "Enter" && items.length) { e.preventDefault(); choose(selIdx < 0 ? 0 : selIdx); }
+      else if (e.key === "Escape") { e.preventDefault(); closeList(); }
+      else if (e.key === "Tab") { closeList(); }
+    });
+    textarea.addEventListener("blur", function () { setTimeout(closeList, 150); });
+
+    return {
+      getMentionIds: function () {
+        var ids = [];
+        Object.keys(inserted).forEach(function (tok) {
+          if (textarea.value.indexOf(tok) !== -1 && ids.indexOf(inserted[tok]) === -1) ids.push(inserted[tok]);
+        });
+        return ids;
+      },
+      mentioned: function () {
+        return Object.keys(inserted).filter(function (tok) { return textarea.value.indexOf(tok) !== -1; });
+      },
+      clear: function () { inserted = {}; renderChips(); closeList(); },
+    };
+  }
+
+  /* ---------------- intake form helpers (spec 3) ---------------- */
+  function fillGroupSelect(sel, opts) {
+    opts = opts || {};
+    if (!sel) return Promise.resolve([]);
+    return groups().then(function () {
+      var act = activeGroups();
+      sel.innerHTML = "";
+      var blank = document.createElement("option");
+      blank.value = "";
+      blank.textContent = opts.blankLabel || "No group — goes to the central queue";
+      sel.appendChild(blank);
+      act.forEach(function (g) {
+        var o = document.createElement("option");
+        o.value = g.id;
+        o.textContent = g.name;
+        sel.appendChild(o);
+      });
+      return act;
+    });
+  }
+  function fillDeviceSelect(sel, ctx) {
+    if (!sel) return;
+    sel.innerHTML = "";
+    var devices = (ctx && ctx.devices) || [];
+    if (!devices.length) {
+      var o = document.createElement("option");
+      o.value = "";
+      o.textContent = "No devices on file";
+      sel.appendChild(o);
+      sel.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    var blank = document.createElement("option");
+    blank.value = "";
+    blank.textContent = "No device — general issue";
+    sel.appendChild(blank);
+    devices.forEach(function (d) {
+      var o = document.createElement("option");
+      o.value = d.id || d.device_id || d.name || "";
+      o.textContent = d.name || d.device_name || d.hostname || String(o.value);
+      sel.appendChild(o);
+    });
+  }
+
+  /* ---------------- directory (opportunistic) ----------------
+     GET /api/v1/users needs users:manage. When the caller has it, build a
+     name map for requesters/assignees; otherwise names stay "Unknown user".
+     Failure is silent — the UI never blocks on this. */
+  var _directoryTried = false;
+  function ensureDirectory() {
+    if (_directoryTried) return Promise.resolve();
+    _directoryTried = true;
+    if (!hasPerm("users:manage")) return Promise.resolve();
+    return req(API + "/users").then(function (rows) {
+      rememberPeople((rows || []).map(function (u) {
+        return { user_id: u.id, full_name: u.full_name, initials: initialsOf(u.full_name) };
+      }));
+    }).catch(function () { /* not permitted or unavailable — names stay unknown */ });
+  }
+
+  /* ---------------- Ticket Queue page (spec 2) ---------------- */
+  function initQueuePage() {
+    var $ = function (id) { return document.getElementById(id); };
+    var toastEl = $("toast");
+    var toastTimer = null;
+    function toast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3200);
+    }
+    var state = { offset: 0, limit: 25, status: "", priority: "", category: "", source: "", search: "", sort: "created_at_desc", selected: {} };
+    var current = { total: 0, unassigned: 0, counts: {}, tickets: [] };
+    var myId = null;
+
+    function loadQueue() {
+      var params = { limit: state.limit, offset: state.offset, sort: state.sort };
+      if (state.status) params.status = state.status;
+      if (state.priority) params.priority = state.priority;
+      if (state.category) params.category = state.category;
+      if (state.source) params.source = state.source;
+      if (state.search) params.search = state.search;
+      return getQueue(params).then(function (d) {
+        current = d || { total: 0, unassigned: 0, counts: {}, tickets: [] };
+        renderCounts();
+        renderRows();
+      });
+    }
+    function renderCounts() {
+      var c = current.counts || {};
+      var byPri = c.by_priority || {};
+      var byCat = c.by_category || {};
+      var bySrc = c.by_source || {};
+      function set(id, v) { var el = $(id); if (el) el.textContent = v; }
+      set("qUnassigned", current.unassigned);
+      set("qTotal", current.total);
+      set("qHigh", (byPri.high || 0) + (byPri.critical || 0));
+      set("qCritical", byPri.critical || 0);
+      set("qOverdue", c.overdue || 0);
+      var catParts = Object.keys(byCat).map(function (k) { return cap(k) + " " + byCat[k]; });
+      var srcParts = Object.keys(bySrc).map(function (k) { return sourceLabel(k) + " " + bySrc[k]; });
+      var bd = $("qBreakdown");
+      if (bd) bd.textContent = (catParts.length ? "By category: " + catParts.join(" · ") : "No tickets in the queue.") +
+        (srcParts.length ? "    By source: " + srcParts.join(" · ") : "");
+    }
+    function renderRows() {
+      var body = $("qBody");
+      if (!body) return;
+      var rows = current.tickets || [];
+      var selCount = Object.keys(state.selected).filter(function (k) { return state.selected[k]; }).length;
+      var bulk = $("bulkBar");
+      if (bulk) {
+        bulk.hidden = selCount === 0;
+        var bc = $("bulkCount");
+        if (bc) bc.textContent = selCount + (selCount === 1 ? " ticket selected" : " tickets selected");
+      }
+      if (!rows.length) {
+        body.innerHTML = "";
+        var empty = $("qEmpty");
+        if (empty) empty.hidden = false;
+        var sh = $("qShowing");
+        if (sh) sh.textContent = "Showing 0 of 0";
+        var pg = $("qPager");
+        if (pg) pg.innerHTML = "";
+        return;
+      }
+      var empty2 = $("qEmpty");
+      if (empty2) empty2.hidden = true;
+      body.innerHTML = rows.map(function (t) {
+        var m = mapTicket(t, myId);
+        var checked = state.selected[t.id] ? " checked" : "";
+        return '<tr data-uuid="' + esc(t.id) + '">' +
+          '<td class="checkcell"><input type="checkbox" class="rowcheck" data-check="' + esc(t.id) + '"' + checked + ' aria-label="Select ' + esc(t.number) + '"></td>' +
+          '<td class="id">' + esc(t.number) + '</td>' +
+          '<td class="title">' + esc(t.title) + '<span class="req">' + esc(m.source) + " · " + esc(relTime(t.created_at)) + "</span></td>" +
+          "<td>" + esc(m.category) + "</td>" +
+          '<td><span class="pill ' + (m.priorityKey === "critical" || m.priorityKey === "high" ? "p-high" : m.priorityKey === "medium" ? "p-med" : "p-low") + '">' + esc(m.priority) + "</span></td>" +
+          "<td>" + esc(m.sla) + "</td>" +
+          "<td>" + esc(m.requesterName) + "</td>" +
+          '<td class="updated">' + esc(relTime(t.created_at)) + "</td></tr>";
+      }).join("");
+      var sh2 = $("qShowing");
+      if (sh2) sh2.textContent = "Showing " + (state.offset + 1) + "–" + (state.offset + rows.length) + " of " + current.total;
+      var pages = Math.max(1, Math.ceil(current.total / state.limit));
+      var page = Math.floor(state.offset / state.limit) + 1;
+      var pg2 = $("qPager");
+      if (pg2) {
+        var html = '<button data-pg="prev"' + (page <= 1 ? " disabled" : "") + ">‹</button>";
+        for (var i = 1; i <= pages; i++) html += '<button data-pg="' + i + '" class="' + (i === page ? "cur" : "") + '">' + i + "</button>";
+        html += '<button data-pg="next"' + (page >= pages ? " disabled" : "") + ">›</button>";
+        pg2.innerHTML = html;
+        Array.prototype.forEach.call(pg2.querySelectorAll("[data-pg]"), function (b) {
+          b.addEventListener("click", function () {
+            var v = b.getAttribute("data-pg");
+            if (v === "prev") state.offset = Math.max(0, state.offset - state.limit);
+            else if (v === "next") state.offset += state.limit;
+            else state.offset = (parseInt(v, 10) - 1) * state.limit;
+            loadQueue().catch(function (err) { toast("Could not load the queue: " + errMessage(err)); });
+          });
+        });
+      }
+      Array.prototype.forEach.call(body.querySelectorAll("tr[data-uuid]"), function (tr) {
+        tr.addEventListener("click", function (e) {
+          if (e.target && e.target.matches("[data-check]")) return;
+          openAssign(tr.getAttribute("data-uuid"));
+        });
+      });
+      Array.prototype.forEach.call(body.querySelectorAll("[data-check]"), function (c) {
+        c.addEventListener("change", function () {
+          state.selected[c.getAttribute("data-check")] = c.checked;
+          renderRows();
+        });
+      });
+    }
+
+    /* ----- assignment drawer ----- */
+    var drawerTicket = null;
+    function openAssign(uuid) {
+      var t = (current.tickets || []).filter(function (x) { return String(x.id) === String(uuid); })[0];
+      if (!t) return;
+      drawerTicket = t;
+      var m = mapTicket(t, myId);
+      function setText(id, v) { var el = $(id); if (el) el.textContent = v; }
+      setText("aNumber", t.number);
+      setText("aTitle", t.title);
+      setText("aRequester", m.requesterName);
+      setText("aDesc", t.description || "No description provided.");
+      setText("aImpact", cap(t.impact || "—") + "  ·  Urgency " + cap(t.urgency || "—"));
+      setText("aCategory", m.category + (t.subcategory ? " · " + t.subcategory : ""));
+      setText("aSource", m.source + " · " + fmtDateTime(t.created_at));
+      setText("aCreated", "SLA: " + m.sla + (t.sla_breached ? " (breached)" : ""));
+      var pri = $("aPriority");
+      if (pri) { pri.value = m.priorityKey; pri.disabled = !(hasPerm("tickets.update") || hasPerm("tickets.update_assigned")); }
+      var openDetail = $("aOpenDetail");
+      if (openDetail) openDetail.href = ticketUrl(t);
+      var note = $("aNote");
+      if (note) note.value = "";
+      fillGroupSelect($("aGroup"), { blankLabel: "Select a group…" }).then(function () {
+        var g = $("aGroup");
+        if (g && t.assignment_group_id) g.value = t.assignment_group_id;
+        return refreshTechList();
+      });
+      var wrap = $("assignWrap");
+      if (wrap) wrap.classList.add("open");
+      loadHistory(uuid);
+    }
+    function refreshTechList() {
+      var g = $("aGroup");
+      var techSel = $("aTech");
+      var wl = $("aWorkload");
+      if (!techSel) return Promise.resolve([]);
+      techSel.innerHTML = '<option value="">Loading technicians…</option>';
+      techSel.disabled = true;
+      if (wl) wl.textContent = "";
+      var groupId = g ? g.value : "";
+      return eligibleTechnicians(drawerTicket ? drawerTicket.id : null, groupId || null).then(function (rows) {
+        techSel.innerHTML = '<option value="">Select a technician…</option>';
+        (rows || []).forEach(function (p) {
+          var o = document.createElement("option");
+          o.value = p.user_id;
+          o.textContent = p.full_name + " — " + (p.job_title || p.roles.join(", ")) + (p.groups && p.groups.length ? " · " + p.groups.join(", ") : "") + " (" + p.status + ")";
+          techSel.appendChild(o);
+        });
+        techSel.disabled = false;
+        if (!rows.length) {
+          techSel.innerHTML = '<option value="">No verified technicians are available for this assignment group.</option>';
+        }
+        if (groupId) {
+          return groupWorkload(groupId).then(function (w) {
+            if (wl) {
+              var parts = [];
+              if (w && typeof w.open_tickets === "number") parts.push(w.open_tickets + " open in group");
+              if (w && w.by_member) Object.keys(w.by_member).forEach(function (k) { parts.push(displayName(k) + ": " + w.by_member[k]); });
+              wl.textContent = parts.join(" · ") || "No workload data.";
+            }
+          }).catch(function () { if (wl) wl.textContent = "Workload unavailable."; });
+        }
+        return rows;
+      }).catch(function () {
+        techSel.innerHTML = '<option value="">Unable to load technicians. Please try again.</option>';
+        return [];
+      });
+    }
+    function loadHistory(uuid) {
+      var box = $("aHistory");
+      if (!box) return;
+      box.textContent = "Loading history…";
+      getAssignmentHistory(uuid).then(function (d) {
+        var h = (d && d.history) || [];
+        if (!h.length) { box.textContent = "No assignment changes yet — this ticket is unassigned."; return; }
+        box.innerHTML = h.map(function (e) {
+          return "<div>• " + esc(e.summary || e.event_type || "Assignment change") + " — " + esc(relTime(e.created_at)) + "</div>";
+        }).join("");
+      }).catch(function () { box.textContent = "History unavailable."; });
+    }
+    function closeAssign() {
+      var wrap = $("assignWrap");
+      if (wrap) wrap.classList.remove("open");
+      drawerTicket = null;
+    }
+    function confirmAssign() {
+      if (!drawerTicket) return;
+      var t = drawerTicket;
+      var groupId = ($("aGroup") || {}).value || "";
+      var techId = ($("aTech") || {}).value || "";
+      var note = (($("aNote") || {}).value || "").trim();
+      var priEl = $("aPriority");
+      var newPri = priEl ? priEl.value : "";
+      var chain = Promise.resolve();
+      if (newPri && newPri !== String(t.priority || "").toLowerCase() && (hasPerm("tickets.update") || hasPerm("tickets.update_assigned"))) {
+        chain = chain.then(function () { return updateTicket(t.id, { priority: newPri }); });
+      }
+      if (groupId && String(groupId) !== String(t.assignment_group_id || "")) {
+        chain = chain.then(function () { return assignGroup(t.id, groupId, "Assigned from the central queue"); });
+      }
+      if (techId) {
+        chain = chain.then(function () { return assignTicket(t.id, techId, "Assigned from the central queue"); });
+      }
+      if (note) {
+        chain = chain.then(function () { return postComment(t.id, note, true, []); });
+      }
+      chain.then(function () {
+        toast(t.number + " assigned — the queue has been updated.");
+        closeAssign();
+        state.selected = {};
+        return loadQueue();
+      }).catch(function (err) {
+        toast("Assignment failed: " + errMessage(err));
+      });
+    }
+
+    function bindFilters() {
+      function bind(id, key, isSelect) {
+        var el = $(id);
+        if (!el) return;
+        el.addEventListener(isSelect ? "change" : "input", function () {
+          state[key] = el.value;
+          state.offset = 0;
+          loadQueue().catch(function (err) { toast("Could not load the queue: " + errMessage(err)); });
+        });
+      }
+      bind("qSearch", "search", false);
+      bind("qPriority", "priority", true);
+      bind("qCategory", "category", true);
+      bind("qSource", "source", true);
+      bind("qSort", "sort", true);
+      var clear = $("qClear");
+      if (clear) clear.addEventListener("click", function () {
+        state.search = ""; state.priority = ""; state.category = ""; state.source = ""; state.sort = "created_at_desc"; state.offset = 0;
+        ["qSearch", "qPriority", "qCategory", "qSource", "qSort"].forEach(function (id) { var el = $(id); if (el) el.value = id === "qSort" ? "created_at_desc" : ""; });
+        loadQueue().catch(function (err) { toast("Could not load the queue: " + errMessage(err)); });
+      });
+      var bg = $("bulkGroup");
+      if (bg) fillGroupSelect(bg, { blankLabel: "Assign to group…" });
+      var bt = $("bulkTech");
+      if (bt) {
+        eligibleTechnicians(null, null).then(function (rows) {
+          bt.innerHTML = '<option value="">Then a technician (optional)…</option>';
+          (rows || []).forEach(function (p) {
+            var o = document.createElement("option");
+            o.value = p.user_id;
+            o.textContent = p.full_name + " — " + (p.job_title || p.roles.join(", "));
+            bt.appendChild(o);
+          });
+        }).catch(function () { bt.innerHTML = '<option value="">Technicians unavailable</option>'; });
+      }
+      var ba = $("bulkAssignBtn");
+      if (ba) ba.addEventListener("click", function () {
+        var ids = Object.keys(state.selected).filter(function (k) { return state.selected[k]; });
+        var gid = bg ? bg.value : "";
+        var tid = bt ? bt.value : "";
+        if (!ids.length) { toast("Select at least one ticket first."); return; }
+        if (!gid && !tid) { toast("Choose a group or a technician first."); return; }
+        bulkAssign(ids, gid || null, tid || null, "Bulk assignment from the central queue").then(function (res) {
+          var ok = 0, failed = 0;
+          (res && res.results ? res.results : []).forEach(function (r) { if (r.success) ok++; else failed++; });
+          toast("Bulk assignment: " + ok + " assigned" + (failed ? ", " + failed + " failed" : "") + ".");
+          state.selected = {};
+          return loadQueue();
+        }).catch(function (err) { toast("Bulk assignment failed: " + errMessage(err)); });
+      });
+      var ag = $("aGroup");
+      if (ag) ag.addEventListener("change", refreshTechList);
+      var ac = $("aConfirm");
+      if (ac) ac.addEventListener("click", confirmAssign);
+      var ax = $("aCancel");
+      if (ax) ax.addEventListener("click", closeAssign);
+      var wrap = $("assignWrap");
+      if (wrap) wrap.addEventListener("click", function (e) { if (e.target === wrap) closeAssign(); });
+      var esc2 = $("aEscalate");
+      if (esc2) {
+        esc2.hidden = !hasPerm("tickets.escalate");
+        esc2.addEventListener("click", function () {
+          if (!drawerTicket) return;
+          escalateTicket(drawerTicket.id).then(function () {
+            toast(drawerTicket.number + " escalated.");
+            closeAssign();
+            return loadQueue();
+          }).catch(function (err) { toast("Escalation failed: " + errMessage(err)); });
+        });
+      }
+      var rq = $("aReturnQueue");
+      if (rq) {
+        rq.hidden = !(hasPerm("tickets.assign") || hasPerm("tickets.reassign"));
+        rq.addEventListener("click", function () {
+          if (!drawerTicket) return;
+          returnToQueue(drawerTicket.id, "Returned to the central queue").then(function () {
+            toast(drawerTicket.number + " returned to the queue.");
+            closeAssign();
+            return loadQueue();
+          }).catch(function (err) { toast("Return to queue failed: " + errMessage(err)); });
+        });
+      }
+    }
+
+    whenReady(function (st) {
+      var demo = $("qDemoNote");
+      if (st === "api") {
+        if (applyNavGating()) return;
+        initBell();
+        me().then(function (m) {
+          myId = m.user_id;
+          return Promise.all([groups(), ensureDirectory()]);
+        }).then(function () {
+          bindFilters();
+          return loadQueue();
+        }).catch(function (err) {
+          toast("Could not load the queue: " + errMessage(err));
+          var empty = $("qEmpty");
+          if (empty) { empty.hidden = false; empty.querySelector(".big").textContent = "Could not load the queue"; }
+        });
+      } else {
+        if (st === "down") showApiBanner("down");
+        if (st === "signedout") showApiBanner("signedout");
+        if (demo) demo.hidden = false;
+        var table = document.querySelector(".table-card");
+        if (table) table.style.display = "none";
+        var bulk = $("bulkBar");
+        if (bulk) bulk.hidden = true;
+        var counts = $("qCounts");
+        if (counts) counts.style.display = "none";
+      }
+    });
+  }
+
+  /* ---------------- Assignment Groups page (spec 6) ---------------- */
+  function initGroupsPage() {
+    var $ = function (id) { return document.getElementById(id); };
+    var toastEl = $("toast");
+    var toastTimer = null;
+    function toast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3200);
+    }
+    var list = [];
+    var selectedId = null;
+    var editingId = null;
+
+    function loadGroups() {
+      return groups(true).then(function (rows) {
+        list = rows || [];
+        renderTable();
+      });
+    }
+    function renderTable() {
+      var body = $("gBody");
+      if (!body) return;
+      if (!list.length) {
+        body.innerHTML = "";
+        var e = $("gEmpty");
+        if (e) e.hidden = false;
+        return;
+      }
+      var e2 = $("gEmpty");
+      if (e2) e2.hidden = true;
+      body.innerHTML = list.map(function (g) {
+        return '<tr data-gid="' + esc(g.id) + '" class="' + (selectedId === g.id ? "selected" : "") + '">' +
+          '<td class="title"><b>' + esc(g.name) + '</b><span class="req">' + esc(g.description || "") + "</span></td>" +
+          "<td>" + esc(g.manager_id ? displayName(g.manager_id) : "—") + "</td>" +
+          "<td>" + esc((g.supported_categories || []).join(", ") || "All") + "</td>" +
+          '<td><span class="pill ' + (g.is_active ? "p-med" : "p-low") + '">' + (g.is_active ? "Active" : "Inactive") + "</span></td>" +
+          '<td class="updated">' + esc(relTime(g.updated_at)) + "</td></tr>";
+      }).join("");
+      Array.prototype.forEach.call(body.querySelectorAll("tr[data-gid]"), function (tr) {
+        tr.addEventListener("click", function () { selectGroup(tr.getAttribute("data-gid")); });
+      });
+    }
+    function selectGroup(id) {
+      selectedId = id;
+      renderTable();
+      var g = list.filter(function (x) { return String(x.id) === String(id); })[0];
+      var panel = $("gDetail");
+      if (!g || !panel) return;
+      panel.hidden = false;
+      function setText(i, v) { var el = $(i); if (el) el.textContent = v; }
+      setText("gdName", g.name);
+      setText("gdDesc", g.description || "No description.");
+      setText("gdManager", g.manager_id ? displayName(g.manager_id) : "No manager assigned.");
+      setText("gdCats", (g.supported_categories || []).join(", ") || "All categories");
+      setText("gdStatus", g.is_active ? "Active" : "Inactive");
+      var editBtn = $("gdEdit");
+      if (editBtn) editBtn.hidden = !(hasPerm("assignment_groups.update"));
+      var toggleBtn = $("gdToggle");
+      if (toggleBtn) {
+        toggleBtn.hidden = !(hasPerm("assignment_groups.update"));
+        toggleBtn.textContent = g.is_active ? "Deactivate group" : "Reactivate group";
+      }
+      var delBtn = $("gdDelete");
+      if (delBtn) delBtn.hidden = !(hasPerm("assignment_groups.update"));
+      loadMembers(id);
+      loadWorkload(id);
+    }
+    function loadMembers(id) {
+      var box = $("gdMembers");
+      if (!box) return;
+      box.textContent = "Loading members…";
+      groupMembers(id).then(function (rows) {
+        rememberPeople((rows || []).map(function (m) { return { user_id: m.user_id, full_name: m.full_name, initials: m.initials }; }));
+        if (!rows.length) { box.textContent = "No members yet."; return; }
+        box.innerHTML = rows.map(function (m) {
+          return '<div class="gm-row"><span class="null-mention-ava">' + esc(m.initials || initialsOf(m.full_name)) + "</span>" +
+            "<span><b>" + esc(m.full_name) + "</b> <span class='muted'>" + esc(m.email || "") + "</span></span>" +
+            (hasPerm("assignment_groups.manage_members") ? '<button type="button" class="btn-ghost gm-remove" data-uid="' + esc(m.user_id) + '">Remove</button>' : "") + "</div>";
+        }).join("");
+        Array.prototype.forEach.call(box.querySelectorAll(".gm-remove"), function (b) {
+          b.addEventListener("click", function () {
+            removeGroupMember(id, b.getAttribute("data-uid")).then(function () {
+              toast("Member removed.");
+              loadMembers(id);
+            }).catch(function (err) { toast("Could not remove member: " + errMessage(err)); });
+          });
+        });
+      }).catch(function () { box.textContent = "Members unavailable."; });
+      var addSel = $("gdAddMember");
+      if (addSel) {
+        addSel.innerHTML = '<option value="">Loading technicians…</option>';
+        eligibleTechnicians(null, id).then(function (rows) {
+          addSel.innerHTML = '<option value="">Add a technician…</option>';
+          (rows || []).forEach(function (p) {
+            var o = document.createElement("option");
+            o.value = p.user_id;
+            o.textContent = p.full_name + " — " + (p.job_title || p.roles.join(", "));
+            addSel.appendChild(o);
+          });
+        }).catch(function () { addSel.innerHTML = '<option value="">Technicians unavailable</option>'; });
+        addSel.onchange = function () {
+          if (!addSel.value) return;
+          addGroupMember(id, addSel.value).then(function () {
+            toast("Member added.");
+            loadMembers(id);
+          }).catch(function (err) { toast("Could not add member: " + errMessage(err)); });
+          addSel.value = "";
+        };
+        addSel.hidden = !hasPerm("assignment_groups.manage_members");
+      }
+    }
+    function loadWorkload(id) {
+      var box = $("gdWorkload");
+      if (!box) return;
+      box.textContent = "Loading workload…";
+      groupWorkload(id).then(function (w) {
+        var parts = [];
+        if (w && typeof w.open_tickets === "number") parts.push(w.open_tickets + " open tickets");
+        if (w && typeof w.unassigned === "number") parts.push(w.unassigned + " unassigned");
+        if (w && w.by_priority) Object.keys(w.by_priority).forEach(function (k) { parts.push(cap(k) + ": " + w.by_priority[k]); });
+        if (w && w.by_member) Object.keys(w.by_member).forEach(function (k) { parts.push(displayName(k) + ": " + w.by_member[k]); });
+        box.textContent = parts.length ? parts.join(" · ") : "No open tickets.";
+      }).catch(function () { box.textContent = "Workload unavailable."; });
+    }
+    function openForm(mode, g) {
+      editingId = mode === "edit" ? g.id : null;
+      var wrap = $("gModalWrap");
+      if (!wrap) return;
+      var title = $("gFormTitle");
+      if (title) title.textContent = mode === "edit" ? "Edit group" : "New assignment group";
+      var name = $("gName");
+      if (name) name.value = g ? g.name : "";
+      var desc = $("gDesc");
+      if (desc) desc.value = g ? g.description : "";
+      var mgr = $("gManager");
+      if (mgr) {
+        mgr.innerHTML = '<option value="">No manager</option>';
+        eligibleTechnicians(null, null).then(function (rows) {
+          (rows || []).forEach(function (p) {
+            var o = document.createElement("option");
+            o.value = p.user_id;
+            o.textContent = p.full_name + " — " + (p.job_title || p.roles.join(", "));
+            mgr.appendChild(o);
+          });
+          if (g && g.manager_id) mgr.value = g.manager_id;
+        }).catch(function () {});
+      }
+      var cats = $("gCats");
+      if (cats) {
+        var cur = (g && g.supported_categories) || [];
+        Array.prototype.forEach.call(cats.querySelectorAll("input[type=checkbox]"), function (cb) {
+          cb.checked = cur.indexOf(cb.value) !== -1;
+        });
+      }
+      var act = $("gActive");
+      if (act) act.checked = g ? !!g.is_active : true;
+      wrap.classList.add("open");
+      if (name) name.focus();
+    }
+    function closeForm() {
+      var wrap = $("gModalWrap");
+      if (wrap) wrap.classList.remove("open");
+      editingId = null;
+    }
+    function submitForm(e) {
+      e.preventDefault();
+      var name = (($("gName") || {}).value || "").trim();
+      if (!name) return;
+      var cats = [];
+      var catsBox = $("gCats");
+      if (catsBox) Array.prototype.forEach.call(catsBox.querySelectorAll("input[type=checkbox]:checked"), function (cb) { cats.push(cb.value); });
+      var body = {
+        name: name,
+        description: (($("gDesc") || {}).value || "").trim(),
+        manager_id: (($("gManager") || {}).value || "") || null,
+        supported_categories: cats,
+        is_active: ($("gActive") || {}).checked !== false,
+      };
+      var p = editingId ? updateGroup(editingId, body) : createGroup(body);
+      p.then(function (g) {
+        toast(editingId ? g.name + " updated." : g.name + " created.");
+        closeForm();
+        return loadGroups();
+      }).catch(function (err) { toast("Could not save the group: " + errMessage(err)); });
+    }
+
+    whenReady(function (st) {
+      var demo = $("gDemoNote");
+      if (st === "api") {
+        if (applyNavGating()) return;
+        initBell();
+        me().then(function () {
+          return Promise.all([groups(), ensureDirectory()]);
+        }).then(function () {
+          var nb = $("gNewBtn");
+          if (nb) {
+            nb.hidden = !hasPerm("assignment_groups.create");
+            nb.addEventListener("click", function () { openForm("create", null); });
+          }
+          var form = $("gForm");
+          if (form) form.addEventListener("submit", submitForm);
+          var cancel = $("gCancel");
+          if (cancel) cancel.addEventListener("click", closeForm);
+          var wrap = $("gModalWrap");
+          if (wrap) wrap.addEventListener("click", function (e) { if (e.target === wrap) closeForm(); });
+          var eb = $("gdEdit");
+          if (eb) eb.addEventListener("click", function () {
+            var g = list.filter(function (x) { return String(x.id) === String(selectedId); })[0];
+            if (g) openForm("edit", g);
+          });
+          var tb = $("gdToggle");
+          if (tb) tb.addEventListener("click", function () {
+            var g = list.filter(function (x) { return String(x.id) === String(selectedId); })[0];
+            if (!g) return;
+            updateGroup(g.id, { is_active: !g.is_active }).then(function () {
+              toast(g.name + (g.is_active ? " deactivated." : " reactivated."));
+              return loadGroups();
+            }).then(function () { selectGroup(g.id); })
+              .catch(function (err) { toast("Could not update the group: " + errMessage(err)); });
+          });
+          var db = $("gdDelete");
+          if (db) db.addEventListener("click", function () {
+            var g = list.filter(function (x) { return String(x.id) === String(selectedId); })[0];
+            if (!g) return;
+            if (!window.confirm("Delete the group “" + g.name + "”? The backend refuses this while any ticket references the group.")) return;
+            deleteGroup(g.id).then(function () {
+              toast(g.name + " deleted.");
+              selectedId = null;
+              var panel = $("gDetail");
+              if (panel) panel.hidden = true;
+              return loadGroups();
+            }).catch(function (err) { toast("Could not delete the group: " + errMessage(err)); });
+          });
+          return loadGroups();
+        }).catch(function (err) {
+          toast("Could not load assignment groups: " + errMessage(err));
+        });
+      } else {
+        if (st === "down") showApiBanner("down");
+        if (st === "signedout") showApiBanner("signedout");
+        if (demo) demo.hidden = false;
+        var table = document.querySelector(".table-card");
+        if (table) table.style.display = "none";
+      }
+    });
+  }
+
+  /* ---------------- exports ---------------- */
+  NS.initQueuePage = initQueuePage;
+  NS.initGroupsPage = initGroupsPage;
+  NS.ensureDirectory = ensureDirectory;
+  NS.esc = esc;
+  NS.cap = cap;
+  NS.relTime = relTime;
+  NS.fmtDateTime = fmtDateTime;
+  NS.dueText = dueText;
+  NS.errMessage = errMessage;
+  NS.whenReady = whenReady;
+  NS.isApi = isApi;
+  NS.req = req;
+  NS.me = me;
+  NS.hasPerm = hasPerm;
+  NS.hasModule = hasModule;
+  NS.intakeContext = intakeContext;
+  NS.groups = groups;
+  NS.activeGroups = activeGroups;
+  NS.groupName = groupName;
+  NS.groupById = groupById;
+  NS.rememberPeople = rememberPeople;
+  NS.displayName = displayName;
+  NS.displayInitials = displayInitials;
+  NS.initialsOf = initialsOf;
+  NS.listTickets = listTickets;
+  NS.getTicket = getTicket;
+  NS.getTicketByNumber = getTicketByNumber;
+  NS.getQueue = getQueue;
+  NS.createIntake = createIntake;
+  NS.updateTicket = updateTicket;
+  NS.assignTicket = assignTicket;
+  NS.assignGroup = assignGroup;
+  NS.returnToQueue = returnToQueue;
+  NS.escalateTicket = escalateTicket;
+  NS.getComments = getComments;
+  NS.postComment = postComment;
+  NS.getTimeline = getTimeline;
+  NS.getAssignmentHistory = getAssignmentHistory;
+  NS.eligibleTechnicians = eligibleTechnicians;
+  NS.mentionAutocomplete = mentionAutocomplete;
+  NS.bulkAssign = bulkAssign;
+  NS.createGroup = createGroup;
+  NS.updateGroup = updateGroup;
+  NS.deleteGroup = deleteGroup;
+  NS.groupWorkload = groupWorkload;
+  NS.groupMembers = groupMembers;
+  NS.addGroupMember = addGroupMember;
+  NS.removeGroupMember = removeGroupMember;
+  NS.dashboardsMe = dashboardsMe;
+  NS.unreadCount = unreadCount;
+  NS.listNotifications = listNotifications;
+  NS.markRead = markRead;
+  NS.markAllRead = markAllRead;
+  NS.mailboxRoles = mailboxRoles;
+  NS.gmailAuthorizeUrl = gmailAuthorizeUrl;
+  NS.priLabel = priLabel;
+  NS.statusLabel = statusLabel;
+  NS.sourceLabel = sourceLabel;
+  NS.slaText = slaText;
+  NS.slaState = slaState;
+  NS.mapTicket = mapTicket;
+  NS.ticketUrl = ticketUrl;
+  NS.showApiBanner = showApiBanner;
+  NS.applyNavGating = applyNavGating;
+  NS.showAccessDenied = showAccessDenied;
+  NS.initBell = initBell;
+  NS.refreshBellBadge = refreshBellBadge;
+  NS.attachMentions = attachMentions;
+  NS.fillGroupSelect = fillGroupSelect;
+  NS.fillDeviceSelect = fillDeviceSelect;
+})();

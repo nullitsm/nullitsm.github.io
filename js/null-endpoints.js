@@ -1,0 +1,356 @@
+/**
+ * NULL ITSM — Endpoint Management module client (frontend only).
+ *
+ * Shared helpers for the Endpoints console, Endpoint Detail, System
+ * Manager, Patching, Vulnerabilities and Endpoint Groups pages. Every
+ * call goes through window.NULLApi.getClient() — this file never edits
+ * js/null-api.js and never talks to the backend directly.
+ *
+ * Two modes, same as null-tickets.js:
+ *  - 'api'  — a configured backend with a live session; all data comes
+ *             from the backend. Nothing is invented.
+ *  - 'demo' — no backend: the pages keep their existing demo behaviour
+ *             (her two real devices in "Your Devices", empty fleet).
+ *
+ * Honesty rules built into the helpers:
+ *  - Liveness is DERIVED from last_seen_at, never from the row existing:
+ *    Online only when a heartbeat arrived inside the 35-minute window
+ *    (30-minute agent check-in + grace). Anything older is Stale; a
+ *    device that never checked in is "Enrolled — awaiting first
+ *    check-in".
+ *  - Jobs are issued through the backend and stay "pending" until an
+ *    agent reports a result. The UI must show that state, never a
+ *    fabricated success.
+ *  - Assigned user / department have no backend field (endpoint model
+ *    carries no assignee; PATCH allows display_name/hostname only), so
+ *    the console shows "—" and the gap is documented in the boundary
+ *    report — it never guesses an owner.
+ */
+(function () {
+  'use strict';
+
+  var API = '/api/v1';
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function errMessage(err) {
+    if (!err) return 'Request failed.';
+    if (typeof err === 'string') return err;
+    if (err.detail) return typeof err.detail === 'string' ? err.detail : 'Validation failed.';
+    if (err.message) return err.message;
+    return 'Request failed (status ' + (err.status || '?') + ').';
+  }
+
+  function relTime(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    var s = Math.floor((Date.now() - d.getTime()) / 1000);
+    if (s < 5) return 'just now';
+    if (s < 60) return s + 's ago';
+    var m = Math.floor(s / 60);
+    if (m < 60) return m + ' min ago';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + 'h ' + (m % 60) + 'm ago';
+    var days = Math.floor(h / 24);
+    return days + (days === 1 ? ' day ago' : ' days ago');
+  }
+
+  function fmtDateTime(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleString(undefined, {
+      month: 'short', day: 'numeric', year: 'numeric',
+      hour: 'numeric', minute: '2-digit'
+    });
+  }
+
+  function q(path, params) {
+    if (!params) return path;
+    var parts = [];
+    Object.keys(params).forEach(function (k) {
+      var v = params[k];
+      if (v === undefined || v === null || v === '') return;
+      parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+    });
+    return parts.length ? path + '?' + parts.join('&') : path;
+  }
+
+  /* ---------------- API-mode detection (mirrors null-tickets.js) ---------------- */
+  var _state = null;
+  var _stateWaiters = [];
+  function resolveState() {
+    if (_state) return Promise.resolve(_state);
+    return new Promise(function (resolve) {
+      _stateWaiters.push(resolve);
+      if (_stateWaiters.length > 1) return;
+      var waited = 0;
+      var timer = setInterval(function () {
+        waited += 100;
+        var B = window.NULLApi;
+        if (B) { clearInterval(timer); finish(); return; }
+        if (waited >= 5000) { clearInterval(timer); finish(); }
+      }, 100);
+      function finish() {
+        var B = window.NULLApi;
+        var st = 'demo';
+        if (B && typeof B.isConfigured === 'function' && B.isConfigured()) {
+          B.checkApi().then(function (ok) {
+            if (!ok) st = 'down';
+            else if (!B.hasApiSession()) st = 'signedout';
+            else st = 'api';
+            _state = st;
+            flush(st);
+          });
+          return;
+        }
+        _state = st;
+        flush(st);
+      }
+      function flush(st) {
+        var ws = _stateWaiters;
+        _stateWaiters = [];
+        ws.forEach(function (fn) { fn(st); });
+      }
+    });
+  }
+  function whenReady(cb) { resolveState().then(cb); }
+  function isApi() { return _state === 'api'; }
+
+  function client() { return window.NULLApi.getClient(); }
+  function req(path, opts) { return client().request(path, opts || {}); }
+
+  /* ---------------- identity / permissions ---------------- */
+  var _me = null;
+  function me(force) {
+    if (_me && !force) return Promise.resolve(_me);
+    return req(API + '/me/permissions').then(function (d) {
+      _me = d || {};
+      _me.permissions = _me.permissions || [];
+      _me.modules = _me.modules || [];
+      return _me;
+    });
+  }
+  function hasPerm(code) {
+    return (_me && _me.permissions || []).indexOf(code) !== -1;
+  }
+
+  /* ---------------- endpoints ---------------- */
+  function listEndpoints() { return client().listEndpoints(); }
+  function getEndpoint(id) { return client().getEndpoint(id); }
+  function getEndpointInventory(id) { return client().getEndpointInventory(id); }
+  function listEndpointJobs(id) { return client().listEndpointJobs(id); }
+  function updateEndpoint(id, patch) { return client().updateEndpoint(id, patch); }
+  function revokeEndpoint(id) { return client().revokeEndpoint(id); }
+  function issueEndpointJob(id, type, payload) {
+    return client().issueEndpointJob(id, { type: type, payload: payload || {} });
+  }
+  function listAgentReleases() { return client().listAgentReleases(); }
+  function listEnrollmentTokens() { return client().listEnrollmentTokens(); }
+  function createEnrollmentToken(hours) { return client().createEnrollmentToken(hours || 24); }
+  function revokeEnrollmentToken(id) { return client().revokeEnrollmentToken(id); }
+
+  /* ---------------- patching ---------------- */
+  function listPatches() { return client().listPatches(); }
+  function listPatchFindings() { return client().listPatchFindings(); }
+  function listPatchScans() { return client().listPatchScans(); }
+  function createPatchScan(endpointId) {
+    return req(API + '/patching/scans', { method: 'POST', body: { endpoint_id: endpointId } });
+  }
+  function getPatchScan(scanId) {
+    return req(API + '/patching/scans/' + encodeURIComponent(scanId));
+  }
+  function listPatchDeployments() { return client().listPatchDeployments(); }
+  function getPatchDeployment(id) {
+    return req(API + '/patching/deployments/' + encodeURIComponent(id));
+  }
+  function createPatchDeployment(d) { return client().createPatchDeployment(d); }
+  function approvePatchDeployment(id) { return client().approvePatchDeployment(id); }
+  function executePatchDeployment(id) { return client().executePatchDeployment(id); }
+  function cancelPatchDeployment(id) { return client().cancelPatchDeployment(id); }
+  function verifyPatchDeployment(id) { return client().verifyPatchDeployment(id); }
+
+  /* ---------------- vulnerabilities ---------------- */
+  function listVulnEngines() { return client().listVulnEngines(); }
+  function createVulnEngine(e) { return client().createVulnEngine(e); }
+  function deleteVulnEngine(id) { return client().deleteVulnEngine(id); }
+  function setDefaultVulnEngine(id) { return client().setDefaultVulnEngine(id); }
+  function getVulnSummary() { return client().getVulnSummary(); }
+  function listVulnFindings() { return client().listVulnFindings(); }
+  function getVulnFinding(id) { return client().getVulnFinding(id); }
+  function updateVulnFinding(id, patch) { return client().updateVulnFinding(id, patch); }
+  function remediateVulnFinding(id) { return client().remediateVulnFinding(id); }
+  function verifyVulnFinding(id) { return client().verifyVulnFinding(id); }
+  function listVulnScans() { return client().listVulnScans(); }
+  function createVulnScan(body) {
+    return req(API + '/vulnerabilities/scans', { method: 'POST', body: body });
+  }
+  function getVulnScan(id) {
+    return req(API + '/vulnerabilities/scans/' + encodeURIComponent(id));
+  }
+  function importVulnScanResults(id, results) {
+    return client().importVulnScanResults(id, results);
+  }
+  function listCves(filters) { return client().listCves(filters || {}); }
+
+  /* ---------------- tickets (for the detail page's Related tab) ---------------- */
+  function listTickets(params) {
+    return req(q(API + '/tickets', params || { limit: 100 }));
+  }
+
+  /* ---------------- derived values (never invented) ---------------- */
+
+  /** Device type derived from the OS the agent reported. */
+  function deviceType(ep) {
+    var os = String((ep && ep.os_name) || '');
+    if (/macos/i.test(os)) return 'Mac';
+    if (/ios/i.test(os)) return 'Mobile';
+    if (/windows/i.test(os)) return 'Windows';
+    if (/linux/i.test(os)) return 'Linux';
+    return 'Device';
+  }
+
+  var LIVE_WINDOW_MS = 35 * 60 * 1000; // 30-min agent check-in + 5-min grace
+  /**
+   * Display liveness, derived from last_seen_at — never from the row
+   * merely existing. Returns {label, live, stale, detail}.
+   */
+  function liveness(ep) {
+    var st = String((ep && ep.status) || '');
+    if (st === 'unenrolled') return { label: 'Unenrolled', live: false, stale: false, detail: 'Credential revoked' };
+    if (!ep || !ep.last_seen_at) {
+      return { label: 'Enrolled', live: false, stale: false, detail: 'Awaiting first check-in' };
+    }
+    var seen = new Date(ep.last_seen_at).getTime();
+    if (isNaN(seen)) return { label: 'Unknown', live: false, stale: false, detail: 'No valid check-in time' };
+    var age = Date.now() - seen;
+    if (age <= LIVE_WINDOW_MS) return { label: 'Online', live: true, stale: false, detail: 'Last seen ' + relTime(ep.last_seen_at) };
+    return { label: 'Stale', live: false, stale: true, detail: 'Last seen ' + relTime(ep.last_seen_at) };
+  }
+
+  /** Agent status line: Live only with a version AND a recent heartbeat. */
+  function agentStatus(ep) {
+    if (!ep) return '—';
+    var lv = liveness(ep);
+    if (lv.live) return 'Live' + (ep.agent_version ? ' · v' + ep.agent_version : '');
+    if (!ep.last_seen_at) return 'Not seen yet';
+    return 'Not live · ' + lv.detail;
+  }
+
+  /** Patch compliance for one endpoint from the findings list. */
+  function patchCompliance(ep, findings) {
+    var mine = (findings || []).filter(function (f) { return String(f.endpoint_id) === String(ep.id); });
+    var open = mine.filter(function (f) { return f.status === 'missing'; });
+    var crit = open.filter(function (f) {
+      return String(f.patch_severity || '').toLowerCase() === 'critical';
+    }).length;
+    return { total: mine.length, open: open.length, critical: crit, compliant: open.length === 0 };
+  }
+
+  /** Open vulnerability count for one endpoint from the findings list. */
+  function openVulnCount(ep, findings) {
+    return (findings || []).filter(function (f) {
+      return String(f.endpoint_id) === String(ep.id) &&
+        (f.status === 'open' || f.status === 'in_progress');
+    }).length;
+  }
+
+  /* ---------------- CSV export (client-side, from loaded rows only) ---------------- */
+  function downloadCsv(filename, headers, rows) {
+    function cell(v) {
+      var s = String(v == null ? '' : v);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    var lines = [headers.map(cell).join(',')];
+    rows.forEach(function (r) { lines.push(r.map(cell).join(',')); });
+    var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  /* ---------------- draft device groups (browser-local only) ----------------
+   * The backend has no endpoint-group model (no table, no routes), so
+   * group definitions created on the Endpoint Groups page live in
+   * localStorage and are labelled as such on the page. They group the
+   * live backend endpoint list; they are never presented as server
+   * data. Backend gap: documented in the boundary report.
+   */
+  var GROUP_KEY = 'null-itsm-endpoint-groups-v1';
+  function loadDraftGroups() {
+    try {
+      var raw = localStorage.getItem(GROUP_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveDraftGroups(groups) {
+    try { localStorage.setItem(GROUP_KEY, JSON.stringify(groups || [])); } catch (e) {}
+  }
+
+  window.NULLEndpoints = {
+    whenReady: whenReady,
+    isApi: isApi,
+    me: me,
+    hasPerm: hasPerm,
+    esc: esc,
+    errMessage: errMessage,
+    relTime: relTime,
+    fmtDateTime: fmtDateTime,
+    listEndpoints: listEndpoints,
+    getEndpoint: getEndpoint,
+    getEndpointInventory: getEndpointInventory,
+    listEndpointJobs: listEndpointJobs,
+    updateEndpoint: updateEndpoint,
+    revokeEndpoint: revokeEndpoint,
+    issueEndpointJob: issueEndpointJob,
+    listAgentReleases: listAgentReleases,
+    listEnrollmentTokens: listEnrollmentTokens,
+    createEnrollmentToken: createEnrollmentToken,
+    revokeEnrollmentToken: revokeEnrollmentToken,
+    listPatches: listPatches,
+    listPatchFindings: listPatchFindings,
+    listPatchScans: listPatchScans,
+    createPatchScan: createPatchScan,
+    getPatchScan: getPatchScan,
+    listPatchDeployments: listPatchDeployments,
+    getPatchDeployment: getPatchDeployment,
+    createPatchDeployment: createPatchDeployment,
+    approvePatchDeployment: approvePatchDeployment,
+    executePatchDeployment: executePatchDeployment,
+    cancelPatchDeployment: cancelPatchDeployment,
+    verifyPatchDeployment: verifyPatchDeployment,
+    listVulnEngines: listVulnEngines,
+    createVulnEngine: createVulnEngine,
+    deleteVulnEngine: deleteVulnEngine,
+    setDefaultVulnEngine: setDefaultVulnEngine,
+    getVulnSummary: getVulnSummary,
+    listVulnFindings: listVulnFindings,
+    getVulnFinding: getVulnFinding,
+    updateVulnFinding: updateVulnFinding,
+    remediateVulnFinding: remediateVulnFinding,
+    verifyVulnFinding: verifyVulnFinding,
+    listVulnScans: listVulnScans,
+    createVulnScan: createVulnScan,
+    getVulnScan: getVulnScan,
+    importVulnScanResults: importVulnScanResults,
+    listCves: listCves,
+    listTickets: listTickets,
+    deviceType: deviceType,
+    liveness: liveness,
+    agentStatus: agentStatus,
+    patchCompliance: patchCompliance,
+    openVulnCount: openVulnCount,
+    downloadCsv: downloadCsv,
+    loadDraftGroups: loadDraftGroups,
+    saveDraftGroups: saveDraftGroups
+  };
+})();
