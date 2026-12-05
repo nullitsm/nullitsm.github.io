@@ -14,6 +14,20 @@ function initRequests() {
   const listPanel = byId('api-list-panel');
   const listBody = byId('api-request-body');
   const refresh = byId('api-refresh');
+  const queuePanel = byId('api-queue-panel');
+  const queueToggle = byId('api-queue-toggle');
+  const queueContent = byId('api-queue-content');
+  const queueStatus = byId('api-queue-status');
+  const queueBody = byId('api-queue-body');
+  const queuePages = byId('api-queue-pages');
+  const queueRange = byId('api-queue-range');
+  const queuePrevious = byId('api-queue-previous');
+  const queueNext = byId('api-queue-next');
+  const pageSize = 50;
+  let canQueue = false;
+  let queueOffset = 0;
+  let queueTotal = 0;
+  let queueEpoch = 0;
   const form = byId('api-request-form');
   const createPanel = byId('api-create-panel');
   const createStatus = byId('api-create-status');
@@ -181,6 +195,8 @@ function initRequests() {
   function hideSession() {
     clearDetail();
     sessionBar.hidden = true;
+    queuePanel.hidden = true;
+    closeQueue();
     createPanel.hidden = true;
     listPanel.hidden = true;
     listBody.replaceChildren();
@@ -196,6 +212,9 @@ function initRequests() {
   function setBusy(value) {
     inProgress = value;
     refresh.disabled = value;
+    queueToggle.disabled = value;
+    queuePrevious.disabled = value || queueOffset === 0;
+    queueNext.disabled = value || queueOffset + pageSize >= queueTotal;
     submit.disabled = value;
     retry.disabled = value;
     signout.disabled = value;
@@ -220,6 +239,11 @@ function initRequests() {
         : Object.hasOwn(states, ticket.assignment_state) ? states[ticket.assignment_state] : null],
       ['Submitted', formattedDate(ticket.created_at)],
       ['Updated', formattedDate(ticket.updated_at)],
+      ['First response due', formattedDate(ticket.first_response_due_at)],
+      ['First response recorded', formattedDate(ticket.first_response_at)],
+      ['Resolution due', formattedDate(ticket.resolution_due_at)],
+      ['Resolved', formattedDate(ticket.resolved_at)],
+      ['SLA', slaSummary(ticket)],
     ];
     facts.replaceChildren();
     for (const [label, value] of data) {
@@ -272,7 +296,17 @@ function initRequests() {
     }
   }
 
-  function renderTickets(tickets) {
+  function slaSummary(ticket) {
+    if (ticket.sla_breached === true) return 'Breach recorded';
+    const next = !ticket.first_response_at && formattedDate(ticket.first_response_due_at);
+    if (next) return 'Response due ' + next;
+    const resolution = !ticket.resolved_at && formattedDate(ticket.resolution_due_at);
+    if (resolution) return 'Resolution due ' + resolution;
+    return ticket.sla_policy_id || formattedDate(ticket.resolution_due_at) || formattedDate(ticket.first_response_due_at)
+      ? 'No breach recorded' : 'No SLA deadline recorded';
+  }
+
+  function renderTickets(tickets, target = listBody, queue = false) {
     if (!Array.isArray(tickets)) throw new Error('Expected a list of tickets from the API.');
     const rows = document.createDocumentFragment();
     const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -281,9 +315,10 @@ function initRequests() {
       const created = new Date(ticket.created_at);
       const labels = [ticket.number, ticket.title, ticket.category, ticket.priority,
         ticket.status?.replaceAll('_', ' '), ticket.created_at && Number.isFinite(created.getTime()) ? date.format(created) : null];
+      if (queue) labels.push(slaSummary(ticket));
       labels.forEach((label, index) => {
         const cell = document.createElement('td');
-        if (index === 1 && typeof ticket.id === 'string' && ticket.id) {
+        if (index === 1 && canRead && typeof ticket.id === 'string' && ticket.id) {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'api-ticket-link';
@@ -303,12 +338,69 @@ function initRequests() {
       const row = document.createElement('tr');
       const cell = document.createElement('td');
       row.className = 'empty-row';
-      cell.colSpan = 6;
-      cell.textContent = 'No tickets are visible to your account yet.';
+      cell.colSpan = queue ? 7 : 6;
+      cell.textContent = queue ? 'There are no unassigned requests.' : 'No tickets are visible to your account yet.';
       row.append(cell);
       rows.append(row);
     }
-    listBody.replaceChildren(rows);
+    target.replaceChildren(rows);
+  }
+
+  function closeQueue() {
+    queueEpoch++;
+    queueContent.hidden = true;
+    queueToggle.setAttribute('aria-expanded', 'false');
+    queueToggle.textContent = 'Open queue';
+    queueBody.replaceChildren();
+    queueStatus.textContent = '';
+    queuePages.hidden = true;
+    queueOffset = queueTotal = 0;
+  }
+
+  async function loadQueue(offset = queueOffset) {
+    if (!canQueue || queueContent.hidden || leaving) return;
+    const epoch = ++queueEpoch;
+    queueBody.replaceChildren();
+    queuePages.hidden = true;
+    queueStatus.textContent = 'Loading unassigned requests…';
+    try {
+      const response = await client.listUnassignedQueue({ limit: pageSize, offset });
+      if (epoch !== queueEpoch || leaving) return;
+      if (!Array.isArray(response?.tickets) || !Number.isSafeInteger(response.total)
+          || response.total < 0 || !Number.isSafeInteger(response.counts?.overdue)
+          || response.counts.overdue < 0 || response.offset !== offset) {
+        throw new Error('Unexpected queue response.');
+      }
+      if (offset > 0 && response.total <= offset) {
+        await loadQueue(response.total ? Math.floor((response.total - 1) / pageSize) * pageSize : 0);
+        return;
+      }
+      queueOffset = offset;
+      queueTotal = response.total;
+      renderTickets(response.tickets, queueBody, true);
+      queueStatus.textContent = queueTotal + ' unassigned · ' + response.counts.overdue + ' with a recorded SLA breach';
+      queueRange.textContent = queueTotal > 0 ? (offset + 1) + '–' + (offset + response.tickets.length) + ' of ' + queueTotal : '';
+      queuePages.hidden = queueTotal <= pageSize;
+    } catch (err) {
+      if (epoch !== queueEpoch || leaving) return;
+      if (err.status === 401) return goToSignIn();
+      if (err.status === 403) {
+        canQueue = false;
+        closeQueue();
+        queuePanel.hidden = true;
+        return;
+      }
+      queueStatus.textContent = failureMessage(err, 'Could not load the queue. Close and reopen it to try again.');
+    } finally {
+      if (epoch === queueEpoch && !leaving) {
+        queuePrevious.disabled = inProgress || queueOffset === 0;
+        queueNext.disabled = inProgress || queueOffset + pageSize >= queueTotal;
+      }
+    }
+  }
+
+  async function loadLists() {
+    await Promise.all([loadList(), loadQueue()]);
   }
 
   async function loadList() {
@@ -340,6 +432,8 @@ function initRequests() {
       canRead = ['tickets:read', 'tickets.view_assigned', 'tickets.view_team', 'tickets.view_organization']
         .some((permission) => permissions.has(permission));
       canCreate = permissions.has('tickets:create');
+      canQueue = permissions.has('tickets.queue.view') || permissions.has('tickets.queue.manage');
+      queuePanel.hidden = !canQueue;
       canComment = permissions.has('tickets:comment');
       canWriteStaffNotes = ['tickets:update', 'tickets:assign', 'tickets:resolve',
         'tickets.update_assigned', 'tickets.assign', 'tickets.resolve'].some(code => permissions.has(code));
@@ -380,7 +474,7 @@ function initRequests() {
       if (!ticket?.id || !ticket?.number) throw new Error('Unexpected create-ticket response.');
       form.reset();
       createStatus.textContent = 'Created request ' + ticket.number + '.';
-      await loadList();
+      await loadLists();
     } catch (err) {
       if (err.status === 401) return goToSignIn();
       const couldHaveCommitted = !err.status || err.status >= 500;
@@ -419,7 +513,7 @@ function initRequests() {
       selected = ticket;
       showDetail(ticket);
       saveStatus.textContent = 'Request updated.';
-      await Promise.all([loadList(), loadHistory(id, epoch)]);
+      await Promise.all([loadLists(), loadHistory(id, epoch)]);
     } catch (err) {
       if (epoch !== detailEpoch || leaving) return;
       if (err.status === 401) return goToSignIn();
@@ -500,7 +594,7 @@ function initRequests() {
       assignForm.reset();
       assignForm.hidden = true;
       openAssignment.setAttribute('aria-expanded', 'false');
-      await Promise.all([loadList(), loadHistory(id, epoch)]);
+      await Promise.all([loadLists(), loadHistory(id, epoch)]);
     } catch (err) {
       if (epoch !== detailEpoch || leaving) return;
       if (err.status === 401) return goToSignIn();
@@ -550,11 +644,26 @@ function initRequests() {
     }
   });
 
+  queueToggle.addEventListener('click', async () => {
+    if (!canQueue || inProgress || leaving) return;
+    if (!queueContent.hidden) { closeQueue(); return; }
+    queueContent.hidden = false;
+    queueToggle.setAttribute('aria-expanded', 'true');
+    queueToggle.textContent = 'Close queue';
+    await loadQueue(0);
+  });
+  for (const [button, delta] of [[queuePrevious, -pageSize], [queueNext, pageSize]]) {
+    button.addEventListener('click', async () => {
+      if (inProgress || leaving || button.disabled) return;
+      await loadQueue(queueOffset + delta);
+    });
+  }
+
   refresh.addEventListener('click', async () => {
     if (inProgress || leaving) return;
     setBusy(true);
     clearDetail();
-    try { await loadList(); } finally { if (!leaving) setBusy(false); }
+    try { await loadLists(); } finally { if (!leaving) setBusy(false); }
   });
   retry.addEventListener('click', start);
   signout.addEventListener('click', async () => {

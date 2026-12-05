@@ -498,6 +498,26 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
           </form>
           <p id="api-create-status" role="status"></p>
         </section>
+        <section class="panel table-panel" id="api-queue-panel" aria-labelledby="api-queue-heading" hidden>
+          <div class="panel-head">
+            <div><h3 id="api-queue-heading">Unassigned Queue</h3><p>Organization requests waiting for assignment, highest priority first.</p></div>
+            <button class="view-all" id="api-queue-toggle" type="button" aria-expanded="false" aria-controls="api-queue-content">Open queue</button>
+          </div>
+          <div id="api-queue-content" hidden>
+            <p id="api-queue-status" role="status"></p>
+            <div class="table-wrap">
+              <table aria-label="Unassigned queue">
+                <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Submitted</th><th>SLA</th></tr></thead>
+                <tbody id="api-queue-body"></tbody>
+              </table>
+            </div>
+            <div class="panel-head" id="api-queue-pages" hidden>
+              <button class="view-all" type="button" id="api-queue-previous">Previous</button>
+              <span id="api-queue-range"></span>
+              <button class="view-all" type="button" id="api-queue-next">Next</button>
+            </div>
+          </div>
+        </section>
         <section class="panel table-panel" id="api-list-panel" hidden>
           <div class="panel-head">
             <div><h3>Visible Requests</h3><p>Up to 100 recent tickets you have permission to see.</p></div>

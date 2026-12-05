@@ -97,3 +97,19 @@ the preview listening on loopback port 8124, provide `NULL_E2E_EMAIL`,
 `NULL_SMOKE_REQUESTER_EMAIL`, and `NULL_E2E_PASSWORD` in the environment
 and run `node tests/local-api-comment-visibility.cjs`. The test creates a
 disposable ticket and verifies both roles and the API timeline response.
+
+### Organization queue and SLA
+
+In the API-backed Requests workspace, users with queue permissions can open
+the organization's priority-sorted unassigned queue. The table uses 50-row
+API pages, refreshes after request creation or assignment, and shows
+server-recorded response or resolution deadlines and breaches. The details
+show both deadline and completion timestamps when present. The workspace
+does not calculate breaches or alter SLA policies.
+
+For a disposable real-browser verification, start the local frontend
+and API with two isolated test organizations and an Employee/Requester
+account in the first organization. Use the standard fixture environment
+(`NULL_E2E_EMAIL`, `NULL_E2E_OTHER_EMAIL`, `NULL_SMOKE_REQUESTER_EMAIL`,
+`NULL_E2E_PASSWORD`) and run `node tests/local-api-queue.cjs`. Do not run
+this against an existing organization; it creates a test policy and ticket.

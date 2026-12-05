@@ -961,6 +961,12 @@ export class NullApiClient {
     return this.request('/api/v1/tickets');
   }
 
+  /** Organization's central unassigned queue; the API enforces queue permission. */
+  async listUnassignedQueue({ limit = 50, offset = 0 } = {}) {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset), sort: 'priority' });
+    return this.request('/api/v1/tickets/queue?' + params);
+  }
+
   /**
    * Create a ticket. The number is assigned server-side, per-org
    * (`INC-000001`, …), and the caller becomes the requester. Status starts
