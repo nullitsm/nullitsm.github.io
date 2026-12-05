@@ -113,3 +113,22 @@ account in the first organization. Use the standard fixture environment
 (`NULL_E2E_EMAIL`, `NULL_E2E_OTHER_EMAIL`, `NULL_SMOKE_REQUESTER_EMAIL`,
 `NULL_E2E_PASSWORD`) and run `node tests/local-api-queue.cjs`. Do not run
 this against an existing organization; it creates a test policy and ticket.
+
+### Connected Command Center
+
+In the localhost API workspace, choose **Home** from Requests, or open
+`null-itsm-command-center.html?api=1`. The dashboard retains the editorial
+layout and reads `GET /api/v1/dashboards/me` for the authenticated user and
+organization. It labels organization, team, and assigned-ticket totals
+separately. A zero is shown only when the data source returns zero; unavailable
+metrics stay unavailable. Requests remains the default sign-in destination and
+the place to open, create, or update a ticket. Service health, change calendar,
+historical trends, and SLA compliance rates are not connected here. The no-query
+demo stays separate.
+
+For the real browser smoke, run `node tests/local-api-command-center.cjs` with
+the local site on port 8124 and disposable FastAPI/PostgreSQL/Redis on port 8000.
+Seed two isolated operator accounts and one requester in the first organization.
+Provide `NULL_E2E_EMAIL`, `NULL_E2E_OTHER_EMAIL`, `NULL_SMOKE_REQUESTER_EMAIL`,
+and `NULL_E2E_PASSWORD`; optionally set `NULL_CHROMIUM` to a Chromium executable.
+The test creates and assigns disposable tickets; never run it against real data.

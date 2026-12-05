@@ -2,6 +2,7 @@ import { NullApiClient } from './null-api-client.js';
 
 export const mode = document.documentElement.dataset.localApi;
 export const signInUrl = 'null-itsm-sign-in.html?api=1';
+export const dashboardUrl = 'null-itsm-command-center.html?api=1';
 export const requestsUrl = 'null-itsm-requests.html?api=1';
 export const byId = (id) => document.getElementById(id);
 

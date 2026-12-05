@@ -951,6 +951,17 @@ export class NullApiClient {
     return this.request(`/api/v1/audit?${params.toString()}`);
   }
 
+  /** Current user and organization dashboard, scoped by effective permissions. */
+  async myDashboard() {
+    return this.request('/api/v1/dashboards/me');
+  }
+
+  /** Only tickets assigned to this user AND visible to the current principal. */
+  async listAssignedTickets(userId, status, limit = 5) {
+    const params = new URLSearchParams({ assignee_id: userId, status, limit: String(limit) });
+    return this.request(`/api/v1/tickets?${params.toString()}`);
+  }
+
   // ---------------------------------------------------------------- tickets
 
   /**
