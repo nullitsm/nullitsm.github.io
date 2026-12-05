@@ -1,4 +1,4 @@
-import { mode, byId, createClient, restoreSession, signInUrl, requestsUrl, failureMessage } from './local-api-session.js';
+import { mode, byId, createClient, restoreSession, signInUrl, requestsUrl, dashboardUrl, failureMessage } from './local-api-session.js';
 
 if (mode === 'blocked') {
   byId('api-status').textContent = 'The API-backed Requests page is only available on localhost or 127.0.0.1.';
@@ -86,6 +86,8 @@ function initRequests() {
 
   const nav = byId('active-requests-link');
   if (nav) nav.href = requestsUrl;
+  const home = document.querySelector("[data-api-home]");
+  if (home) home.href = dashboardUrl;
 
   function resetAssignment() {
     assignment.hidden = true;
