@@ -39,6 +39,14 @@ function initRequests() {
   const activity = byId('api-ticket-activity');
   const activityStatus = byId('api-ticket-activity-status');
   const activityList = byId('api-ticket-activity-list');
+  const commentForm = byId('api-ticket-comment-form');
+  const commentBody = byId('api-ticket-comment-body');
+  const commentVisibility = byId('api-ticket-comment-visibility');
+  const commentVisibilityLabel = byId('api-ticket-comment-visibility-label');
+  const commentHelp = byId('api-ticket-comment-help');
+  const commentStatus = byId('api-ticket-comment-status');
+  const postComment = commentForm.querySelector('[type="submit"]');
+
   const technicianNames = new Map();
   const states = { unassigned: 'Unassigned', group_assigned: 'Assigned to group', technician_assigned: 'Assigned to technician' };
   const eventLabels = {
@@ -57,6 +65,8 @@ function initRequests() {
   let canReassign = false;
   let canRead = false;
   let canCreate = false;
+  let canComment = false;
+  let canWriteStaffNotes = false;
   let inProgress = false;
   let leaving = false;
 
@@ -84,6 +94,14 @@ function initRequests() {
     return value && Number.isFinite(parsed.getTime()) ? dateTime.format(parsed) : null;
   }
 
+  function setCommentMode() {
+    const internal = canWriteStaffNotes && commentVisibility.value === 'internal';
+    postComment.textContent = internal ? 'Post staff note' : 'Post reply';
+    commentHelp.textContent = internal
+      ? 'Staff only. The requester cannot see this note.'
+      : 'Replies are visible to the requester and staff who can view this ticket.';
+  }
+
   async function loadHistory(id, epoch) {
     activity.hidden = false;
     activityStatus.textContent = 'Loading ticket history…';
@@ -92,12 +110,20 @@ function initRequests() {
       if (epoch !== detailEpoch || leaving) return;
       if (history?.ticket_id !== id || !Array.isArray(history.entries)) throw new Error('Unexpected history response.');
       const list = document.createDocumentFragment();
-      for (const entry of history.entries.slice().reverse()) {
+      // Older API builds can include a duplicate audit event for comments.
+      // Use the canonical comment row, and never display staff notes to a requester.
+      const entries = history.entries.filter((entry) => entry.kind === 'comment'
+        ? entry.summary?.is_internal === false || (entry.summary?.is_internal === true && canWriteStaffNotes)
+        : entry.event_type !== 'commented');
+      for (const entry of entries.slice().reverse()) {
         const item = document.createElement('li');
         const title = document.createElement('strong');
-        title.textContent = entry.kind === 'comment' && entry.summary?.is_internal
-          ? 'Internal note'
-          : Object.hasOwn(eventLabels, entry.event_type) ? eventLabels[entry.event_type] : 'Ticket activity';
+        if (entry.kind === 'comment') {
+          title.textContent = entry.summary?.is_internal ? 'Staff-only note' : 'Reply';
+          if (entry.summary?.is_internal) item.classList.add('staff-note');
+        } else {
+          title.textContent = Object.hasOwn(eventLabels, entry.event_type) ? eventLabels[entry.event_type] : 'Ticket activity';
+        }
         item.append(title);
         const when = formattedDate(entry.created_at);
         if (when) {
@@ -115,7 +141,7 @@ function initRequests() {
         list.append(item);
       }
       activityList.replaceChildren(list);
-      activityStatus.textContent = history.entries.length ? '' : 'No ticket history recorded yet.';
+      activityStatus.textContent = entries.length ? '' : 'No ticket history recorded yet.';
     } catch (err) {
       if (epoch !== detailEpoch || leaving) return;
       if (err.status === 401) return goToSignIn();
@@ -142,6 +168,10 @@ function initRequests() {
     activity.hidden = true;
     activityStatus.textContent = '';
     activityList.replaceChildren();
+    commentForm.hidden = true;
+    commentForm.reset();
+    commentStatus.textContent = '';
+    setCommentMode();
     if (restoreFocus) {
       const trigger = Array.from(listBody.querySelectorAll('button[data-ticket-id]')).find(el => el.dataset.ticketId === lastId);
       (trigger || refresh).focus();
@@ -173,6 +203,9 @@ function initRequests() {
     save.disabled = value;
     openAssignment.disabled = value;
     saveAssignment.disabled = value;
+    postComment.disabled = value;
+    commentBody.disabled = value;
+    commentVisibility.disabled = value;
   }
 
   function showDetail(ticket) {
@@ -201,6 +234,9 @@ function initRequests() {
     }
     description.textContent = ticket.description || 'No description provided.';
     fields.hidden = false;
+    commentForm.hidden = !canComment;
+    commentVisibility.hidden = commentVisibilityLabel.hidden = !canWriteStaffNotes;
+    setCommentMode();
     edit.hidden = !(canEdit && Object.hasOwn(statuses, ticket.status) && Object.hasOwn(priorities, ticket.priority));
     if (!edit.hidden) {
       edit.elements.status.value = ticket.status;
@@ -304,6 +340,9 @@ function initRequests() {
       canRead = ['tickets:read', 'tickets.view_assigned', 'tickets.view_team', 'tickets.view_organization']
         .some((permission) => permissions.has(permission));
       canCreate = permissions.has('tickets:create');
+      canComment = permissions.has('tickets:comment');
+      canWriteStaffNotes = ['tickets:update', 'tickets:assign', 'tickets:resolve',
+        'tickets.update_assigned', 'tickets.assign', 'tickets.resolve'].some(code => permissions.has(code));
       canEdit = permissions.has('tickets:update');
       canAssign = permissions.has('tickets.assign') || permissions.has('tickets:assign');
       canReassign = permissions.has('tickets.reassign') || permissions.has('tickets:assign');
@@ -468,6 +507,44 @@ function initRequests() {
       assignmentStatus.textContent = (!err.status || err.status >= 500)
         ? 'Could not confirm assignment. Reopen this request before retrying.'
         : failureMessage(err, 'Assignment did not save. Check eligibility and reopen this request.');
+    } finally {
+      if (!leaving) setBusy(false);
+    }
+  });
+
+  commentVisibility.addEventListener('change', setCommentMode);
+  commentForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!canComment || inProgress || leaving || !selected?.status || commentForm.hidden) return;
+    const body = commentBody.value.trim();
+    if (!body) {
+      commentStatus.textContent = 'Enter a message before posting.';
+      commentBody.focus();
+      return;
+    }
+    if (body.length > 4000) return;
+    const id = selected.id;
+    const epoch = detailEpoch;
+    const internal = canWriteStaffNotes && commentVisibility.value === 'internal';
+    setBusy(true);
+    commentStatus.textContent = 'Posting…';
+    try {
+      const saved = await client.postTicketComment(id, body, internal);
+      if (epoch !== detailEpoch || leaving) return;
+      if (!saved?.id || saved.ticket_id !== id || saved.is_internal !== internal) {
+        throw new Error('Unexpected comment response.');
+      }
+      commentBody.value = '';
+      commentStatus.textContent = internal ? 'Staff-only note posted.' : 'Reply posted.';
+      await loadHistory(id, epoch);
+    } catch (err) {
+      if (epoch !== detailEpoch || leaving) return;
+      if (err.status === 401) return goToSignIn();
+      commentStatus.textContent = (!err.status || err.status >= 500)
+        ? 'Could not confirm the post. Reopen this request before trying again.'
+        : [403, 404].includes(err.status)
+          ? 'You no longer have access to post this message.'
+          : failureMessage(err, 'Could not post this message.');
     } finally {
       if (!leaving) setBusy(false);
     }

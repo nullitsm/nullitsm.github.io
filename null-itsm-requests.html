@@ -325,6 +325,16 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
   #api-ticket-activity-list li { border-top:1px solid var(--line); padding:8px 0; overflow-wrap:anywhere; }
   #api-ticket-activity-list :is(time,small) { color:var(--muted); font-size:.85em; }
   #api-ticket-activity-list p { margin:4px 0 0; white-space:pre-wrap; }
+  #api-ticket-comment-form { display:grid; gap:8px; padding:0 0 14px; }
+  #api-ticket-comment-form label { font-weight:650; }
+  #api-ticket-comment-form :is(select, textarea) { padding:8px; border:1px solid var(--line); border-radius:4px; font:inherit; background:var(--card-2); width:100%; min-width:0; }
+  #api-ticket-comment-form textarea { resize:vertical; }
+  #api-ticket-comment-form button { justify-self:start; }
+  #api-ticket-comment-help { color:var(--muted); margin:0; }
+  #api-ticket-comment-status { margin:0 0 8px; }
+  #api-ticket-comment-status:empty { display:none; }
+  #api-ticket-activity-list .staff-note { padding:8px; background:var(--purple-soft); }
+
 
 
 </style>
@@ -535,6 +545,18 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
           </section>
           <section id="api-ticket-activity" aria-labelledby="api-ticket-activity-heading" hidden>
             <h4 id="api-ticket-activity-heading">Ticket history</h4>
+            <form id="api-ticket-comment-form" aria-label="Add to ticket" hidden>
+              <label id="api-ticket-comment-visibility-label" for="api-ticket-comment-visibility" hidden>Visibility</label>
+              <select id="api-ticket-comment-visibility" name="visibility" aria-describedby="api-ticket-comment-help" hidden>
+                <option value="public">Reply to requester</option>
+                <option value="internal">Staff-only note</option>
+              </select>
+              <p id="api-ticket-comment-help">Replies are visible to the requester and staff who can view this ticket.</p>
+              <label for="api-ticket-comment-body">Message</label>
+              <textarea id="api-ticket-comment-body" name="message" rows="3" maxlength="4000" required aria-describedby="api-ticket-comment-help"></textarea>
+              <button class="view-all" type="submit">Post reply</button>
+            </form>
+            <p id="api-ticket-comment-status" role="status"></p>
             <p id="api-ticket-activity-status" role="status"></p>
             <ol id="api-ticket-activity-list"></ol>
           </section>

@@ -1006,6 +1006,14 @@ export class NullApiClient {
     return this.request(`/api/v1/tickets/${encodeURIComponent(ticketId)}/timeline`);
   }
 
+  /** Post a reply or internal note; the server enforces visibility and posting rights. */
+  async postTicketComment(ticketId, body, isInternal = false) {
+    return this.request(`/api/v1/tickets/${encodeURIComponent(ticketId)}/comments`, {
+      method: 'POST',
+      body: { body, is_internal: isInternal },
+    });
+  }
+
   /** Active eligible technicians for this ticket's current assignment scope. */
   async eligibleTechnicians(ticketId) {
     const query = new URLSearchParams({ ticket_id: ticketId });

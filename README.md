@@ -22,7 +22,9 @@ Requests screen, lists the first 100 tickets visible to the current account,
 creates tickets when allowed, opens ticket details, and saves status and
 priority changes for accounts with `tickets:update`. The ticket history uses
 server-filtered events and comments. Assignment is available to authorized
-accounts, using the API's current eligible technician list. The preview signs out
+accounts, using the API's current eligible technician list. Ticket viewers with
+comment permission can post a reply. Ticket-working staff can also select
+Staff-only note, which remains excluded from the requester’s history. The preview signs out
 through the API. It never accepts
 the demo session or displays demo metrics as API results. The Command Center,
 Service Catalog and other demo modules are not part of this integration.
@@ -86,3 +88,12 @@ node --test tests/reference-command-center.cjs
 The demo shows actual browser-preview counts and empty states, not the sample
 numbers from the artwork. Service health, historical date range, and SLA
 metrics remain unconnected in the Command Center demo.
+
+### Staff and requester comment verification
+
+Use the updated API and a disposable organization with a test staff account
+and a test Employee/Requester account sharing its temporary password. With
+the preview listening on loopback port 8124, provide `NULL_E2E_EMAIL`,
+`NULL_SMOKE_REQUESTER_EMAIL`, and `NULL_E2E_PASSWORD` in the environment
+and run `node tests/local-api-comment-visibility.cjs`. The test creates a
+disposable ticket and verifies both roles and the API timeline response.

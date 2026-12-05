@@ -88,11 +88,12 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
           case '/api/v1/tickets/eligible-technicians':
           case '/api/v1/tickets/fixture-ticket/assign':
           case '/api/v1/tickets/fixture-ticket/timeline':
+          case '/api/v1/tickets/fixture-ticket/comments':
             assert.equal(reqHeaders.authorization, 'Bearer ' + activeAccess);
             assert.equal(reqHeaders['x-organization-id'], org);
             if (path.endsWith('/me')) return send(200, {
               user_id: 'fixture', organization_id: org, organization_slug: 'example',
-              email, permissions: ['tickets:read', 'tickets:create', ...(allowEdit ? ['tickets:update', 'tickets:assign'] : [])],
+              email, permissions: ['tickets:read', 'tickets:create', 'tickets:comment', ...(allowEdit ? ['tickets:update', 'tickets:assign'] : [])],
             });
             if (path.endsWith('/logout')) {
               assert.equal(data.refresh_token, activeRefresh);
@@ -111,7 +112,18 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
               entries.push({ kind: 'event', event_type: 'assigned', summary: { reason: data.reason }, created_at: '2026-12-05T01:04:00Z' });
               return send(200, rows[0]);
             }
-            if (path.endsWith('/timeline')) return send(200, { ticket_id: rows[0].id, entries });
+            if (path.endsWith('/timeline')) return send(200, {
+              ticket_id: rows[0].id,
+              entries: entries.filter(e => allowEdit || e.summary.is_internal !== true),
+            });
+            if (path.endsWith('/comments')) {
+              assert.equal(request.method(), 'POST');
+              assert.equal(typeof data.is_internal, 'boolean');
+              assert.ok(allowEdit || !data.is_internal);
+              const saved = { ...data, ticket_id: rows[0].id, id: 'reply-' + entries.length };
+              entries.push({ kind: 'comment', event_type: 'commented', summary: data, created_at: '2026-12-05T01:08:00Z' });
+              return send(201, saved);
+            }
             if (path.endsWith('/fixture-ticket')) {
               if (request.method() === 'GET') return send(200, rows[0]);
               if (data.priority === 'critical') return send(403, { detail: 'Denied' });
@@ -184,6 +196,19 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
     await content(page, '#api-ticket-assignment-status', 'Assigned to Eligible Technician');
     await content(page, '#api-ticket-activity-list li:first-child', 'Technician assigned');
     await content(page, '#api-ticket-activity-list li:first-child', 'Tier 2 triage');
+    const composer = page.locator('#api-ticket-comment-form');
+    await composer.locator('textarea').fill('Reply from staff');
+    await composer.getByRole('button', { name: 'Post reply', exact: true }).click();
+    await content(page, '#api-ticket-comment-status', 'Reply posted.');
+    await content(page, '#api-ticket-activity-list', 'Reply from staff');
+    await composer.getByLabel('Visibility').selectOption('internal');
+    await content(page, '#api-ticket-comment-help', 'The requester cannot see');
+    await composer.locator('textarea').fill('<em>Staff text, not markup</em>');
+    await composer.getByRole('button', { name: 'Post staff note', exact: true }).click();
+    await content(page, '#api-ticket-comment-status', 'Staff-only note posted.');
+    await content(page, '#api-ticket-activity-list .staff-note', '<em>Staff text, not markup</em>');
+    assert.equal(await page.locator('#api-ticket-activity-list .staff-note em').count(), 0);
+
     await edit.locator('[name="priority"]').selectOption('critical');
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await content(page, '#api-status', 'could not be updated');
@@ -199,6 +224,12 @@ test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logo
     assert.equal(await edit.isVisible(), false, 'viewer cannot edit a readable ticket');
     assert.equal(await page.locator('#api-ticket-show-assignment').isVisible(), false, 'viewer cannot assign a readable ticket');
     await content(page, '#api-ticket-activity-list', 'Technician assigned');
+    await content(page, '#api-ticket-activity-list', 'Reply from staff');
+    assert.equal(await page.locator('#api-ticket-activity-list .staff-note').count(), 0);
+    assert.equal(await composer.getByLabel('Visibility').isVisible(), false);
+    await composer.locator('textarea').fill('Reply from requester');
+    await composer.getByRole('button', { name: 'Post reply', exact: true }).click();
+    await content(page, '#api-ticket-activity-list', 'Reply from requester');
     await page.getByRole('button', { name: 'Close details' }).click();
     assert.equal(await ticketButton.evaluate(el => el === document.activeElement), true);
     await page.locator('#api-sign-out').click();
