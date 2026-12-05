@@ -19,7 +19,9 @@ To exercise the real sign-in and Requests flow against the adjacent
 The preview handles password sign-in, authenticator codes, organization
 selection, and the API's forced password change. It opens an authenticated
 Requests screen, lists the first 100 tickets visible to the current account,
-creates tickets when allowed, and signs out through the API. It never accepts
+creates tickets when allowed, opens ticket details, and saves status and
+priority changes for accounts with `tickets:update`. The preview signs out
+through the API. It never accepts
 the demo session or displays demo metrics as API results. The Command Center,
 Service Catalog and other demo modules are not part of this integration.
 Organization provisioning, password-reset delivery, and MFA enrollment are

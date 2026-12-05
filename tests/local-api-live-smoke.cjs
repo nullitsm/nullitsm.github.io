@@ -73,9 +73,35 @@ async function main() {
         p.locator('#api-request-form [type="submit"]').click(),
       ]);
       assert.equal(created.status(), 201);
+      const id = (await created.json()).id;
       await requireVisible(p.locator('#api-request-body').getByText(title, {exact:true}));
       await p.reload();
-      await requireVisible(p.locator('#api-request-body').getByText(title, {exact:true}));
+      const ticketButton = p.locator('#api-request-body').getByRole('button', { name: title, exact: true });
+      await requireVisible(ticketButton);
+      const path = '/api/v1/tickets/' + id;
+      const [details] = await Promise.all([
+        p.waitForResponse(r => new URL(r.url()).pathname === path && r.request().method() === 'GET'),
+        ticketButton.click(),
+      ]);
+      assert.equal(details.status(), 200);
+      await requireVisible(p.locator('#api-ticket-description').getByText('Disposable local browser verification', {exact:true}));
+      await p.locator('#api-ticket-edit [name="status"]').selectOption('resolved');
+      await p.locator('#api-ticket-edit [name="priority"]').selectOption('high');
+      const [updated] = await Promise.all([
+        p.waitForResponse(r => new URL(r.url()).pathname === path && r.request().method() === 'PATCH'),
+        p.locator('#api-ticket-edit [type="submit"]').click(),
+      ]);
+      assert.equal(updated.status(), 200);
+      const result = await updated.json();
+      assert.equal(result.status, 'resolved');
+      assert.equal(result.priority, 'high');
+      await requireVisible(p.locator('#api-ticket-save-status').getByText('Request updated.', {exact:true}));
+      await p.reload();
+      await requireVisible(ticketButton);
+      await ticketButton.click();
+      await requireVisible(p.locator('#api-ticket-facts').getByText('Resolved', {exact:true}));
+      await requireVisible(p.locator('#api-ticket-facts').getByText('High', {exact:true}));
+      console.log('PASS real browser opens ticket details and retains authorized status/priority after reload');
       if (!process.env.NULL_SMOKE_TOTP && !process.env.NULL_SMOKE_ORG) {
         const other = await isolatedContext();
         try {
