@@ -314,6 +314,18 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
   #api-ticket-edit { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
   #api-ticket-edit label { display:grid; gap:4px; }
   #api-ticket-edit select { min-width:100px; border:1px solid var(--line); border-radius:4px; padding:7px; font:inherit; background:var(--card-2); }
+  #api-ticket-assignment, #api-ticket-activity { margin:0 18px; padding:12px 0; border-top:1px solid var(--line); }
+  #api-ticket-assignment :is(button,select,input) { min-height:36px; }
+  #api-ticket-assignment form { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+  #api-ticket-assignment label { display:grid; gap:4px; }
+  #api-ticket-assignment :is(select,input) { min-width:100px; max-width:100%; border:1px solid var(--line); border-radius:4px; padding:7px; font:inherit; background:var(--card-2); }
+  #api-ticket-assignment-status:empty, #api-ticket-activity-status:empty { display:none; }
+  #api-ticket-activity h4 { margin:0 0 8px; }
+  #api-ticket-activity-list { list-style:none; padding:0; margin:0; }
+  #api-ticket-activity-list li { border-top:1px solid var(--line); padding:8px 0; overflow-wrap:anywhere; }
+  #api-ticket-activity-list :is(time,small) { color:var(--muted); font-size:.85em; }
+  #api-ticket-activity-list p { margin:4px 0 0; white-space:pre-wrap; }
+
 
 </style>
 </head>
@@ -511,6 +523,21 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
             <button class="view-all" type="submit">Save changes</button>
           </form>
           <p id="api-ticket-save-status" role="status"></p>
+          <section id="api-ticket-assignment" aria-label="Technician assignment" hidden>
+            <button class="view-all" id="api-ticket-show-assignment" type="button"
+                    aria-expanded="false" aria-controls="api-ticket-assign-form">Assign technician</button>
+            <form id="api-ticket-assign-form" aria-label="Assign technician" hidden>
+              <label>Technician<select id="api-ticket-technician" name="technician" required></select></label>
+              <label>Reason (optional)<input name="reason" maxlength="250" /></label>
+              <button class="view-all" type="submit">Save assignment</button>
+            </form>
+            <p id="api-ticket-assignment-status" role="status"></p>
+          </section>
+          <section id="api-ticket-activity" aria-labelledby="api-ticket-activity-heading" hidden>
+            <h4 id="api-ticket-activity-heading">Ticket history</h4>
+            <p id="api-ticket-activity-status" role="status"></p>
+            <ol id="api-ticket-activity-list"></ol>
+          </section>
         </section>
       </section>
       <!-- KPI cards, as on the board -->

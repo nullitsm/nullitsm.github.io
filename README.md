@@ -20,7 +20,9 @@ The preview handles password sign-in, authenticator codes, organization
 selection, and the API's forced password change. It opens an authenticated
 Requests screen, lists the first 100 tickets visible to the current account,
 creates tickets when allowed, opens ticket details, and saves status and
-priority changes for accounts with `tickets:update`. The preview signs out
+priority changes for accounts with `tickets:update`. The ticket history uses
+server-filtered events and comments. Assignment is available to authorized
+accounts, using the API's current eligible technician list. The preview signs out
 through the API. It never accepts
 the demo session or displays demo metrics as API results. The Command Center,
 Service Catalog and other demo modules are not part of this integration.
