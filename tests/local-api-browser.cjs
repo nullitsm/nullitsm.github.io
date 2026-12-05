@@ -1,0 +1,214 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+const origin = process.env.NULL_FRONTEND_ORIGIN || 'http://127.0.0.1:8124';
+const signIn = origin + '/null-itsm-sign-in.html';
+const requests = origin + '/null-itsm-requests.html';
+const email = 'tech@example.test';
+const org = '563deacc-4bcc-4ca7-8aa4-f6bc4028d46d';
+const otherOrg = 'e4dcef09-1067-4f5d-8efb-163b1a91d257';
+let browser;
+
+before(async () => {
+  browser = await chromium.launch(process.env.NULL_CHROMIUM
+    ? { executablePath: process.env.NULL_CHROMIUM }
+    : {});
+});
+after(async () => browser?.close());
+
+const visible = (page, selector) => page.locator(selector).waitFor({ state: 'visible' });
+const content = (page, selector, phrase) => page.waitForFunction(
+  ([sel, expected]) => document.querySelector(sel)?.textContent?.includes(expected),
+  [selector, phrase],
+);
+const clickSignIn = async (page, password) => {
+  await visible(page, '#signin-btn');
+  await page.locator('#username').fill(email);
+  await page.locator('#password').fill(password);
+  await page.locator('#signin-btn').click();
+};
+
+test('API sign-in, MFA and org selection; tenant-scoped list/create/refresh/logout', async () => {
+  const page = await browser.newPage();
+  const calls = [];
+  const issues = [];
+  page.on('pageerror', (error) => issues.push(error.message));
+  let activeRefresh = 'fixture-refresh-0';
+  let activeAccess;
+  let count = 0;
+  const rows = [];
+  const access = () => ['header', Buffer.from(JSON.stringify({ org })).toString('base64url'), 'fixture'].join('.');
+  const pair = () => {
+    activeAccess = access();
+    activeRefresh = 'fixture-refresh-' + count++;
+    return { access_token: activeAccess, refresh_token: activeRefresh };
+  };
+  const headers = {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'authorization, content-type, x-organization-id, x-request-id',
+  };
+
+  try {
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      const path = new URL(request.url()).pathname;
+      const reqHeaders = request.headers();
+      const data = request.postDataJSON();
+      const send = (status, json) => route.fulfill({ status, json, headers });
+      calls.push(path);
+      try {
+        switch (path) {
+          case '/api/v1/auth/login':
+            assert.equal(data.email, email);
+            if (data.password !== 'test-password-not-real') return send(401, { detail: 'Invalid' });
+            return send(200, { status: 'mfa_required', mfa_token: 'test-challenge' });
+          case '/api/v1/auth/mfa/challenge':
+            assert.deepEqual(data, { mfa_token: 'test-challenge', code: '123456' });
+            return send(200, {
+              status: 'org_required', org_select_token: 'test-select',
+              organizations: [{ id: otherOrg, name: 'Other' }, { id: org, name: 'Example' }],
+            });
+          case '/api/v1/auth/select-organization':
+            assert.equal(reqHeaders.authorization, 'Bearer test-select');
+            assert.deepEqual(data, { organization_id: org });
+            return send(200, pair());
+          case '/api/v1/auth/refresh':
+            assert.equal(data.refresh_token, activeRefresh, 'refresh is rotated');
+            return send(200, pair());
+          case '/api/v1/auth/me':
+          case '/api/v1/tickets':
+          case '/api/v1/auth/logout':
+            assert.equal(reqHeaders.authorization, 'Bearer ' + activeAccess);
+            assert.equal(reqHeaders['x-organization-id'], org);
+            if (path.endsWith('/me')) return send(200, {
+              user_id: 'fixture', organization_id: org, organization_slug: 'example',
+              email, permissions: ['tickets:read', 'tickets:create'],
+            });
+            if (path.endsWith('/logout')) {
+              assert.equal(data.refresh_token, activeRefresh);
+              activeRefresh = null;
+              return send(200, { status: 'ok' });
+            }
+            if (request.method() === 'GET') return send(200, rows);
+            if (data.title === 'Denied') return send(403, { detail: 'Denied' });
+            assert.equal(data.title, '<b>Test ticket</b>');
+            assert.equal(data.priority, 'high');
+            rows.push({ ...data, id: 'fixture-ticket', number: 'INC-000001', status: 'open', created_at: '2026-12-05T01:00:00Z' });
+            return send(201, rows[0]);
+          default:
+            throw new Error('Unexpected browser API path ' + path);
+        }
+      } catch (error) {
+        issues.push(error.message);
+        return send(500, { detail: 'Browser fixture assertion failed' });
+      }
+    });
+    // Even an existing demo flag must not authenticate the API page.
+    await page.addInitScript(() => sessionStorage.setItem('null-itsm-session', '{"user":"Demo-only"}'));
+    await page.goto(signIn + '?api=1');
+    await clickSignIn(page, 'wrong');
+    await content(page, '#form-error', 'Invalid email or password.');
+    await clickSignIn(page, 'test-password-not-real');
+    await visible(page, '#mfa-code');
+    await page.locator('#mfa-code').fill('123456');
+    await page.locator('#signin-btn').click();
+    await visible(page, '#organization');
+    await page.locator('#organization').selectOption(org);
+    await page.locator('#signin-btn').click();
+    await page.waitForURL(requests + '?api=1');
+    await content(page, '#api-identity', email);
+    await content(page, '#api-request-body', 'No tickets are visible');
+    assert.equal(await page.locator('#my-requests').isVisible(), false);
+    assert.equal(await page.locator('#sidebar a[href="null-itsm-command-center.html"]').isVisible(), false);
+    assert.equal(await page.locator('#userChip').isVisible(), false);
+    const form = page.locator('#api-request-form');
+    await form.locator('[name="title"]').fill('Denied');
+    await form.locator('button').click();
+    await content(page, '#api-create-status', 'does not have access');
+    await form.locator('[name="title"]').fill('<b>Test ticket</b>');
+    await form.locator('[name="priority"]').selectOption('high');
+    await form.locator('button').click();
+    await content(page, '#api-create-status', 'Created request INC-000001');
+    await content(page, '#api-request-body', '<b>Test ticket</b>');
+    assert.equal(await page.locator('#api-request-body b').count(), 0, 'ticket text is not parsed as HTML');
+    assert.equal(await page.evaluate((accessToken) => Object.values(sessionStorage).includes(accessToken), activeAccess), false);
+    await page.reload();
+    await content(page, '#api-request-body', 'INC-000001');
+    await page.locator('#api-sign-out').click();
+    await page.waitForURL(signIn + '?api=1');
+    assert.equal(activeRefresh, null);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('null-itsm-refresh-token')), null);
+    await page.goto(requests + '?api=1');
+    await page.waitForURL(signIn + '?api=1');
+    assert.deepEqual(issues, []);
+    assert.ok(calls.filter((entry) => entry.endsWith('/refresh')).length >= 2);
+  } finally {
+    await page.close();
+  }
+});
+
+test('API outage displays an error without creating a demo session', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.route('**/api/v1/**', (route) => route.abort());
+    await page.goto(signIn + '?api=1');
+    await clickSignIn(page, 'test-password-not-real');
+    await content(page, '#form-error', 'Could not reach the local API');
+    assert.equal(page.url(), signIn + '?api=1');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('null-itsm-session')), null);
+  } finally {
+    await page.close();
+  }
+});
+
+test('default static demo sign-in retains its own session and destination', async () => {
+  const page = await browser.newPage();
+  let apiCalls = 0;
+  try {
+    await page.route('**/api/v1/**', (route) => { apiCalls++; return route.abort(); });
+    await page.goto(signIn);
+    await visible(page, '.demo-note');
+    await clickSignIn(page, 'test-password-not-real');
+    await page.waitForURL('**/null-itsm-command-center.html');
+    assert.equal(apiCalls, 0);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('null-itsm-refresh-token')), null);
+  } finally {
+    await page.close();
+  }
+});
+
+test('forced password change requires a fresh sign-in and does not mint a demo session', async () => {
+  const page = await browser.newPage();
+  const headers = {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'authorization, content-type, x-organization-id, x-request-id',
+  };
+  let changePayload;
+  try {
+    await page.route('**/api/v1/**', (route) => {
+      const request = route.request();
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      if (request.url().endsWith('/auth/login')) return route.fulfill({
+        headers, status: 200, json: { status: 'password_change_required', password_change_token: 'fixture-change' },
+      });
+      changePayload = request.postDataJSON();
+      return route.fulfill({ headers, status: 200, json: { status: 'ok' } });
+    });
+    await page.goto(signIn + '?api=1');
+    await clickSignIn(page, 'temporary-password-for-test');
+    await visible(page, '#new-password');
+    await page.locator('#new-password').fill('replacement-password-for-test');
+    await page.locator('#signin-btn').click();
+    await content(page, '#api-signin-note', 'Password changed. Sign in again');
+    assert.deepEqual(changePayload, { password_change_token: 'fixture-change', new_password: 'replacement-password-for-test' });
+    await visible(page, '#password');
+    assert.equal(page.url(), signIn + '?api=1');
+    assert.equal(await page.evaluate(() => sessionStorage.length), 0);
+  } finally {
+    await page.close();
+  }
+});

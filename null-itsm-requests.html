@@ -283,8 +283,28 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
 }
 
 </style>
+<script src="js/local-api-mode.js"></script>
+<style>
+  [data-api-only] { display:none !important; }
+  [data-local-api] [data-api-only] { display:revert !important; }
+  [data-local-api] [data-api-only][hidden], [data-local-api] [data-demo-only] { display:none !important; }
+  [data-local-api] #demo-request-count, [data-local-api] .sidebar .nav a:not([aria-current]), [data-local-api] .sidebar .group-toggle, [data-local-api] .sidebar .nav-group:not(:has(a[aria-current])) { display:none !important; }
+  [data-local-api] .sidebar .nav a[aria-current] { display:flex !important; }
+  [data-local-api] #api-session-bar { margin-left:auto; align-items:center; gap:12px; overflow-wrap:anywhere; }
+  [data-local-api] #api-session-bar:not([hidden]) { display:flex !important; }
+  #api-request-form { display:grid; gap:12px; padding:16px 18px; }
+  #api-request-form label { display:grid; gap:4px; }
+  #api-request-form :is(input,textarea,select) { min-width:0; border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit; background:var(--card-2); }
+  #api-request-form button { justify-self:start; }
+  #api-status, #api-create-status { min-height:1.5em; margin:10px 18px; }
+  #api-create-status:empty { display:none; }
+  #api-requests [hidden] { display:none !important; }
+</style>
 </head>
 <body data-requires-auth>
+<script>
+  if (document.documentElement.dataset.localApi) document.body.removeAttribute('data-requires-auth');
+</script>
 <div class="app">
   <div class="scrim" id="scrim"></div>
 
@@ -298,7 +318,7 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
         <button class="group-toggle" aria-expanded="true"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.5 5.6 5h12.8l2.1 8.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 13.5H9a3 3 0 0 0 6 0h5.5"/></svg></span> Service Desk <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
         <div class="sub">
           <a href="null-itsm-tickets.html">Tickets</a>
-          <a href="null-itsm-requests.html" class="active" aria-current="page">Requests</a>
+          <a href="null-itsm-requests.html" class="active" aria-current="page" id="active-requests-link">Requests</a>
           <a href="null-itsm-knowledge-base.html">Knowledge Base</a>
           <a href="null-itsm-service-catalog.html">Service Catalog</a>
         </div>
@@ -333,19 +353,23 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
 <header class="topbar">
   <button type="button" id="menuBtn" class="menu-btn" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
   <div class="mobile-brand">NULL ITSM</div>
-<label class="search"><span aria-hidden="true">⌕</span><input id="cardSearch" type="search" placeholder="Search requests by ID, title, or category…" aria-label="Search requests" /></label>
-  <div class="top-icons">
+<label class="search" data-demo-only><span aria-hidden="true">⌕</span><input id="cardSearch" type="search" placeholder="Search requests by ID, title, or category…" aria-label="Search requests" /></label>
+  <div class="top-icons" data-demo-only>
     <button type="button" class="icon-btn" id="bellBtn" aria-label="Notifications" data-toast="No new notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="notif-badge" id="notifBadge" hidden>0</span></button>
     <button type="button" class="icon-btn" id="helpBtn" aria-label="Help" data-toast="Help centre — Service Desk documentation"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
     <button type="button" class="icon-btn" id="appsBtn" aria-label="Apps"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></button>
   </div>
-  <div class="user-wrap">
+  <div class="user-wrap" data-demo-only>
     <button type="button" class="user-chip" id="userChip" aria-haspopup="true" aria-expanded="false"><span class="avatar" id="sessionAvatar" data-session-avatar>JM</span><span class="who"><b id="sessionUserName" data-session-user>Jamiah McQuiller</b><span class="role">IT Operations</span></span></button>
     <div class="user-menu" id="userMenu" hidden>
       <div class="um-head"><b id="sessionUserNameMenu" data-session-user>Jamiah McQuiller</b><span>IT Operations</span></div>
       <p class="um-note">Signed in to NULL ITSM. Demonstration session — real authentication requires a secure backend.</p>
       <button type="button" class="signout-btn" id="signOutBtn" data-sign-out>Sign out</button>
     </div>
+  </div>
+  <div id="api-session-bar" data-api-only hidden>
+    <span id="api-identity"></span>
+    <button class="view-all" id="api-sign-out" type="button">Sign out</button>
   </div>
 </header>
 <script>
@@ -414,13 +438,43 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
         <h1 class="title">Requests</h1>
         <p class="subtitle">Manage and track service requests across the organization.</p>
         <div class="head-meta">
-          <span class="pill"><span class="live"></span> <span id="reqCountPill">0</span> requests in My Requests</span>
-          <span class="pill">NULL ITSM &middot; V1.0</span>
+          <span class="pill" id="demo-request-count"><span class="live"></span> <span id="reqCountPill">0</span> requests in My Requests</span>
+          <span class="pill" data-demo-only>NULL ITSM &middot; V1.0</span>
+          <span class="pill" data-api-only>NULL ITSM &middot; Local API</span>
         </div>
       </section>
 
+      <section id="api-requests" data-api-only aria-label="API-backed Requests">
+        <p id="api-status" role="status">Checking your session with the local API…</p>
+        <button class="view-all" id="api-retry" type="button" hidden>Try again</button>
+        <section class="panel table-panel" id="api-create-panel" hidden>
+          <div class="panel-head"><div><h3>New Request</h3><p>Create a ticket in your current organization.</p></div></div>
+          <form id="api-request-form">
+            <label>Title<input name="title" required maxlength="255" /></label>
+            <label>Description<textarea name="description" rows="3"></textarea></label>
+            <label>Priority<select name="priority">
+              <option value="low">Low</option><option selected value="medium">Medium</option>
+              <option value="high">High</option><option value="critical">Critical</option>
+            </select></label>
+            <button class="view-all" type="submit">Create request</button>
+          </form>
+          <p id="api-create-status" role="status"></p>
+        </section>
+        <section class="panel table-panel" id="api-list-panel" hidden>
+          <div class="panel-head">
+            <div><h3>Visible Requests</h3><p>Up to 100 recent tickets you have permission to see.</p></div>
+            <button class="view-all" id="api-refresh" type="button">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table aria-label="Visible requests">
+              <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Submitted</th></tr></thead>
+              <tbody id="api-request-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
       <!-- KPI cards, as on the board -->
-      <section class="kpi-grid" aria-label="Request metrics">
+      <section class="kpi-grid" aria-label="Request metrics" data-demo-only>
         <article class="kpi">
           <div class="k-label">Open Requests</div>
           <div class="k-row"><span class="k-val" id="kpiOpen">0</span></div>
@@ -444,7 +498,7 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
       </section>
 
       <!-- Charts + Quick Actions, as on the board -->
-      <div class="charts">
+      <div class="charts" data-demo-only>
         <section class="card" aria-label="Request volume">
           <div class="card-head"><h3>Request Volume</h3>
             <span class="legend"><span><i style="background:#6C5AC2"></i>Submitted</span><span><i style="background:#B9A8F2"></i>Completed</span></span>
@@ -470,7 +524,7 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
       </div>
 
       <!-- My Requests table, as on the board -->
-      <section class="panel table-panel" id="my-requests">
+      <section class="panel table-panel" id="my-requests" data-demo-only>
         <div class="panel-head">
           <div><h3>My Requests (<span id="myReqCount">0</span>)</h3><p>Your open and recent service requests.</p></div>
           <div class="table-tools">
@@ -515,6 +569,7 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
   var sb=document.getElementById('sidebar'), scrim=document.getElementById('scrim');
   document.getElementById('menuBtn').addEventListener('click',function(){ sb.classList.add('open'); scrim.classList.add('show'); });
   scrim.addEventListener('click',function(){ sb.classList.remove('open'); scrim.classList.remove('show'); });
+  if (document.documentElement.dataset.localApi) return;
   document.querySelectorAll('[data-nav]').forEach(function(a){ a.addEventListener('click',function(e){ e.preventDefault(); show('Problem Management lives in the full NULL ITSM build \u2014 this standalone screen is Requests.'); sb.classList.remove('open'); scrim.classList.remove('show'); }); });
   // Collapsible sidebar groups (Service Desk / IT Operations), as on the board
   document.querySelectorAll('.group-toggle').forEach(function(btn){
@@ -624,6 +679,7 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
 <script src="data:application/javascript;base64,LyogTlVMTCBJVFNNIOKAlCBzaGFyZWQgbmF2aWdhdGlvbiAoanMvbmF2aWdhdGlvbi5qcykKICAgQ29uc2lzdGVudCBzaWRlYmFyIC8gdG9wIG5hdmlnYXRpb24gaGVscGVycyBmb3IgYWxsIHNldmVuIGludGVybmFsIHBhZ2VzLgogICAtIEhpZ2hsaWdodHMgdGhlIGFjdGl2ZSBtb2R1bGUgYmFzZWQgb24gdGhlIGN1cnJlbnQgZmlsZW5hbWUuCiAgIC0gS2VlcHMgTlVMTCBicmFuZGluZyAvIENvbW1hbmQgQ2VudGVyIGFzIGhvbWUuCiAgIE5vIHJlZGVzaWduOiBvbmx5IGFkZHMgLmFjdGl2ZSAvIGFyaWEtY3VycmVudCB0byB0aGUgbWF0Y2hpbmcgbGluay4KKi8KKGZ1bmN0aW9uICgpIHsKICAndXNlIHN0cmljdCc7CiAgZnVuY3Rpb24gY3VycmVudEZpbGUoKSB7CiAgICB0cnkgewogICAgICB2YXIgcCA9IHdpbmRvdy5sb2NhdGlvbi5wYXRobmFtZSB8fCAnJzsKICAgICAgdmFyIHBhcnRzID0gcC5zcGxpdCgnLycpOwogICAgICB2YXIgbGFzdCA9IHBhcnRzW3BhcnRzLmxlbmd0aCAtIDFdIHx8ICcnOwogICAgICByZXR1cm4gZGVjb2RlVVJJQ29tcG9uZW50KGxhc3QudG9Mb3dlckNhc2UoKSk7CiAgICB9IGNhdGNoIChlKSB7IHJldHVybiAnJzsgfQogIH0KICBmdW5jdGlvbiBoaWdobGlnaHRBY3RpdmUoKSB7CiAgICB2YXIgZmlsZSA9IGN1cnJlbnRGaWxlKCk7CiAgICBpZiAoIWZpbGUpIHJldHVybjsKICAgIHZhciBsaW5rcyA9IGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3JBbGwoJy5zaWRlYmFyIC5uYXYgYVtocmVmXSwgbmF2IGFbaHJlZl0nKTsKICAgIGxpbmtzLmZvckVhY2goZnVuY3Rpb24gKGEpIHsKICAgICAgdmFyIGhyZWYgPSAoYS5nZXRBdHRyaWJ1dGUoJ2hyZWYnKSB8fCAnJykuc3BsaXQoJyMnKVswXS5zcGxpdCgnPycpWzBdOwogICAgICB2YXIgaHJlZkZpbGUgPSBocmVmLnNwbGl0KCcvJykucG9wKCkudG9Mb3dlckNhc2UoKTsKICAgICAgaWYgKGhyZWZGaWxlICYmIGhyZWZGaWxlID09PSBmaWxlKSB7CiAgICAgICAgYS5jbGFzc0xpc3QuYWRkKCdhY3RpdmUnKTsKICAgICAgICBhLnNldEF0dHJpYnV0ZSgnYXJpYS1jdXJyZW50JywgJ3BhZ2UnKTsKICAgICAgICAvLyBFbnN1cmUgYSBwYXJlbnQgZ3JvdXAgKGlmIGFueSkgaXMgZXhwYW5kZWQKICAgICAgICB2YXIgZ3JvdXAgPSBhLmNsb3Nlc3QgPyBhLmNsb3Nlc3QoJy5uYXYtZ3JvdXAnKSA6IG51bGw7CiAgICAgICAgaWYgKGdyb3VwKSBncm91cC5jbGFzc0xpc3QucmVtb3ZlKCdjbG9zZWQnKTsKICAgICAgfQogICAgfSk7CiAgfQogIGZ1bmN0aW9uIGluaXQoKSB7IGhpZ2hsaWdodEFjdGl2ZSgpOyB9CiAgaWYgKGRvY3VtZW50LnJlYWR5U3RhdGUgPT09ICdsb2FkaW5nJykgewogICAgZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcignRE9NQ29udGVudExvYWRlZCcsIGluaXQpOwogIH0gZWxzZSB7IGluaXQoKTsgfQogIHdpbmRvdy5hZGRFdmVudExpc3RlbmVyKCdwYWdlc2hvdycsIGhpZ2hsaWdodEFjdGl2ZSk7CiAgd2luZG93Lk51bGxOYXZpZ2F0aW9uID0geyBoaWdobGlnaHRBY3RpdmU6IGhpZ2hsaWdodEFjdGl2ZSwgY3VycmVudEZpbGU6IGN1cnJlbnRGaWxlIH07Cn0pKCk7Cg=="></script>
 <script>/* NULL ITSM demo access control (frontend demo only — a real backend enforces this for production). Default session is an organization administrator: the Platform Administration nav group stays hidden and platform pages show an access-denied state. The user-menu switch below lets the demo viewer switch to platform-admin view; it never converts an org admin into a platform admin. */
 (function(){
+  if (document.documentElement.dataset.localApi) return;
   var KEY='null-itsm-platform-mode';
   var isPlatform=false; try{ isPlatform=sessionStorage.getItem(KEY)==='1'; }catch(e){}
   if(isPlatform){
@@ -657,5 +713,7 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
     else{ if(main) main.style.display='none'; if(denied) denied.hidden=false; }
   }
 })();
-</script></body>
+</script>
+<script type="module" src="js/local-requests.js"></script>
+</body>
 </html>
