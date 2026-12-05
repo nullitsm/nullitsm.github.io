@@ -222,8 +222,9 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
 }
 
 </style>
+<link rel="stylesheet" href="css/reference-operations.css" />
 </head>
-<body data-requires-auth>
+<body data-requires-auth class="reference-ops reference-endpoints">
 <div class="layout">
   <!-- Sidebar -->
   <aside class="sidebar" aria-label="Sidebar">
@@ -331,6 +332,15 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
 
       <div class="kpis" id="kpis"></div>
 
+      <div class="filters">
+        <input class="field searchf" id="fSearch" aria-label="Search endpoints" placeholder="Search endpoints…" />
+        <select class="field" id="fStatus" aria-label="Filter by status" style="width:auto"><option value="">All Status</option><option value="compliant">Compliant</option><option value="vulnerable">Vulnerable</option></select>
+        <select class="field" id="fOs" aria-label="Filter by OS" style="width:auto"><option value="">All OS</option><option>Windows 11</option><option>Windows Server 2022</option><option>macOS</option><option>Printer Firmware</option></select>
+        <select class="field" id="fGroup" aria-label="Filter by group" style="width:auto"><option value="">All Groups</option></select>
+      </div>
+
+      <div id="tableArea"></div>
+
       <section class="yourdevices" aria-label="Your devices">
         <div class="yd-head"><h2>Your Devices</h2></div>
         <div class="yd-grid">
@@ -372,15 +382,6 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
           </article>
         </div>
       </section>
-
-      <div class="filters">
-        <input class="field searchf" id="fSearch" aria-label="Search endpoints" placeholder="Search endpoints…" />
-        <select class="field" id="fStatus" aria-label="Filter by status" style="width:auto"><option value="">All Status</option><option value="compliant">Compliant</option><option value="vulnerable">Vulnerable</option></select>
-        <select class="field" id="fOs" aria-label="Filter by OS" style="width:auto"><option value="">All OS</option><option>Windows 11</option><option>Windows Server 2022</option><option>macOS</option><option>Printer Firmware</option></select>
-        <select class="field" id="fGroup" aria-label="Filter by group" style="width:auto"><option value="">All Groups</option></select>
-      </div>
-
-      <div id="tableArea"></div>
 
       <div class="foot-note"><span>NULL ITSM · IT Operations — Endpoints</span><span>Screen 04 / Endpoints</span></div>
     </main>
