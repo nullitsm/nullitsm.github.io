@@ -26,8 +26,8 @@ accounts, using the API's current eligible technician list. The preview signs ou
 through the API. It never accepts
 the demo session or displays demo metrics as API results. The Command Center,
 Service Catalog and other demo modules are not part of this integration.
-Organization provisioning, password-reset delivery, and MFA enrollment are
-also out of scope for this preview. Do not deploy this local mode or enter
+Organization provisioning and password-reset delivery are out of scope for
+this preview. Invitees may set up MFA during local invitation acceptance. Do not deploy this local mode or enter
 production credentials.
 
 `js/null-api-client.js` is vendored from
@@ -86,3 +86,14 @@ node --test tests/reference-command-center.cjs
 The demo shows actual browser-preview counts and empty states, not the sample
 numbers from the artwork. Service health, historical date range, and SLA
 metrics remain unconnected in the Command Center demo.
+
+### Local technician invitations
+
+Start the API with `NULL_APP_URL=http://127.0.0.1:8124` and keep its
+development database running for both sending and accepting. The generated
+URL uses `/invite/accept/`; copy it from the local development outbox and
+open it in a separate browser session on the same computer. The acceptance
+page connects to the same loopback hostname on port 8000, then continues to
+the real API sign-in. A loopback link cannot work on a recipient’s other
+computer. The GitHub Pages site can display the invitation page but cannot
+verify or accept invitations; do not send its links as live onboarding URLs.
