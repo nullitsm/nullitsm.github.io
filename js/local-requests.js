@@ -301,6 +301,7 @@ function initRequests() {
       byId('api-identity').textContent = [user.email, user.organization_slug].filter(Boolean).join(' · ');
       sessionBar.hidden = false;
       const permissions = new Set(user.permissions ?? []);
+      byId('api-manage-users').hidden = !permissions.has('users:manage');
       canRead = ['tickets:read', 'tickets.view_assigned', 'tickets.view_team', 'tickets.view_organization']
         .some((permission) => permissions.has(permission));
       canCreate = permissions.has('tickets:create');

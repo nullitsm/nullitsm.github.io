@@ -86,3 +86,16 @@ node --test tests/reference-command-center.cjs
 The demo shows actual browser-preview counts and empty states, not the sample
 numbers from the artwork. Service health, historical date range, and SLA
 metrics remain unconnected in the Command Center demo.
+
+### Local organization membership management
+
+In API-backed Requests, accounts with `users:manage` can open Organization
+Users. Remove revokes access in that organization and preserves the account
+and history. The organization owner and last administrator remain protected.
+
+For the focused PostgreSQL/API browser smoke, use a disposable organization
+with a test administrator and a synthetic technician whose address ends
+in `@example.com`. With loopback preview running, set `NULL_E2E_EMAIL`,
+`NULL_E2E_PASSWORD`, and `NULL_SMOKE_MEMBER_EMAIL` and run
+`node tests/local-members-live.cjs`. This test removes the synthetic member;
+never run it against a real workspace.
