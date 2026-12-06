@@ -1,5 +1,7 @@
 import { NullApiClient } from './null-api-client.js';
 
+const hosted = window.location.protocol === 'https:' && document.documentElement.dataset.nullHosted === 'true';
+
 export const mode = document.documentElement.dataset.localApi;
 export const signInUrl = 'null-itsm-sign-in.html?api=1';
 export const dashboardUrl = 'null-itsm-command-center.html?api=1';
@@ -9,7 +11,7 @@ export const byId = (id) => document.getElementById(id);
 export function createClient() {
   if (mode !== 'enabled') throw new Error('Local API mode is not available.');
   return new NullApiClient({
-    baseUrl: 'http://' + window.location.hostname + ':8000',
+    baseUrl: hosted ? window.location.origin : 'http://' + window.location.hostname + ':8000',
     onUnauthorized: () => {}, // Each entry point handles its own UI/session state.
   });
 }
@@ -33,6 +35,7 @@ export async function restoreSession(client) {
 }
 
 export function failureMessage(error, fallback) {
+  if (error?.status === 0 && hosted) return 'Could not reach the NULL workspace. Try again shortly.';
   if (error?.status === 0) return 'Could not reach the local API. Check that it is running on port 8000 and try again.';
   if (error?.status === 429) return 'Too many attempts. Wait a minute and try again.';
   if (error?.status === 422) return 'The server could not validate those inputs. Check the form and try again.';
