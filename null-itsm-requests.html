@@ -290,7 +290,7 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
   [data-local-api] [data-api-only][hidden], [data-local-api] [data-demo-only] { display:none !important; }
   [data-local-api] #demo-request-count, [data-local-api] .sidebar .nav a:not([aria-current]):not([data-api-home]), [data-local-api] .sidebar .group-toggle, [data-local-api] .sidebar .nav-group:not(:has(a[aria-current])) { display:none !important; }
   [data-local-api] .sidebar .nav a[aria-current] { display:flex !important; }
-  [data-local-api] #api-session-bar { margin-left:auto; align-items:center; gap:12px; overflow-wrap:anywhere; }
+  [data-local-api] #api-session-bar { margin-left:auto; align-items:center; gap:12px; flex-wrap:wrap; overflow-wrap:anywhere; }
   [data-local-api] #api-session-bar:not([hidden]) { display:flex !important; }
   #api-request-form { display:grid; gap:12px; padding:16px 18px; }
   #api-request-form label { display:grid; gap:4px; }
@@ -407,6 +407,7 @@ header.topbar .user-menu .signout-btn:hover{background:#F2EEE6}
   </div>
   <div id="api-session-bar" data-api-only hidden>
     <span id="api-identity"></span>
+    <a class="view-all" id="api-manage-users" href="null-itsm-organization-users.html?api=1" hidden>Organization Users</a>
     <button class="view-all" id="api-sign-out" type="button">Sign out</button>
   </div>
 </header>

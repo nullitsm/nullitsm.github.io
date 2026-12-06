@@ -28,8 +28,8 @@ Staff-only note, which remains excluded from the requester’s history. The prev
 through the API. It never accepts
 the demo session or displays demo metrics as API results. The Command Center,
 Service Catalog and other demo modules are not part of this integration.
-Organization provisioning, password-reset delivery, and MFA enrollment are
-also out of scope for this preview. Do not deploy this local mode or enter
+Organization provisioning and password-reset delivery are out of scope for
+this preview. Invitees may set up MFA during local invitation acceptance. Do not deploy this local mode or enter
 production credentials.
 
 `js/null-api-client.js` is vendored from
@@ -132,3 +132,39 @@ Seed two isolated operator accounts and one requester in the first organization.
 Provide `NULL_E2E_EMAIL`, `NULL_E2E_OTHER_EMAIL`, `NULL_SMOKE_REQUESTER_EMAIL`,
 and `NULL_E2E_PASSWORD`; optionally set `NULL_CHROMIUM` to a Chromium executable.
 The test creates and assigns disposable tickets; never run it against real data.
+
+### Local technician invitations
+
+Start the API with `NULL_APP_URL=http://127.0.0.1:8124` and keep its
+development database running for both sending and accepting. The generated
+URL uses `/invite/accept/`; copy it from the local development outbox and
+open it in a separate browser session on the same computer. The acceptance
+page connects to the same loopback hostname on port 8000, then continues to
+the real API sign-in. A loopback link cannot work on a recipient’s other
+computer. The GitHub Pages site can display the invitation page but cannot
+verify or accept invitations; do not send its links as live onboarding URLs.
+
+### Local organization membership management
+
+In API-backed Requests, accounts with `users:manage` can open Organization
+Users. Remove revokes access in that organization and preserves the account
+and history. The organization owner and last administrator remain protected.
+
+For the focused PostgreSQL/API browser smoke, use a disposable organization
+with a test administrator and a synthetic technician whose address ends
+in `@example.com`. With loopback preview running, set `NULL_E2E_EMAIL`,
+`NULL_E2E_PASSWORD`, and `NULL_SMOKE_MEMBER_EMAIL` and run
+`node tests/local-members-live.cjs`. This test removes the synthetic member;
+never run it against a real workspace.
+
+### Combined technician workflow
+
+With the comment-visibility and invitation API drafts both applied, start the
+API and static preview on the loopback ports above. Set `NULL_APP_URL` to the
+preview origin and disable email delivery. In a fresh test organization set
+`NULL_E2E_EMAIL` to its synthetic admin address ending in `@example.com`,
+`NULL_E2E_PASSWORD` to its disposable password, and optionally
+`NULL_CHROMIUM`. Run `node tests/local-technician-workflow.cjs`.
+It creates a synthetic member and a ticket, confirms the assignment on
+Command Center, then verifies organization access is removed. Run the separate
+staff/requester comment test for staff-note privacy. Do not use real accounts.
