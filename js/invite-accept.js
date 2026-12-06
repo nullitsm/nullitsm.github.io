@@ -3,6 +3,7 @@ import { NullApiClient } from './null-api-client.js';
 const byId = (id) => document.getElementById(id);
 const pageUrl = new URL(window.location.href);
 const loopback = pageUrl.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(pageUrl.hostname);
+const hosted = pageUrl.protocol === 'https:' && document.documentElement.dataset.nullHosted === 'true';
 const signInUrl = '../../null-itsm-sign-in.html?api=1';
 const requestsUrl = '../../null-itsm-requests.html?api=1';
 
@@ -25,7 +26,7 @@ function formatDate(iso) {
   return iso && Number.isFinite(date.valueOf()) ? date.toLocaleString() : '—';
 }
 
-if (!loopback) {
+if (!loopback && !hosted) {
   showNotice('This static preview cannot accept live invitations. Ask your administrator for a link to the backend-connected workspace.');
 } else {
   const token = pageUrl.searchParams.get('token');
@@ -37,7 +38,7 @@ if (!loopback) {
 async function initInvitation(invitationToken) {
   let token = invitationToken;
   const api = new NullApiClient({
-    baseUrl: `http://${pageUrl.hostname}:8000`,
+    baseUrl: hosted ? pageUrl.origin : `http://${pageUrl.hostname}:8000`,
     onUnauthorized: () => {},
   });
   let invitation;
@@ -50,6 +51,8 @@ async function initInvitation(invitationToken) {
       showInvalid('This invitation may have expired, been revoked, or already been used. Ask your administrator to send a new invitation.');
     } else if (error.status === 404) {
       showNotice('The connected server did not expose the invitation endpoint. Ask your administrator to check the NULL API deployment.');
+    } else if (hosted) {
+      showNotice('Could not reach the NULL workspace to verify this invitation. Try again shortly.');
     } else {
       showNotice('Could not verify the invitation with the local NULL API. Make sure the backend is running on port 8000, then reload.');
     }
