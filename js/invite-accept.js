@@ -6,6 +6,11 @@ const loopback = pageUrl.protocol === 'http:' && ['127.0.0.1', 'localhost'].incl
 const signInUrl = '../../null-itsm-sign-in.html?api=1';
 const requestsUrl = '../../null-itsm-requests.html?api=1';
 
+function removeInvitationFromAddress() {
+  const cleanUrl = new URL(window.location.href);
+  cleanUrl.searchParams.delete('token');
+  window.history.replaceState(null, '', cleanUrl);
+}
 function showNotice(message) {
   byId('api-notice-text').textContent = message;
   byId('api-notice').hidden = false;
@@ -88,13 +93,21 @@ async function initInvitation(invitationToken) {
       passwordForOptionalMfa = password;
       byId('accept-form').reset();
       token = null;
-      const cleanUrl = new URL(window.location.href);
-      cleanUrl.searchParams.delete('token');
-      window.history.replaceState(null, '', cleanUrl);
+      removeInvitationFromAddress();
       byId('accept-card').hidden = true;
       byId('success-text').textContent = `You joined ${invitation.organization_name || 'your organization'} as ${invitation.full_name || invitation.email}.`;
       byId('success-panel').hidden = false;
     } catch (error) {
+      if ((error.status === 400 && error.detail === 'Invalid or expired invitation')
+          || (error.status === 404 && error.detail === 'Invitation not found')) {
+        token = null;
+        byId('accept-form').reset();
+        removeInvitationFromAddress();
+        showInvalid('This invitation is no longer active. Ask your administrator to send a new invitation.');
+        byId('invalid-panel').tabIndex = -1;
+        byId('invalid-panel').focus();
+        return;
+      }
       acceptButton.disabled = false;
       acceptButton.textContent = 'Complete registration';
       showError('form-error', error.status === 400 || error.status === 404

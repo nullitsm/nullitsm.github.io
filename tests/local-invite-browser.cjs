@@ -117,6 +117,43 @@ if (process.env.NULL_INVITE_LIVE === '1') {
     }
   });
 
+  test('an invitation that expires while the form is open clears the token and passwords', async () => {
+    const page = await browser.newPage();
+    const headers = { 'access-control-allow-origin': origin,
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'content-type, x-request-id, x-organization-id, authorization' };
+    let submitted = 0;
+    try {
+      await page.route('**/api/v1/auth/invitations/**', (route) => {
+        const method = route.request().method();
+        if (method === 'OPTIONS') return route.fulfill({status:204, headers});
+        if (method === 'POST') {
+          submitted += 1;
+          return route.fulfill({status:400, headers, json:{detail:'Invalid or expired invitation'}});
+        }
+        return route.fulfill({status:200,headers,json:{
+          status:'pending', organization_name:'Synthetic organization',
+          full_name:'Example technician', email, roles:['Technician'],
+        }});
+      });
+      await page.goto(origin + invitePath + '?token=fixture-pending-then-expired');
+      await page.locator('#pw').fill(testPassword);
+      await page.locator('#pw2').fill(testPassword);
+      await page.locator('#accept-btn').click();
+      await page.locator('#invalid-panel').waitFor({state:'visible'});
+      assert.match(await page.locator('#invalid-text').innerText(), /new invitation/);
+      assert.equal(new URL(page.url()).searchParams.has('token'), false);
+      assert.equal(await page.locator('#pw').inputValue(), '');
+      assert.equal(await page.locator('#pw2').inputValue(), '');
+      assert.equal(await page.locator('#success-panel').isVisible(), false);
+      assert.equal(await page.locator('#accept-card').isVisible(), false);
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('null-itsm-session')), null);
+      assert.equal(submitted, 1);
+    } finally {
+      await page.close();
+    }
+  });
+
   for (const [label, response, expected] of [
     ['unknown or expired invite', { json: { detail: 'Invitation not found' } }, '#invalid-panel'],
     ['wrong API deployment route', { body: 'Not found' }, '#api-notice'],
