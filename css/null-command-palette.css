@@ -1,0 +1,47 @@
+/* NULL Command Center color tokens. Existing layout and data bindings stay in the page. */
+html {
+  --brand-black:#080808; --brand-pearl:#F3EFE3; --brand-jade:#A0BA9F;
+  --brand-sakura:#DDB2BC; --brand-gold:#CEB04E; --brand-vermilion:#AA393D;
+}
+html[data-theme="light"] {
+  --paper:var(--brand-pearl); --paper2:#EEE8DA; --card:#FCFAF5; --card2:#F8F5ED;
+  --ink:var(--brand-black); --ink2:#38382F; --muted:#57544C; --line:#DDD9CE; --line2:#C7C4B7;
+  --purple:#52795D; --purple-d:#335443; --purple-dd:#254432; --purple-l:#B9CCB7; --purple-xl:#E3ECDF;
+  --green:#335443; --green-bg:#E3ECDF; --red:var(--brand-vermilion); --red-bg:#F4DFDD;
+  --amber:#745604; --amber-bg:#F4EACB; --blue:#875467;
+  --cc-field:#FCFAF5; --cc-jade:#41684A; --cc-sakura:#91586A; --cc-gold:#745604;
+  --cc-ring:#DCE6D8; --cc-side-active:#202D22; --cc-side-text:var(--brand-jade);
+}
+html[data-theme="dark"] {
+  --paper:#101010; --bg:#101010; --paper2:#151515; --paper-2:#151515;
+  --card:#1B1B1B; --card2:#222222; --card-2:#222222; --surface:#1B1B1B; --surface-2:#222222;
+  --field:#222222; --gray-bg:#222222; --ink:var(--brand-pearl); --ink2:#DED9CD;
+  --ink-2:#DED9CD; --ink-soft:#C4BFB5; --ink-dim:#B4B0A8; --ink-faint:#A6A29A;
+  --ink-text:var(--brand-pearl); --text:var(--brand-pearl); --muted:#B4B0A8; --dim:#B4B0A8;
+  --line:#303030; --line2:#3E3E3E; --line-2:#3E3E3E; --border:#303030; --border-strong:#60605A; --line-dark:#5E5E57;
+  --purple:var(--brand-jade); --purple-deep:#B5CBB2; --purple-ink:#C4D7C0; --purple-soft:#283128;
+  --purple-d:var(--brand-jade); --purple-dd:#B5CBB2; --purple-l:#39483A; --purple-xl:#283128;
+  --lav:var(--brand-sakura); --lav-bg:#382A30; --accent:var(--brand-jade); --accent-deep:var(--brand-jade);
+  --accent-ink:#C4D7C0; --accent-soft:#283128;
+  --green:var(--brand-jade); --green-bg:#283128; --red:#F2A5A5; --red-bg:#3A2526; --danger:#F2A5A5;
+  --amber:var(--brand-gold); --gold:var(--brand-gold); --amber-bg:#38301D;
+  --blue:var(--brand-sakura); --blue-bg:#382A30;
+  --sidebar:var(--brand-black); --sidebar-text:var(--brand-pearl); --dark:var(--brand-black);
+  --dark2:#151515; --darkline:#303030; --cross:var(--brand-jade);
+  --cc-field:#222222; --cc-jade:var(--brand-jade); --cc-sakura:var(--brand-sakura); --cc-gold:var(--brand-gold);
+  --cc-ring:#374037; --cc-side-active:#202D22; --cc-side-text:var(--brand-jade);
+}
+html[data-theme] body{background-color:var(--paper);color:var(--ink)}
+html[data-theme] header.topbar{background-color:var(--card);border-bottom-color:var(--line)}
+html[data-theme] header.topbar .search{background-color:var(--cc-field);border-color:var(--line2)}
+html[data-theme] header.topbar .user-chip .avatar{background-color:#29352A;color:var(--brand-pearl)}
+html[data-theme] header.topbar .notif-badge{background-color:var(--brand-vermilion);color:#fff}
+html[data-theme] section[data-screen="home"] .kpi svg path{stroke:var(--cc-jade)}
+html[data-theme] section[data-screen="home"] .kpi:nth-child(2) svg path{stroke:var(--cc-sakura)}
+html[data-theme] section[data-screen="home"] .kpi:nth-child(4) svg path{stroke:var(--cc-gold)}
+html[data-theme] section[data-screen="home"] svg[aria-label^="Donut chart of tickets by category"] circle{stroke:var(--cc-ring)}
+html[data-theme] section[data-screen="home"] svg[aria-label^="Donut chart of tickets by category"] text{fill:var(--ink)}
+html[data-theme] section[data-screen="home"] .donut-legend .r:nth-child(1) .dot{background-color:var(--cc-jade)!important}
+html[data-theme] section[data-screen="home"] .donut-legend .r:nth-child(2) .dot{background-color:var(--cc-sakura)!important}
+html[data-theme] section[data-screen="home"] .donut-legend .r:nth-child(3) .dot{background-color:var(--cc-gold)!important}
+html[data-theme] section[data-screen="home"] .donut-legend .r:nth-child(4) .dot{background-color:var(--brand-vermilion)!important}
