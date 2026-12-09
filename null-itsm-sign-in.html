@@ -931,7 +931,7 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
           signinBtn.classList.add("loading");
           signinLabel.textContent = "Signing In\u2026";
           setTimeout(function () {
-            var nm = username.value.trim();
+            var nm = username.value.trim() || "Jamiah McQuiller"; /* Demo sign-in must never create an empty-user session {"user": ""}: pages with a strict inlined auth guard reject it and bounce back to sign-in. */
             if (window.NULLAuth && typeof window.NULLAuth.setSession === "function") {
               window.NULLAuth.setSession(nm);
             } else {
@@ -1121,10 +1121,10 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
                it is not loaded. Same key/shape as before:
                "null-itsm-session" as JSON {"user": "<name>"}. */
             if (window.NULLAuth && typeof window.NULLAuth.setSession === "function") {
-              window.NULLAuth.setSession(name);
+              window.NULLAuth.setSession(name || "Jamiah McQuiller");
             } else {
               try {
-                sessionStorage.setItem("null-itsm-session", JSON.stringify({ user: name }));
+                sessionStorage.setItem("null-itsm-session", JSON.stringify({ user: name || "Jamiah McQuiller" }));
               } catch (e) { /* storage unavailable — navigation still proceeds */ }
             }
             /* Navigate immediately to the Command Center, which
