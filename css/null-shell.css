@@ -1,0 +1,787 @@
+/* ==========================================================================
+   NULL ITSM — shared design-system shell
+   File: css/null-shell.css  ·  Version 1.0.0  ·  2026-12-08
+   --------------------------------------------------------------------------
+   The single shared shell for the whole NULL ITSM platform. Pages adopt it
+   by including this stylesheet and js/null-shell.js (see shell-contract.md).
+   It does NOT style page content: every selector below is scoped to
+   .null-shell, except the theme menu (.null-theme-menu), which is appended
+   to <body> by js/null-shell.js and therefore lives outside the shell node.
+
+   PALETTE (sampled from Miah's image — exact values, do not restyle)
+     Jade      #97ba9c  primary accent: active states, primary buttons,
+                        links, indicators. Healthy / low-risk states are Jade.
+     Sakura    #e4aebb  soft secondary accent: thin lines, borders, hover
+                        states. Never small body text.
+     Pearl     #f4eee0  main text on dark surfaces AND the contextual
+                        sidebar background (kept Pearl in both themes).
+     Gold      #d3af37  data highlight only, used sparingly.
+     Vermilion #b92d38  status only (high / critical, errors). Never
+                        buttons, headings, or low-risk states.
+
+   TOKEN NAMES reuse the existing per-page convention from
+   null-itsm-command-center.html (:root light tokens, html[data-theme="dark"]
+   overrides): --paper, --card, --ink, --ink2, --muted, --line, --line2,
+   --dark, --dark2, --serif, --sans, --mono. Shell-specific tokens use the
+   --shell-* prefix. Brand palette tokens are --jade, --sakura, --pearl,
+   --gold, --vermilion, plus per-theme derivatives (--jade-deep, --jade-soft,
+   --status-critical) that keep text legible in each theme.
+
+   THEME: chosen by localStorage "null-itsm-theme": light | dark | system,
+   light default. The head boot script on each page applies data-theme
+   before first paint; this file only supplies the two token sets.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Brand palette (identical in both themes)
+   -------------------------------------------------------------------------- */
+:root {
+  --jade: #97ba9c;
+  --sakura: #e4aebb;
+  --pearl: #f4eee0;
+  --gold: #d3af37;
+  --vermilion: #b92d38;
+
+  /* ------------------------------------------------------------------------
+     2. Light theme — base tokens, aligned with the Command Center page.
+     ------------------------------------------------------------------------ */
+  --paper: #f4efe3;
+  --paper2: #ece5d3;
+  --card: #fdfbf5;
+  --card2: #f8f4e9;
+  --ink: #171410;
+  --ink2: #3d382e;
+  --muted: #7a7261;
+  --line: #ddd3bd;
+  --line2: #cdc2a6;
+  --field: #ffffff;
+  --dark: #131109;
+  --dark2: #1d1a13;
+  --darkline: #35301f;
+
+  /* Jade derivatives, light theme. Jade itself (#97ba9c) is too light for
+     small text on Pearl/paper, so links and small accent text use the
+     deeper derivative; large fills and indicators use raw Jade. */
+  --jade-deep: #4a7256;
+  --jade-soft: #dce8dc;
+  --jade-ink: #1d2b20;
+  --sakura-soft: rgba(228, 174, 187, 0.30);
+  --sakura-line: #e4aebb;
+
+  /* Semantic tokens, light theme */
+  --shell-accent: var(--jade);
+  --shell-accent-deep: var(--jade-deep);
+  --shell-accent-soft: var(--jade-soft);
+  --shell-link: var(--jade-deep);
+  --shell-highlight: var(--gold);
+  --shell-critical: var(--vermilion);
+  --shell-critical-bg: #f6e3da;
+  --shell-ok: var(--jade-deep);
+  --shell-ok-bg: var(--jade-soft);
+  --shell-focus: var(--jade-deep);
+
+  /* Shell surfaces. The topbar stays charcoal and the sidebar stays Pearl
+     in BOTH themes: that is the approved look, not a theming oversight. */
+  --shell-topbar-bg: #171512;
+  --shell-topbar-bg-2: #221f1a;
+  --shell-topbar-line: #2e2a22;
+  --shell-topbar-text: var(--pearl);
+  --shell-topbar-muted: #b3ab97;
+  --shell-topbar-hover: rgba(244, 238, 224, 0.10);
+  --shell-topbar-field-bg: #26221c;
+  --shell-topbar-field-line: #3a352b;
+  --shell-topbar-field-text: var(--pearl);
+  --shell-topbar-field-placeholder: #8e887a;
+
+  --shell-modnav-bg: var(--card);
+  --shell-modnav-line: var(--line);
+  --shell-modnav-text: var(--ink2);
+  --shell-modnav-text-active: var(--jade-deep);
+  --shell-modnav-hover-bg: var(--paper2);
+
+  --shell-sidebar-bg: var(--pearl);
+  --shell-sidebar-text: #171410;
+  --shell-sidebar-muted: #6f675a;
+  --shell-sidebar-line: var(--sakura-line);
+  --shell-sidebar-hover: var(--sakura-soft);
+  --shell-sidebar-active-bg: var(--jade-soft);
+  --shell-sidebar-active-text: #1d2b20;
+  --shell-sidebar-active-bar: var(--jade);
+
+  --shell-menu-bg: var(--card);
+  --shell-menu-text: var(--ink);
+  --shell-menu-line: var(--line);
+  --shell-menu-hover: var(--paper2);
+
+  --shell-shadow: 0 10px 28px rgba(23, 21, 18, 0.18);
+  --shell-shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.06), 0 4px 14px rgba(23, 21, 18, 0.10);
+
+  --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+  --sans: "Archivo", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+  --shell-topbar-h: 52px;
+  --shell-modnav-h: 44px;
+  --shell-sidebar-w: 232px;
+  --shell-radius: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   3. Dark theme — base tokens, aligned with the Command Center page.
+   Palette stays exact; only legibility derivatives change: Jade text on
+   dark uses the raw Jade (light enough), and Vermilion text uses a lighter
+   derivative because #b92d38 is too dark on charcoal.
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #171512;
+  --paper2: #1e1b16;
+  --card: #221f1a;
+  --card2: #28241d;
+  --ink: #ede8da;
+  --ink2: #cfc9b8;
+  --muted: #a39a87;
+  --line: #38332a;
+  --line2: #453f32;
+  --field: #26221c;
+  --dark: #131109;
+  --dark2: #1d1a13;
+  --darkline: #35301f;
+
+  --jade-deep: #b9d4bd;
+  --jade-soft: #24382a;
+  --jade-ink: #e6efe7;
+  --sakura-soft: rgba(228, 174, 187, 0.22);
+  --sakura-line: #e4aebb;
+
+  --shell-accent: var(--jade);
+  --shell-accent-deep: #b9d4bd;
+  --shell-accent-soft: var(--jade-soft);
+  --shell-link: var(--jade);
+  --shell-highlight: var(--gold);
+  --shell-critical: #e0785f;
+  --shell-critical-bg: #3d211b;
+  --shell-ok: var(--jade);
+  --shell-ok-bg: #1e3325;
+  --shell-focus: var(--jade);
+
+  /* Topbar and sidebar do NOT change with theme (see light tokens). The
+     sidebar stays Pearl, so its active background must stay the LIGHT
+     Jade tint: --jade-soft itself goes dark in this theme, and dark text
+     on a dark-green chip would be unreadable. Pin the sidebar tokens. */
+  --shell-sidebar-bg: #f4eee0;
+  --shell-sidebar-text: #171410;
+  --shell-sidebar-muted: #6f675a;
+  --shell-sidebar-line: #e4aebb;
+  --shell-sidebar-hover: rgba(228, 174, 187, 0.30);
+  --shell-sidebar-active-bg: #dce8dc;
+  --shell-sidebar-active-text: #1d2b20;
+  --shell-sidebar-active-bar: #97ba9c;
+  --shell-modnav-bg: var(--card);
+  --shell-modnav-line: var(--line);
+  --shell-modnav-text: var(--ink2);
+  --shell-modnav-text-active: var(--jade);
+  --shell-modnav-hover-bg: var(--card2);
+
+  --shell-menu-bg: var(--card);
+  --shell-menu-text: var(--ink);
+  --shell-menu-line: var(--line);
+  --shell-menu-hover: var(--card2);
+
+  --shell-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), 0 10px 28px rgba(0, 0, 0, 0.50);
+  --shell-shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   4. Shell frame
+   -------------------------------------------------------------------------- */
+.null-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.null-shell *,
+.null-shell *::before,
+.null-shell *::after { box-sizing: border-box; }
+
+.null-shell a { color: var(--shell-link); }
+.null-shell button { font-family: var(--sans); cursor: pointer; }
+.null-shell button:focus-visible,
+.null-shell a:focus-visible,
+.null-shell input:focus-visible {
+  outline: 2px solid var(--shell-focus);
+  outline-offset: 2px;
+}
+
+.null-shell .visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  clip: rect(0 0 0 0);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   5. Top toolbar — charcoal in both themes, Pearl text, Jade accents
+   -------------------------------------------------------------------------- */
+.null-topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--shell-topbar-h);
+  padding: 0 20px;
+  background: var(--shell-topbar-bg);
+  color: var(--shell-topbar-text);
+  border-bottom: 1px solid var(--shell-topbar-line);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  flex: none;
+}
+
+.null-menu-btn {
+  display: none;
+  width: 36px; height: 36px;
+  border: 0; border-radius: 50%;
+  background: transparent;
+  color: var(--shell-topbar-text);
+  font-size: 18px; line-height: 1;
+  place-items: center;
+  flex: none;
+  padding: 0;
+}
+.null-menu-btn:hover { background: var(--shell-topbar-hover); }
+
+.null-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: none;
+  text-decoration: none;
+  color: var(--shell-topbar-text);
+  white-space: nowrap;
+}
+.null-brand .wm {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: var(--shell-topbar-text);
+}
+.null-brand .wm sup { font-size: 9px; font-weight: 600; }
+.null-brand .sub {
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  font-weight: 600;
+  color: var(--jade);
+}
+.null-mobile-brand { display: none; }
+
+.null-search {
+  flex: 1;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--shell-topbar-field-bg);
+  border: 1px solid var(--shell-topbar-field-line);
+  border-radius: 7px;
+}
+.null-search > span { color: var(--shell-topbar-field-placeholder); font-size: 15px; flex: none; }
+.null-search input {
+  border: 0; outline: 0;
+  background: transparent;
+  flex: 1; min-width: 0;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--shell-topbar-field-text);
+  height: 100%;
+  padding: 0;
+}
+.null-search input::placeholder { color: var(--shell-topbar-field-placeholder); }
+.null-search:focus-within { border-color: var(--jade); }
+
+.null-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex: none;
+}
+
+.null-icon-btn {
+  width: 36px; height: 36px;
+  border: 0; border-radius: 50%;
+  background: transparent;
+  color: var(--shell-topbar-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+}
+.null-icon-btn:hover { background: var(--shell-topbar-hover); color: var(--shell-topbar-text); }
+.null-icon-btn svg { display: block; }
+.null-icon-btn[aria-expanded="true"] { background: var(--shell-topbar-hover); color: var(--shell-topbar-text); }
+
+.null-notif-badge {
+  position: absolute;
+  top: 1px; right: 1px;
+  min-width: 17px; height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--jade);
+  color: #171410;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.null-notif-badge.is-critical { background: var(--vermilion); color: #fff; }
+.null-notif-badge[hidden] { display: none; }
+
+/* Theme toggle in the charcoal topbar. Same class names and menu contract
+   as the per-page theme switcher, so existing [data-null-theme-toggle]
+   wiring keeps working; colours come from the shell tokens here. */
+.null-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--shell-topbar-field-line);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--shell-topbar-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  flex: none;
+  white-space: nowrap;
+}
+.null-theme-toggle:hover { background: var(--shell-topbar-hover); }
+.null-theme-toggle .null-theme-icon { display: inline-flex; color: var(--jade); }
+.null-theme-toggle .null-theme-icon svg { display: block; }
+
+.null-user-wrap { position: relative; flex: none; }
+.null-user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 6px 3px 3px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 19px;
+  color: var(--shell-topbar-text);
+}
+.null-user-chip:hover { background: var(--shell-topbar-hover); }
+.null-user-chip .avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--jade);
+  color: #171410;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12px;
+  flex: none;
+}
+.null-user-chip .who { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.null-user-chip .who b { font-size: 13px; font-weight: 700; color: var(--shell-topbar-text); white-space: nowrap; }
+.null-user-chip .who .role { font-size: 11px; color: var(--shell-topbar-muted); white-space: nowrap; }
+
+.null-user-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 260px;
+  background: var(--shell-menu-bg);
+  color: var(--shell-menu-text);
+  border: 1px solid var(--shell-menu-line);
+  border-radius: 10px;
+  box-shadow: var(--shell-shadow);
+  padding: 14px;
+  z-index: 60;
+  box-sizing: border-box;
+}
+.null-user-menu[hidden] { display: none; }
+.null-user-menu .um-head { padding: 2px 4px 10px; border-bottom: 1px solid var(--shell-menu-line); margin-bottom: 10px; }
+.null-user-menu .um-head b { display: block; font-size: 14px; }
+.null-user-menu .um-head span { font-size: 12px; color: var(--muted); }
+.null-user-menu .um-note { font-size: 12px; line-height: 1.5; color: var(--muted); margin: 0 0 12px; padding: 0 4px; }
+.null-user-menu .um-link {
+  display: block; width: 100%;
+  text-align: left;
+  background: none; border: 0;
+  padding: 8px 10px;
+  font-size: 13px; font-weight: 600;
+  color: var(--shell-menu-text);
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.null-user-menu .um-link:hover { background: var(--shell-menu-hover); }
+.null-user-menu .signout-btn {
+  display: block; width: 100%;
+  text-align: left;
+  background: none; border: 0;
+  padding: 8px 10px;
+  font-size: 13px; font-weight: 600;
+  color: var(--shell-menu-text);
+  cursor: pointer;
+  border-radius: 6px;
+}
+.null-user-menu .signout-btn:hover { background: var(--shell-menu-hover); }
+
+/* Notification panel (anchored under the bell in the topbar) */
+.null-notif-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  background: var(--shell-menu-bg);
+  color: var(--shell-menu-text);
+  border: 1px solid var(--shell-menu-line);
+  border-radius: 10px;
+  box-shadow: var(--shell-shadow);
+  z-index: 60;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.null-notif-panel[hidden] { display: none; }
+.null-notif-panel .np-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--shell-menu-line);
+  font-size: 13px; font-weight: 700;
+}
+.null-notif-panel .np-head span { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.null-notif-list { list-style: none; margin: 0; padding: 6px; max-height: 320px; overflow-y: auto; }
+.null-notif-item a {
+  display: flex; gap: 10px;
+  padding: 9px 10px;
+  border-radius: 7px;
+  text-decoration: none;
+  color: inherit;
+}
+.null-notif-item a:hover { background: var(--shell-menu-hover); }
+.null-notif-item .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--jade);
+  margin-top: 5px;
+  flex: none;
+}
+.null-notif-item .dot.is-warn { background: var(--gold); }
+.null-notif-item .dot.is-critical { background: var(--vermilion); }
+.null-notif-item .np-title { font-size: 13px; font-weight: 600; line-height: 1.35; }
+.null-notif-item .np-body { font-size: 12.5px; color: var(--muted); line-height: 1.4; margin-top: 1px; }
+.null-notif-item .np-time { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.null-notif-empty { padding: 18px 14px; font-size: 13px; color: var(--muted); text-align: center; }
+
+/* --------------------------------------------------------------------------
+   6. Horizontal module navigation — under the topbar, Jade underline
+      indicator for the active module
+   -------------------------------------------------------------------------- */
+.null-modnav {
+  background: var(--shell-modnav-bg);
+  border-bottom: 1px solid var(--shell-modnav-line);
+  position: sticky;
+  top: var(--shell-topbar-h);
+  z-index: 30;
+  flex: none;
+}
+.null-modnav-list {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin: 0;
+  padding: 0 14px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.null-modnav-list::-webkit-scrollbar { display: none; }
+.null-modnav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: var(--shell-modnav-h);
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--shell-modnav-text);
+  text-decoration: none;
+  white-space: nowrap;
+  position: relative;
+  border: 0;
+  background: none;
+}
+.null-modnav-item:hover { background: var(--shell-modnav-hover-bg); color: var(--ink); }
+.null-modnav-item .ic { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.null-modnav-item .ic svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.null-modnav-item::after {
+  content: "";
+  position: absolute;
+  left: 10px; right: 10px; bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+}
+.null-modnav-item.active { color: var(--shell-modnav-text-active); }
+.null-modnav-item.active::after { background: var(--jade); }
+
+/* --------------------------------------------------------------------------
+   7. Body: Pearl contextual sidebar + page content
+   -------------------------------------------------------------------------- */
+.null-body {
+  display: grid;
+  grid-template-columns: var(--shell-sidebar-w) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  align-items: start;
+}
+
+.null-sidebar {
+  background: var(--shell-sidebar-bg);
+  color: var(--shell-sidebar-text);
+  border-right: 1px solid var(--shell-sidebar-line);
+  position: sticky;
+  top: calc(var(--shell-topbar-h) + var(--shell-modnav-h));
+  height: calc(100vh - var(--shell-topbar-h) - var(--shell-modnav-h));
+  overflow-y: auto;
+  padding: 14px 10px 20px;
+}
+.null-sidebar .side-org {
+  padding: 2px 10px 12px;
+  border-bottom: 1px solid var(--shell-sidebar-line);
+  margin-bottom: 12px;
+}
+.null-sidebar .side-org .org-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--shell-sidebar-text);
+  line-height: 1.3;
+}
+.null-sidebar .side-org .org-meta {
+  font-size: 11px;
+  color: var(--shell-sidebar-muted);
+  margin-top: 2px;
+}
+.null-side-section { margin-bottom: 14px; }
+.null-side-label {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0 10px;
+  margin: 0 0 4px;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--shell-sidebar-muted);
+  background: none;
+  border: 0;
+  text-align: left;
+  min-height: 22px;
+}
+button.null-side-label { cursor: pointer; }
+button.null-side-label .chev { margin-left: auto; transition: transform 0.18s ease; }
+button.null-side-label .chev svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button.null-side-label.closed .chev { transform: rotate(-90deg); }
+.null-side-items { list-style: none; margin: 0; padding: 0; }
+.null-side-items.collapsed { display: none; }
+.null-side-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  min-height: 34px;
+  border-radius: var(--shell-radius);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--shell-sidebar-text);
+  text-decoration: none;
+  position: relative;
+  border-left: 3px solid transparent;
+}
+.null-side-item:hover { background: var(--shell-sidebar-hover); }
+.null-side-item .ic { width: 16px; height: 16px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.null-side-item .ic svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.null-side-item.active {
+  background: var(--shell-sidebar-active-bg);
+  color: var(--shell-sidebar-active-text);
+  font-weight: 700;
+  border-left-color: var(--shell-sidebar-active-bar);
+}
+.null-side-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--jade);
+  color: #171410;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  flex: none;
+}
+.null-side-badge.is-critical { background: var(--vermilion); color: #fff; }
+.null-side-badge.is-gold { background: var(--gold); color: #171410; }
+
+.null-sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 20, 16, 0.45);
+  z-index: 45;
+}
+
+.null-main {
+  min-width: 0;
+  padding: 20px 24px 40px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   8. Shared shell buttons (pages may reuse these inside .null-main)
+   -------------------------------------------------------------------------- */
+.null-shell .null-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--jade);
+  color: var(--jade-ink);
+  border: 1px solid var(--jade-deep);
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: var(--shell-radius);
+  font-size: 13.5px;
+  text-decoration: none;
+  min-height: 36px;
+}
+.null-shell .null-btn-primary:hover { background: var(--jade-deep); color: #fff; }
+.null-shell .null-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: 1px solid var(--line2);
+  color: var(--ink);
+  padding: 8px 14px;
+  border-radius: var(--shell-radius);
+  font-weight: 600;
+  font-size: 13.5px;
+  text-decoration: none;
+  min-height: 36px;
+}
+.null-shell .null-btn-ghost:hover { border-color: var(--ink2); }
+
+/* --------------------------------------------------------------------------
+   9. Theme menu (appended to <body>, outside .null-shell — same contract
+      as the per-page theme switcher: id="null-theme-menu")
+   -------------------------------------------------------------------------- */
+.null-theme-menu {
+  position: fixed;
+  z-index: 90;
+  min-width: 220px;
+  padding: 6px;
+  background: var(--shell-menu-bg, #fdfbf5);
+  color: var(--shell-menu-text, #171512);
+  border: 1px solid var(--shell-menu-line, #ddd3bd);
+  border-radius: 10px;
+  box-shadow: var(--shell-shadow, 0 10px 28px rgba(23, 21, 18, 0.18));
+}
+.null-theme-menu[hidden] { display: none; }
+.null-theme-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.null-theme-option:hover { background: var(--shell-menu-hover, #ece5d3); }
+.null-theme-option-icon { display: inline-flex; color: var(--muted, #7a7261); }
+.null-theme-option-label { flex: 1; }
+.null-theme-option-check { visibility: hidden; color: var(--shell-accent-deep, #4a7256); font-weight: 700; }
+.null-theme-option[aria-checked="true"] .null-theme-option-check { visibility: visible; }
+.null-theme-option[aria-checked="true"] { font-weight: 600; }
+
+/* --------------------------------------------------------------------------
+   10. Responsive behaviour
+   -------------------------------------------------------------------------- */
+@media (max-width: 1100px) {
+  :root { --shell-sidebar-w: 208px; }
+  .null-main { padding: 18px 18px 32px; }
+}
+
+@media (max-width: 900px) {
+  .null-menu-btn { display: grid; }
+  .null-body { grid-template-columns: minmax(0, 1fr); }
+  .null-sidebar {
+    position: fixed;
+    left: 0;
+    top: var(--shell-topbar-h);
+    bottom: 0;
+    height: auto;
+    width: 264px;
+    max-width: 82vw;
+    z-index: 50;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+    box-shadow: var(--shell-shadow);
+  }
+  .null-shell--sidebar-open .null-sidebar { transform: translateX(0); }
+  .null-shell--sidebar-open .null-sidebar-backdrop { display: block; }
+  .null-modnav { top: var(--shell-topbar-h); }
+  .null-search { max-width: 420px; }
+}
+
+@media (max-width: 640px) {
+  .null-topbar { padding: 0 12px; gap: 10px; }
+  .null-search { display: none; }
+  .null-mobile-brand {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 800;
+    font-size: 19px;
+    color: var(--shell-topbar-text);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .null-brand { display: none; }
+  .null-user-chip .who { display: none; }
+  .null-user-chip { padding: 3px; }
+  .null-theme-toggle .null-theme-label { display: none; }
+  .null-theme-toggle { padding: 0 10px; }
+  .null-main { padding: 16px 14px 28px; }
+  .null-modnav-list { padding: 0 6px; }
+  .null-modnav-item { padding: 0 10px; }
+}
