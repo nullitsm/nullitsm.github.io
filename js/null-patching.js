@@ -1,0 +1,1112 @@
+/* ==========================================================================
+   NULL ITSM — Patching workspace console
+   File: js/null-patching.js
+
+   The Patching module's own console logic. It runs inside the shared shell
+   (css/null-shell.css + js/null-shell.js) and talks to the backend only
+   through window.NULLEndpoints (js/null-endpoints.js) and the frozen
+   window.NULLApi client (js/null-api.js). It never edits either file.
+
+   DATA RULES (from patch-workspace-audit.md — read it before changing this):
+   - There is no patching summary endpoint. Every number on this page is a
+     client-side derivation from the five real list endpoints, and the page
+     says so. Nothing here is a trend: all metrics are current state.
+   - Finding statuses are missing | installed | failed | superseded.
+     Only status "missing" counts as open. (An earlier helper filtered on
+     "open" / "detected", which no finding ever has, so compliance always
+     read 100%. That bug is fixed here; see openFindingsFor().)
+   - Deployment statuses are draft | scheduled | approved | deploying |
+     completed | failed | cancelled. There is no "verified" deployment
+     status; verification is a separate verification_status field
+     (pending | passed | failed | null) and never changes the deployment.
+   - The frozen client's list methods send no query params even though the
+     router supports filters, so this file filters client-side over the
+     full lists. New single-object reads (GET /patches/{id}) go through the
+     local req() helper, the same pattern js/null-endpoints.js uses; the
+     frozen client is never edited.
+   - Approve before execute is enforced by the backend (execute is allowed
+     only from "approved") and by this UI: Execute is offered only for
+     approved deployments; Verify is offered for deploying and completed.
+   - A future scheduled_at is an execution decision, not a reminder: the
+     server sweep fires a scheduled deployment when its time arrives,
+     without further approval. The create form says so in plain language
+     and requires an explicit acknowledgement before a scheduled
+     deployment can be created.
+   - HONEST GAPS (no backend): patch policies, maintenance windows, reboot
+     policy, vendor feed / patch repository, patch decline / supersede,
+     test groups and auto-approve, pre/post-deployment activities, user
+     deferral, Wake on LAN, deployment editing, per-item retry / pause /
+     delete, per-finding actions. Those views are labelled planned or
+     unavailable; no control on this page pretends they work.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var E = window.NULLEndpoints;
+  if (!E) return;
+
+  /* ------------------------------------------------------------------ state */
+  var endpoints = [], findings = [], scans = [], deployments = [], patches = [];
+  var perms = {}, permsLoaded = false, mode = 'demo';
+  var epById = {}, patchById = {};
+  var currentView = 'overview';
+  var filters = {
+    findings: { status: 'missing', severity: '', endpoint: '', q: '' },
+    scans: { status: '', endpoint: '', q: '' },
+    catalog: { severity: '', q: '' },
+    deployments: { status: '', q: '' }
+  };
+
+  /* ---------------------------------------------------------------- helpers */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function apiName(ep) { return (ep && (ep.display_name || ep.hostname)) || '—'; }
+  function $(id) { return document.getElementById(id); }
+
+  function toast(msg) {
+    var t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 4200);
+  }
+
+  /* Direct request through the frozen client, same pattern as the module
+     layer's req() in js/null-endpoints.js. Used only for routes with no
+     wrapper anywhere (GET /api/v1/patching/patches/{id}). */
+  function req(path, opts) { return window.NULLApi.getClient().request(path, opts || {}); }
+  function getPatch(id) {
+    return req('/api/v1/patching/patches/' + encodeURIComponent(id));
+  }
+
+  function sevOf(f) { return String(f.patch_severity || '').toLowerCase(); }
+
+  /* FIX (audit 6.1): real finding statuses are missing / installed / failed /
+     superseded. The old helper filtered on "open" / "detected", which no
+     finding ever has, so it always returned empty and compliance always
+     read 100%. */
+  function openFindingsFor(epId) {
+    return findings.filter(function (f) {
+      return String(f.endpoint_id) === String(epId) && f.status === 'missing';
+    });
+  }
+  function missingFindings() {
+    return findings.filter(function (f) { return f.status === 'missing'; });
+  }
+
+  function depStatusLabel(s) {
+    return { draft: 'Draft', scheduled: 'Scheduled', approved: 'Approved',
+      deploying: 'Deploying', completed: 'Completed', failed: 'Failed',
+      cancelled: 'Cancelled' }[s] || String(s || '—');
+  }
+  function depStatusClass(s) {
+    return { draft: 'st-neutral', scheduled: 'st-neutral', approved: 'st-ok',
+      deploying: 'st-warn', completed: 'st-ok', failed: 'st-crit',
+      cancelled: 'st-neutral' }[s] || 'st-neutral';
+  }
+  function sevClass(sev) {
+    return { critical: 'sev-critical', high: 'sev-high',
+      medium: 'sev-medium', low: 'sev-low' }[String(sev || '').toLowerCase()] || 'sev-low';
+  }
+  function can(action) { return !!perms[action]; }
+
+  /* ------------------------------------------------------- view switching */
+  var VIEWS = ['overview', 'scans', 'findings', 'catalog', 'deployments',
+    'policies', 'windows', 'reboot'];
+
+  function showView(name, opts) {
+    if (VIEWS.indexOf(name) < 0) name = 'overview';
+    currentView = name;
+    document.querySelectorAll('.pw-view').forEach(function (v) {
+      v.hidden = v.getAttribute('data-view') !== name;
+    });
+    document.querySelectorAll('.null-side-item').forEach(function (a) {
+      var on = a.getAttribute('href') === '#view-' + name;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    if (!opts || opts.pushHash !== false) {
+      try { history.replaceState(null, '', '#view-' + name); } catch (e) {}
+    }
+    var shell = $('null-shell');
+    if (shell) shell.classList.remove('null-shell--sidebar-open');
+    renderView(name);
+    var main = $('null-main');
+    if (main) main.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
+
+  function renderView(name) {
+    if (name === 'overview') { renderKpis(); renderCharts(); renderDepStatus(); }
+    else if (name === 'scans') renderScans();
+    else if (name === 'findings') renderFindings();
+    else if (name === 'catalog') renderCatalog();
+    else if (name === 'deployments') renderDeployments();
+    else if (name === 'policies') renderDraftPolicies();
+  }
+
+  function renderAll() {
+    renderView(currentView);
+    renderSidebarBadges();
+    updateQuickActions();
+  }
+
+  /* ------------------------------------------------------------- overview */
+  function setText(id, value) {
+    var el = $(id);
+    if (el) el.textContent = value;
+  }
+
+  function renderKpis() {
+    var total = endpoints.length;
+    var missing = missingFindings();
+    var behind = 0, crit = 0;
+    endpoints.forEach(function (ep) {
+      var open = openFindingsFor(ep.id);
+      if (open.length > 0) behind++;
+      open.forEach(function (f) { if (sevOf(f) === 'critical') crit++; });
+    });
+    var compliant = total - behind;
+    var openDeps = deployments.filter(function (d) {
+      return d.status === 'draft' || d.status === 'scheduled' ||
+        d.status === 'approved' || d.status === 'deploying';
+    }).length;
+    var awaiting = deployments.filter(function (d) {
+      return d.status === 'draft' || d.status === 'scheduled';
+    }).length;
+
+    setText('kpiTotal', String(total));
+    setText('kpiPatched', String(compliant));
+    setText('kpiBehind', String(behind));
+    setText('kpiCompliance', total === 0 ? '—' : Math.round(compliant / total * 100) + '%');
+    setText('kpiMissing', String(missing.length));
+    setText('kpiMissingCrit', crit + ' critical');
+    setText('kpiOpen', String(openDeps));
+    setText('kpiAwaiting', awaiting + ' awaiting approval');
+
+    var pill = $('modePill');
+    if (pill) {
+      pill.textContent = mode !== 'api' ? pillTextForMode()
+        : total === 0 ? 'No patch data yet'
+        : behind === 0 ? 'All endpoints patch compliant'
+        : behind + ' endpoint' + (behind === 1 ? '' : 's') + ' behind on patches';
+    }
+  }
+
+  function pillTextForMode() {
+    if (mode === 'down') return 'Backend unreachable';
+    if (mode === 'signedout') return 'Sign in to connect';
+    return 'Demo view, no backend';
+  }
+
+  function barRow(label, count, total, tone) {
+    var pct = total > 0 ? Math.round(count / total * 100) : 0;
+    return '<div class="pw-bar"><span class="pw-bar-label">' + esc(label) + '</span>' +
+      '<span class="pw-bar-track"><span class="pw-bar-fill ' + tone + '" style="width:' + pct + '%"></span></span>' +
+      '<span class="pw-bar-val">' + count + ' · ' + pct + '%</span></div>';
+  }
+
+  /* Current-state bars only. There is no history endpoint, so nothing here
+     is a trend; the old "Last 30 Days" label was wrong. */
+  function renderCharts() {
+    var total = endpoints.length;
+    var compliant = 0, critEp = 0, nonCritEp = 0;
+    endpoints.forEach(function (ep) {
+      var open = openFindingsFor(ep.id);
+      if (open.length === 0) compliant++;
+      else if (open.some(function (f) { return sevOf(f) === 'critical'; })) critEp++;
+      else nonCritEp++;
+    });
+    var cb = $('stateBars');
+    if (cb) {
+      cb.innerHTML = total === 0
+        ? '<p class="pw-empty">No compliance data yet. No endpoints enrolled.</p>'
+        : barRow('Fully patched', compliant, total, 'bar-ok') +
+          barRow('Missing non-critical patches', nonCritEp, total, 'bar-warn') +
+          barRow('Missing critical patches', critEp, total, 'bar-crit');
+    }
+    var sev = { critical: 0, high: 0, medium: 0, low: 0 };
+    missingFindings().forEach(function (f) {
+      var s = sevOf(f);
+      if (sev[s] !== undefined) sev[s]++;
+    });
+    var missTotal = missingFindings().length;
+    var sb = $('sevBars');
+    if (sb) {
+      sb.innerHTML = missTotal === 0
+        ? '<p class="pw-empty">No missing patches. Every enrolled endpoint is current on the patches the agents have reported.</p>'
+        : barRow('Critical', sev.critical, missTotal, 'bar-crit') +
+          barRow('High', sev.high, missTotal, 'bar-warn') +
+          barRow('Medium', sev.medium, missTotal, 'bar-neutral') +
+          barRow('Low', sev.low, missTotal, 'bar-neutral');
+    }
+  }
+
+  /* Deployment status counts, plus verification outcomes and failed
+     deployments in the last 7 days keyed off updated_at (the last state
+     change), not created_at. */
+  function renderDepStatus() {
+    var host = $('depStatusList');
+    if (!host) return;
+    var counts = {};
+    deployments.forEach(function (d) {
+      counts[d.status] = (counts[d.status] || 0) + 1;
+    });
+    var order = ['draft', 'scheduled', 'approved', 'deploying', 'completed', 'failed', 'cancelled'];
+    var rows = order.filter(function (s) { return counts[s]; }).map(function (s) {
+      return '<div class="pw-stat-row"><span class="st ' + depStatusClass(s) + '">' +
+        esc(depStatusLabel(s)) + '</span><b>' + counts[s] + '</b></div>';
+    }).join('');
+    if (!rows) rows = '<p class="pw-empty">No deployments yet.</p>';
+    var weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+    var failed7 = deployments.filter(function (d) {
+      return d.status === 'failed' && d.updated_at &&
+        new Date(d.updated_at).getTime() >= weekAgo;
+    }).length;
+    var ver = { passed: 0, failed: 0, pending: 0 };
+    deployments.forEach(function (d) {
+      if (d.verification_status && ver[d.verification_status] !== undefined) ver[d.verification_status]++;
+    });
+    host.innerHTML = rows +
+      '<div class="pw-stat-row"><span>Failed, last 7 days (by last update)</span><b>' + failed7 + '</b></div>' +
+      '<div class="pw-stat-row"><span>Verification passed</span><b>' + ver.passed + '</b></div>' +
+      '<div class="pw-stat-row"><span>Verification failed</span><b>' + ver.failed + '</b></div>' +
+      '<div class="pw-stat-row"><span>Verification pending</span><b>' + ver.pending + '</b></div>';
+  }
+
+  /* ------------------------------------------------------------ quick actions */
+  function updateQuickActions() {
+    document.querySelectorAll('[data-qa]').forEach(function (btn) {
+      var action = btn.getAttribute('data-qa');
+      var need = { scan: 'endpoints:scan', approve: 'patching:approve',
+        deploy: 'patching:deploy' }[action];
+      if (mode !== 'api') { btn.disabled = false; return; }
+      if (need && permsLoaded && !perms[need]) {
+        btn.disabled = true;
+        btn.title = 'Requires the ' + need + ' permission, which this account does not list.';
+      } else {
+        btn.disabled = false;
+        btn.title = '';
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------- scan history */
+  function filteredScans() {
+    var f = filters.scans;
+    return scans.slice().sort(function (a, b) {
+      return new Date(b.created_at) - new Date(a.created_at);
+    }).filter(function (s) {
+      if (f.status && String(s.status) !== f.status) return false;
+      if (f.endpoint && String(s.endpoint_id) !== f.endpoint) return false;
+      if (f.q) {
+        var ep = epById[s.endpoint_id];
+        var hay = ((ep ? apiName(ep) + ' ' + ep.hostname : '') + ' ' + s.status + ' ' + (s.id || '')).toLowerCase();
+        if (hay.indexOf(f.q.toLowerCase()) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderScans() {
+    var host = $('scanBody');
+    if (!host) return;
+    var rows = filteredScans();
+    var cnt = $('scanCount');
+    if (cnt) cnt.textContent = 'Showing ' + rows.length + ' of ' + scans.length + ' scans';
+    if (rows.length === 0) {
+      host.innerHTML = '<tr class="no-rows"><td colspan="5">' +
+        (scans.length === 0 ? 'No patch scans yet. Run one from an endpoint or the Quick Actions.'
+          : 'No scans match these filters.') + '</td></tr>';
+      return;
+    }
+    host.innerHTML = rows.map(function (s) {
+      var ep = epById[s.endpoint_id];
+      return '<tr class="pw-clickable" data-scan="' + esc(s.id) + '">' +
+        '<td>' + esc(ep ? apiName(ep) : s.endpoint_id) + '</td>' +
+        '<td><span class="st ' + (s.status === 'completed' ? 'st-ok' : s.status === 'failed' ? 'st-crit' : 'st-neutral') + '">' + esc(s.status) + '</span></td>' +
+        '<td>' + esc(String(s.missing_count == null ? '—' : s.missing_count)) + '</td>' +
+        '<td class="nowrap">' + esc(E.fmtDateTime(s.started_at || s.created_at)) + '</td>' +
+        '<td class="nowrap">' + esc(E.fmtDateTime(s.finished_at)) + '</td></tr>';
+    }).join('');
+    host.querySelectorAll('[data-scan]').forEach(function (el) {
+      el.addEventListener('click', function () { openScanDetail(el.getAttribute('data-scan')); });
+    });
+  }
+
+  function openScanDetail(scanId) {
+    E.getPatchScan(scanId).then(function (s) {
+      var ep = epById[s.endpoint_id];
+      var rows = (s.findings || []).map(function (f) {
+        return '<tr><td>' + esc(f.patch_title || '—') + '</td><td>' + esc(f.patch_kb_id || '—') + '</td>' +
+          '<td><span class="sev-dot ' + sevClass(f.patch_severity) + '"></span>' + esc(f.patch_severity || '—') + '</td>' +
+          '<td>' + esc(f.status || '—') + '</td></tr>';
+      }).join('');
+      openModal('Scan result', '' +
+        '<p>Status: <b>' + esc(s.status || '—') + '</b> · Endpoint: <b>' + esc(ep ? apiName(ep) : s.endpoint_id) + '</b></p>' +
+        '<p class="dim">Started ' + esc(E.fmtDateTime(s.started_at || s.created_at)) +
+        ' · Finished ' + esc(E.fmtDateTime(s.finished_at)) +
+        ' · Missing count ' + esc(String(s.missing_count == null ? '—' : s.missing_count)) + '</p>' +
+        ((s.findings || []).length === 0
+          ? '<p class="dim">This scan reported no findings. A scan that reports an empty missing list marks everything installed for that endpoint.</p>'
+          : '<div class="table-wrap"><table class="pw-table"><thead><tr><th>Patch</th><th>KB</th><th>Severity</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
+        '<p class="dim">A scan stays pending until the enrolled agent picks up the patch_scan job and reports a result. A long pending scan means the agent has not reported, or its report could not be read. The backend records no failure state for a scan.</p>');
+    }).catch(function (err) { toast(E.errMessage(err)); });
+  }
+
+  /* ------------------------------------------------------------- findings */
+  function filteredFindings() {
+    var f = filters.findings;
+    return findings.slice().sort(function (a, b) {
+      var sev = { critical: 0, high: 1, medium: 2, low: 3 };
+      var d = (sev[sevOf(a)] === undefined ? 9 : sev[sevOf(a)]) -
+        (sev[sevOf(b)] === undefined ? 9 : sev[sevOf(b)]);
+      return d !== 0 ? d : new Date(b.detected_at || b.created_at) - new Date(a.detected_at || a.created_at);
+    }).filter(function (x) {
+      if (f.status && x.status !== f.status) return false;
+      if (f.severity && sevOf(x) !== f.severity) return false;
+      if (f.endpoint && String(x.endpoint_id) !== f.endpoint) return false;
+      if (f.q) {
+        var hay = ((x.patch_title || '') + ' ' + (x.patch_kb_id || '')).toLowerCase();
+        if (hay.indexOf(f.q.toLowerCase()) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderFindings() {
+    var host = $('findBody');
+    if (!host) return;
+    var rows = filteredFindings();
+    var cnt = $('findCount');
+    if (cnt) cnt.textContent = 'Showing ' + rows.length + ' of ' + findings.length + ' findings';
+    if (rows.length === 0) {
+      host.innerHTML = '<tr class="no-rows"><td colspan="6">' +
+        (findings.length === 0 ? 'No findings yet. Findings appear when an agent scan reports patches for an endpoint.'
+          : 'No findings match these filters.') + '</td></tr>';
+      return;
+    }
+    host.innerHTML = rows.map(function (f) {
+      var ep = epById[f.endpoint_id];
+      return '<tr><td><a href="null-itsm-endpoint-detail.html?id=' + encodeURIComponent(f.endpoint_id) + '">' +
+        esc(ep ? apiName(ep) : f.endpoint_id) + '</a></td>' +
+        '<td><a href="#" data-patch="' + esc(f.patch_id) + '">' + esc(f.patch_title || '—') + '</a></td>' +
+        '<td>' + esc(f.patch_kb_id || '—') + '</td>' +
+        '<td><span class="sev-dot ' + sevClass(f.patch_severity) + '"></span>' + esc(f.patch_severity || '—') + '</td>' +
+        '<td class="nowrap">' + esc(E.fmtDateTime(f.detected_at)) + '</td>' +
+        '<td>' + esc(f.status) + '</td></tr>';
+    }).join('');
+    host.querySelectorAll('[data-patch]').forEach(function (el) {
+      el.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        openPatchDetail(el.getAttribute('data-patch'));
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------- catalog */
+  function filteredPatches() {
+    var f = filters.catalog;
+    return patches.slice().sort(function (a, b) {
+      return new Date(b.created_at) - new Date(a.created_at);
+    }).filter(function (p) {
+      if (f.severity && String(p.severity || '').toLowerCase() !== f.severity) return false;
+      if (f.q) {
+        var hay = ((p.title || '') + ' ' + (p.kb_id || '') + ' ' + (p.vendor || '')).toLowerCase();
+        if (hay.indexOf(f.q.toLowerCase()) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderCatalog() {
+    var host = $('catBody');
+    if (!host) return;
+    var rows = filteredPatches();
+    var cnt = $('catCount');
+    if (cnt) cnt.textContent = 'Showing ' + rows.length + ' of ' + patches.length + ' patches';
+    if (rows.length === 0) {
+      host.innerHTML = '<tr class="no-rows"><td colspan="7">' +
+        (patches.length === 0 ? 'No patches in the catalog yet. Patches appear here only when an agent scan reports them.'
+          : 'No patches match these filters.') + '</td></tr>';
+      return;
+    }
+    host.innerHTML = rows.map(function (p) {
+      return '<tr class="pw-clickable" data-patch="' + esc(p.id) + '">' +
+        '<td>' + esc(p.title || '—') + '</td>' +
+        '<td>' + esc(p.vendor || '—') + '</td>' +
+        '<td>' + esc(p.kb_id || '—') + '</td>' +
+        '<td><span class="sev-dot ' + sevClass(p.severity) + '"></span>' + esc(p.severity || '—') + '</td>' +
+        '<td>' + esc(p.category || '—') + '</td>' +
+        '<td>' + esc(p.os_family || '—') + '</td>' +
+        '<td>' + esc((p.cve_ids || []).join(', ') || '—') + '</td></tr>';
+    }).join('');
+    host.querySelectorAll('[data-patch]').forEach(function (el) {
+      el.addEventListener('click', function () { openPatchDetail(el.getAttribute('data-patch')); });
+    });
+  }
+
+  function openPatchDetail(patchId) {
+    var cached = patchById[patchId];
+    function show(p) {
+      var missingHere = findings.filter(function (f) {
+        return String(f.patch_id) === String(patchId) && f.status === 'missing';
+      });
+      var eps = missingHere.map(function (f) {
+        var ep = epById[f.endpoint_id];
+        return '<li>' + esc(ep ? apiName(ep) : f.endpoint_id) + ' <span class="dim">detected ' + esc(E.fmtDateTime(f.detected_at)) + '</span></li>';
+      }).join('');
+      openModal(p.title || 'Patch', '' +
+        '<dl class="pw-defs">' +
+        '<div><dt>Vendor</dt><dd>' + esc(p.vendor || 'Not reported') + '</dd></div>' +
+        '<div><dt>KB</dt><dd>' + esc(p.kb_id || 'Not reported') + '</dd></div>' +
+        '<div><dt>Severity</dt><dd>' + esc(p.severity || 'Not reported') + '</dd></div>' +
+        '<div><dt>Category</dt><dd>' + esc(p.category || 'Not reported') + '</dd></div>' +
+        '<div><dt>OS family</dt><dd>' + esc(p.os_family || 'Not reported') + '</dd></div>' +
+        '<div><dt>CVE ids</dt><dd>' + esc((p.cve_ids || []).join(', ') || 'None reported') + '</dd></div>' +
+        '<div><dt>Release date</dt><dd>' + esc(p.release_date ? E.fmtDateTime(p.release_date) : 'Not reported by the agent') + '</dd></div>' +
+        '<div><dt>Description</dt><dd>' + esc(p.description || 'Not reported by the agent') + '</dd></div>' +
+        '</dl>' +
+        '<h4>Currently missing on ' + missingHere.length + ' endpoint' + (missingHere.length === 1 ? '' : 's') + '</h4>' +
+        (missingHere.length === 0 ? '<p class="dim">No endpoint currently reports this patch as missing.</p>'
+          : '<ul class="pw-list">' + eps + '</ul>') +
+        '<p class="dim">Patches are listed because agent scans reported them. There is no vendor feed and no manual add.</p>');
+    }
+    if (cached) { show(cached); return; }
+    getPatch(patchId).then(show).catch(function (err) { toast(E.errMessage(err)); });
+  }
+
+  /* ------------------------------------------------------------- deployments */
+  function filteredDeployments() {
+    var f = filters.deployments;
+    return deployments.slice().sort(function (a, b) {
+      return new Date(b.created_at) - new Date(a.created_at);
+    }).filter(function (d) {
+      if (f.status === 'in progress') {
+        if (!(d.status === 'deploying' || d.status === 'approved')) return false;
+      } else if (f.status === 'awaiting') {
+        if (!(d.status === 'draft' || d.status === 'scheduled')) return false;
+      } else if (f.status) {
+        if (d.status !== f.status) return false;
+      }
+      if (f.q) {
+        var hay = ((d.name || '') + ' ' + d.status).toLowerCase();
+        if (hay.indexOf(f.q.toLowerCase()) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderDeployments() {
+    var host = $('depBody');
+    if (!host) return;
+    var rows = filteredDeployments();
+    var cnt = $('depCount');
+    if (cnt) cnt.textContent = 'Showing ' + rows.length + ' of ' + deployments.length + ' deployments';
+    var head = $('depHeading');
+    if (head) head.textContent = 'Deployments (' + deployments.length + ')';
+    if (rows.length === 0) {
+      host.innerHTML = '<tr class="no-rows"><td colspan="6">' +
+        (deployments.length === 0 ? 'No deployments yet. Create one to deploy patches to endpoints.'
+          : 'No deployments match these filters.') + '</td></tr>';
+      return;
+    }
+    /* Columns are only fields the list response actually carries. There is
+       no policy field and no target group on a deployment, so those
+       columns are gone rather than rendering "none". Progress is the
+       verification state, Created is created_at, Scheduled is the
+       scheduled fire time, and each is labelled as such. */
+    host.innerHTML = rows.map(function (d) {
+      return '<tr class="pw-clickable" data-dep="' + esc(d.id) + '">' +
+        '<td><b>' + esc(d.name) + '</b></td>' +
+        '<td><span class="st ' + depStatusClass(d.status) + '">' + esc(depStatusLabel(d.status)) + '</span></td>' +
+        '<td>' + esc(d.verification_status ? 'Verification: ' + d.verification_status : '—') + '</td>' +
+        '<td class="nowrap">' + esc(E.fmtDateTime(d.created_at)) + '</td>' +
+        '<td class="nowrap">' + esc(E.fmtDateTime(d.scheduled_at)) + '</td>' +
+        '<td><button type="button" class="pw-rowbtn" data-dep="' + esc(d.id) + '">View</button></td></tr>';
+    }).join('');
+    host.querySelectorAll('[data-dep]').forEach(function (el) {
+      el.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        openDeployment(el.getAttribute('data-dep'));
+      });
+    });
+  }
+
+  function openDeployment(id) {
+    var d = deployments.filter(function (x) { return String(x.id) === String(id); })[0];
+    if (!d) return;
+    E.getPatchDeployment(id).then(function (full) {
+      d = full;
+      var items = (full.items || []).map(function (it) {
+        var ep = epById[it.endpoint_id];
+        var p = patchById[it.patch_id];
+        return '<tr><td>' + esc(ep ? apiName(ep) : it.endpoint_id) + '</td>' +
+          '<td>' + esc(p ? p.title : it.patch_id) + '</td>' +
+          '<td>' + esc(it.status || '—') + '</td>' +
+          '<td>' + esc(it.result || '—') + '</td></tr>';
+      }).join('');
+      var verLine = d.verification_status
+        ? 'Verification: <b>' + esc(d.verification_status) + '</b>' +
+          (d.verification_scan_id
+            ? ' · <a href="#" data-ver-scan="' + esc(d.verification_scan_id) + '">verification scan</a>'
+            : '')
+        : 'Verification: not run';
+      var notes = '';
+      if ((d.status === 'draft' || d.status === 'scheduled') && can('patching:deploy')) {
+        notes += '<p class="dim">Execute is available after approval. Approve this deployment first, then execute it.</p>';
+      }
+      if (d.status === 'scheduled' && d.scheduled_at) {
+        notes += '<p class="dim">This deployment is scheduled and fires automatically when its scheduled time arrives, without further approval.</p>';
+      }
+      if (d.status === 'deploying' || d.status === 'completed') {
+        notes += '<p class="dim">Verify issues a fresh patch scan for each endpoint in this deployment. The deployment status does not change; only the verification result updates when the stored verification scan completes.</p>';
+      }
+      openModal(d.name, '' +
+        '<p>Status: <b>' + esc(depStatusLabel(d.status)) + '</b>' +
+        (d.approved_at ? ' · approved ' + esc(E.fmtDateTime(d.approved_at)) : '') +
+        (d.approved_by_id ? ' · approved by <span class="mono">' + esc(d.approved_by_id) + '</span>' : '') +
+        (d.scheduled_at ? ' · scheduled ' + esc(E.fmtDateTime(d.scheduled_at)) : '') + '</p>' +
+        '<p>' + verLine + '</p>' +
+        '<div class="table-wrap"><table class="pw-table"><thead><tr><th>Endpoint</th><th>Patch</th><th>Item status</th><th>Result</th></tr></thead><tbody>' +
+        (items || '<tr><td colspan="4">No items.</td></tr>') + '</tbody></table></div>' +
+        '<p class="dim">Executing issues a <span class="mono">patch_deploy</span> agent job per item. Jobs stay pending until an agent reports a result. The console never claims a patch installed on its own.</p>' +
+        notes +
+        '<div class="formfoot" id="depActions"></div>', function (modal) {
+          var scanLink = modal.querySelector('[data-ver-scan]');
+          if (scanLink) scanLink.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            openScanDetail(scanLink.getAttribute('data-ver-scan'));
+          });
+          var acts = modal.querySelector('#depActions');
+          function btn(label, ok, fn) {
+            if (!ok) return;
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'null-btn-primary'; b.textContent = label;
+            b.addEventListener('click', function () {
+              b.disabled = true;
+              fn().then(function () {
+                closeModal(modal);
+                toast(label + ': deployment updated.');
+                refresh();
+              }).catch(function (err) {
+                b.disabled = false;
+                toast(E.errMessage(err));
+              });
+            });
+            acts.appendChild(b);
+          }
+          /* FIX (audit 1.6): Execute is offered only for approved
+             deployments; the backend returns 400 for any other status.
+             Verify is offered for completed AND deploying; the backend
+             allows both. Approve and Cancel match the backend gates. */
+          btn('Approve', can('patching:approve') && (d.status === 'draft' || d.status === 'scheduled'),
+            function () { return E.approvePatchDeployment(d.id); });
+          btn('Execute', can('patching:deploy') && d.status === 'approved',
+            function () { return E.executePatchDeployment(d.id); });
+          btn('Verify', can('patching:deploy') && (d.status === 'completed' || d.status === 'deploying'),
+            function () { return E.verifyPatchDeployment(d.id); });
+          btn('Cancel', can('patching:deploy') &&
+            (d.status === 'draft' || d.status === 'scheduled' || d.status === 'approved'),
+            function () { return E.cancelPatchDeployment(d.id); });
+          var close = document.createElement('button');
+          close.type = 'button'; close.className = 'null-btn-ghost'; close.textContent = 'Close';
+          close.addEventListener('click', function () { closeModal(modal); });
+          acts.appendChild(close);
+        });
+    }).catch(function (err) { toast(E.errMessage(err)); });
+  }
+
+  /* ------------------------------------------------------------- modals */
+  function openModal(title, bodyHtml, onOpen) {
+    closeModal();
+    var back = document.createElement('div');
+    back.className = 'modalback';
+    back.id = 'pw-modal';
+    back.setAttribute('role', 'dialog');
+    back.setAttribute('aria-modal', 'true');
+    back.innerHTML = '<div class="modal"><div class="modal-head"><h3></h3>' +
+      '<button type="button" class="mClose" aria-label="Close dialog">×</button></div>' +
+      '<div class="modal-body"></div></div>';
+    back.querySelector('.modal-head h3').textContent = title;
+    back.querySelector('.modal-body').innerHTML = bodyHtml;
+    document.body.appendChild(back);
+    back.querySelector('.mClose').addEventListener('click', function () { closeModal(); });
+    back.addEventListener('click', function (e) { if (e.target === back) closeModal(); });
+    back.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+    if (typeof onOpen === 'function') onOpen(back);
+    return back;
+  }
+  function closeModal(modal) {
+    var m = modal || $('pw-modal');
+    if (m) m.remove();
+  }
+
+  /* ------------------------------------------------------------- scan modal */
+  function openScanModal() {
+    if (endpoints.length === 0) {
+      toast('No endpoints enrolled yet. Enroll an endpoint before running a patch scan.');
+      return;
+    }
+    var modal = openModal('Run Patch Scan', '' +
+      '<form id="scanForm"><label class="flabel"><span class="eyebrow">Endpoint</span>' +
+      '<select class="field" id="scanEp">' +
+      endpoints.map(function (ep) {
+        return '<option value="' + esc(ep.id) + '">' + esc(apiName(ep)) + ' (' + esc(ep.hostname) + ')</option>';
+      }).join('') + '</select></label>' +
+      '<p class="dim">Issues a <span class="mono">patch_scan</span> job for one endpoint. The scan stays pending until the agent picks it up and reports what is missing.</p>' +
+      '<p class="err" id="scanErr" hidden></p>' +
+      '<div class="formfoot"><button type="button" class="null-btn-ghost" id="scanCancel">Cancel</button>' +
+      '<button type="submit" class="null-btn-primary">Run scan</button></div></form>');
+    modal.querySelector('#scanCancel').addEventListener('click', function () { closeModal(modal); });
+    var submitBtn = modal.querySelector('#scanForm button[type="submit"]');
+    var scanErr = modal.querySelector('#scanErr');
+    modal.querySelector('#scanForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var epId = modal.querySelector('#scanEp').value;
+      if (!epId) { scanErr.textContent = 'Pick an endpoint first.'; scanErr.hidden = false; return; }
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Running scan…';
+      scanErr.hidden = true;
+      E.createPatchScan(epId).then(function () {
+        closeModal(modal);
+        toast('Patch scan requested. Job pending, waiting for the agent.');
+        refresh();
+      }).catch(function (err) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Run scan';
+        scanErr.textContent = E.errMessage(err);
+        scanErr.hidden = false;
+        toast(E.errMessage(err));
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------- approve modal */
+  function openApproveModal() {
+    var pending = deployments.filter(function (d) {
+      return d.status === 'draft' || d.status === 'scheduled';
+    }).sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
+    var rows = pending.map(function (d) {
+      return '<tr><td>' + esc(d.name) + '</td><td>' + esc(depStatusLabel(d.status)) + '</td>' +
+        '<td class="nowrap">' + esc(E.fmtDateTime(d.created_at)) + '</td>' +
+        '<td><button type="button" class="pw-rowbtn" data-approve="' + esc(d.id) + '">Approve</button></td></tr>';
+    }).join('');
+    var modal = openModal('Approve Patches', '' +
+      (permsLoaded && !perms['patching:approve']
+        ? '<p class="dim">This account does not list the patching:approve permission. The server will reject the approval and show its reason below.</p>' : '') +
+      (pending.length === 0
+        ? '<p class="dim">No deployments are waiting for approval. Create a deployment first, then approve it here.</p>'
+        : '<p class="dim">Only draft or scheduled deployments can be approved. Approving a deployment lets it execute. No patches are installed until it runs.</p>' +
+          '<div class="table-wrap"><table class="pw-table"><thead><tr><th>Deployment</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
+      '<p class="err" id="approveErr" hidden></p>' +
+      '<div class="formfoot"><button type="button" class="null-btn-ghost" id="approveClose">Close</button></div>');
+    modal.querySelector('#approveClose').addEventListener('click', function () { closeModal(modal); });
+    modal.querySelectorAll('[data-approve]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-approve');
+        var d = deployments.filter(function (x) { return String(x.id) === String(id); })[0];
+        var errEl = modal.querySelector('#approveErr');
+        b.disabled = true;
+        b.textContent = 'Approving…';
+        errEl.hidden = true;
+        E.approvePatchDeployment(id).then(function (updated) {
+          var st = updated && updated.status ? depStatusLabel(updated.status) : 'Approved';
+          toast('Deployment approved. ' + (d ? d.name : id) + ' is now ' + st + '.');
+          var row = b.closest('tr');
+          if (row) row.remove();
+          if (!modal.querySelector('[data-approve]')) {
+            var tb = modal.querySelector('tbody');
+            if (tb) tb.innerHTML = '<tr><td colspan="4">No deployments are waiting for approval.</td></tr>';
+          }
+          refresh();
+        }).catch(function (err) {
+          b.disabled = false;
+          b.textContent = 'Approve';
+          errEl.textContent = E.errMessage(err);
+          errEl.hidden = false;
+        });
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------- create deployment */
+  function openDeploymentModal() {
+    if (endpoints.length === 0) {
+      toast('No endpoints enrolled yet. Enroll an endpoint before creating a deployment.');
+      return;
+    }
+    var modal = openModal('New Deployment', '' +
+      '<form id="depForm">' +
+      '<label class="flabel"><span class="eyebrow">Deployment name</span>' +
+      '<input class="field" id="depName" placeholder="e.g. March critical patches" /></label>' +
+      '<p class="eyebrow">Endpoints</p>' +
+      '<div class="pw-checklist">' +
+      endpoints.map(function (ep) {
+        return '<label class="pw-check"><input type="checkbox" class="depEp" value="' + esc(ep.id) + '" /> ' +
+          esc(apiName(ep)) + ' <span class="dim">· ' + openFindingsFor(ep.id).length + ' missing</span></label>';
+      }).join('') + '</div>' +
+      '<p class="eyebrow">Patches (from the patch catalog)</p>' +
+      '<div class="pw-tools"><select class="sel" id="depPatchSev" aria-label="Filter patches by severity">' +
+      '<option value="">All severities</option><option value="critical">Critical</option>' +
+      '<option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>' +
+      '<input class="field pw-search" id="depPatchSearch" type="search" placeholder="Filter patches by title or KB…" aria-label="Filter patches" />' +
+      '<label class="pw-check"><input type="checkbox" id="depOnlyMissing" /> Only patches missing on the selected endpoints</label></div>' +
+      '<div class="pw-checklist" id="depPatchList"></div>' +
+      '<p class="dim" id="depItemNote"></p>' +
+      '<label class="flabel"><span class="eyebrow">Schedule (optional)</span>' +
+      '<input class="field" id="depSched" type="datetime-local" /></label>' +
+      '<div class="pw-callout" id="depSchedWarn" hidden>' +
+      '<b>Scheduling is an execution decision.</b> A deployment with a future scheduled time becomes scheduled, and the server sweep fires it automatically when that time arrives, without further approval. It will not wake powered off endpoints; jobs wait until the agent checks in.' +
+      '<label class="pw-check"><input type="checkbox" id="depSchedAck" /> I understand this deployment will run on its own at the scheduled time.</label></div>' +
+      '<p class="dim" id="depDraftNote">No schedule set. The deployment is created as a draft and must be approved before it can execute.</p>' +
+      '<p class="err" id="depErr" hidden></p>' +
+      '<div class="formfoot"><button type="button" class="null-btn-ghost" id="depCancel">Cancel</button>' +
+      '<button type="submit" class="null-btn-primary">Create deployment</button></div></form>');
+
+    var patchList = modal.querySelector('#depPatchList');
+    function selectedEpIds() {
+      return Array.prototype.slice.call(modal.querySelectorAll('.depEp:checked')).map(function (c) { return c.value; });
+    }
+    function renderPatchList() {
+      var sev = modal.querySelector('#depPatchSev').value;
+      var q = modal.querySelector('#depPatchSearch').value.trim().toLowerCase();
+      var onlyMissing = modal.querySelector('#depOnlyMissing').checked;
+      var eps = selectedEpIds();
+      if (patches.length === 0) {
+        patchList.innerHTML = '<p class="dim">No patches in the catalog yet. Patches appear here once an agent scan reports them.</p>';
+      } else {
+        var rows = patches.filter(function (p) {
+          if (sev && String(p.severity || '').toLowerCase() !== sev) return false;
+          if (q && ((p.title || '') + ' ' + (p.kb_id || '')).toLowerCase().indexOf(q) < 0) return false;
+          if (onlyMissing) {
+            if (eps.length === 0) return false;
+            var hit = findings.some(function (f) {
+              return String(f.patch_id) === String(p.id) && f.status === 'missing' &&
+                eps.indexOf(String(f.endpoint_id)) >= 0;
+            });
+            if (!hit) return false;
+          }
+          return true;
+        }).map(function (p) {
+          return '<label class="pw-check"><input type="checkbox" class="depPatch" value="' + esc(p.id) + '" /> ' +
+            esc(p.title) + ' <span class="dim">· ' + esc(p.severity || '') + (p.kb_id ? ' · ' + esc(p.kb_id) : '') + '</span></label>';
+        }).join('');
+        patchList.innerHTML = rows || '<p class="dim">No patches match these filters.</p>';
+      }
+      updateItemNote();
+    }
+    function updateItemNote() {
+      var epIds = selectedEpIds();
+      var pIds = Array.prototype.slice.call(modal.querySelectorAll('.depPatch:checked')).map(function (c) { return c.value; });
+      var n = epIds.length * pIds.length;
+      modal.querySelector('#depItemNote').textContent = n === 0
+        ? 'Pick at least one endpoint and one patch.'
+        : 'Every selected patch will be deployed to every selected endpoint: ' + n + ' item' + (n === 1 ? '' : 's') + '.';
+    }
+    function updateSchedNote() {
+      var v = modal.querySelector('#depSched').value;
+      var warn = modal.querySelector('#depSchedWarn');
+      var draft = modal.querySelector('#depDraftNote');
+      var future = false;
+      if (v) {
+        var t = new Date(v).getTime();
+        future = !isNaN(t) && t > Date.now();
+      }
+      warn.hidden = !future;
+      draft.hidden = future;
+      if (!future) modal.querySelector('#depSchedAck').checked = false;
+    }
+    modal.querySelector('#depPatchSev').addEventListener('change', renderPatchList);
+    modal.querySelector('#depPatchSearch').addEventListener('input', renderPatchList);
+    modal.querySelector('#depOnlyMissing').addEventListener('change', renderPatchList);
+    modal.querySelectorAll('.depEp').forEach(function (c) {
+      c.addEventListener('change', function () {
+        if (modal.querySelector('#depOnlyMissing').checked) renderPatchList();
+        else updateItemNote();
+      });
+    });
+    patchList.addEventListener('change', updateItemNote);
+    modal.querySelector('#depSched').addEventListener('change', updateSchedNote);
+    renderPatchList();
+
+    modal.querySelector('#depCancel').addEventListener('click', function () { closeModal(modal); });
+    modal.querySelector('#depForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var name = modal.querySelector('#depName').value.trim();
+      var epIds = selectedEpIds();
+      var pIds = Array.prototype.slice.call(modal.querySelectorAll('.depPatch:checked')).map(function (c) { return c.value; });
+      var err = modal.querySelector('#depErr');
+      function fail(msg) { err.textContent = msg; err.hidden = false; }
+      if (!name) { fail('Give the deployment a name first.'); return; }
+      if (epIds.length === 0 || pIds.length === 0) { fail('Pick at least one endpoint and one patch.'); return; }
+      var schedVal = modal.querySelector('#depSched').value;
+      var scheduledAt = null, isFuture = false;
+      if (schedVal) {
+        var t = new Date(schedVal);
+        if (isNaN(t.getTime())) { fail('The scheduled time could not be read. Pick a valid date and time, or leave it blank.'); return; }
+        scheduledAt = t.toISOString();
+        isFuture = t.getTime() > Date.now();
+      }
+      if (isFuture && !modal.querySelector('#depSchedAck').checked) {
+        fail('A future scheduled time means this deployment fires on its own. Tick the acknowledgement to confirm.');
+        return;
+      }
+      var items = [];
+      epIds.forEach(function (eid) {
+        pIds.forEach(function (pid) { items.push({ endpoint_id: eid, patch_id: pid }); });
+      });
+      var body = { name: name, items: items };
+      if (scheduledAt) body.scheduled_at = scheduledAt;
+      E.createPatchDeployment(body).then(function (created) {
+        closeModal(modal);
+        toast(created && created.status === 'scheduled'
+          ? 'Deployment created as scheduled. It fires automatically at the scheduled time, without further approval.'
+          : 'Deployment created as a draft. Approve it before it can execute.');
+        showView('deployments');
+        refresh();
+      }).catch(function (err2) {
+        err.textContent = E.errMessage(err2);
+        err.hidden = false;
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------- draft policies */
+  var POLICY_KEY = 'null-itsm-endpoint-policies-v1';
+  function loadDraftPolicies() {
+    try {
+      var raw = localStorage.getItem(POLICY_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function renderDraftPolicies() {
+    var host = $('policyDraftBody');
+    if (!host) return;
+    var list = loadDraftPolicies();
+    var cnt = $('policyDraftCount');
+    if (cnt) cnt.textContent = list.length + ' draft' + (list.length === 1 ? '' : 's') + ' in this browser';
+    if (list.length === 0) {
+      host.innerHTML = '<tr class="no-rows"><td colspan="5">No draft policies in this browser.</td></tr>';
+      return;
+    }
+    host.innerHTML = list.map(function (p) {
+      return '<tr><td>' + esc(p.name || 'Untitled draft') + '</td>' +
+        '<td>' + esc(p.group_id || '—') + '</td>' +
+        '<td>' + esc(p.schedule || '—') + '</td>' +
+        '<td>' + esc(p.window || '—') + '</td>' +
+        '<td class="nowrap">' + esc(p.created_at ? E.fmtDateTime(p.created_at) : '—') + '</td></tr>';
+    }).join('');
+  }
+
+  /* ------------------------------------------------------------- sidebar badges */
+  function renderSidebarBadges() {
+    var awaiting = deployments.filter(function (d) {
+      return d.status === 'draft' || d.status === 'scheduled';
+    }).length;
+    var crit = missingFindings().filter(function (f) { return sevOf(f) === 'critical'; }).length;
+    setSideBadge('#view-deployments', awaiting, 'is-gold');
+    setSideBadge('#view-findings', crit, 'is-critical');
+    var qa = $('qaApproveCount');
+    if (qa) { qa.hidden = awaiting === 0; qa.textContent = String(awaiting); }
+  }
+  function setSideBadge(href, n, tone) {
+    var link = document.querySelector('.null-side-item[href="' + href + '"]');
+    if (!link) return;
+    var badge = link.querySelector('.null-side-badge');
+    if (n <= 0) { if (badge) badge.remove(); return; }
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'null-side-badge';
+      link.appendChild(badge);
+    }
+    badge.className = 'null-side-badge ' + tone;
+    badge.textContent = String(n);
+  }
+
+  /* ------------------------------------------------------------- mode banner */
+  function showModeBanner() {
+    var banner = $('modeBanner');
+    if (!banner) return;
+    if (mode === 'down') {
+      banner.hidden = false;
+      banner.className = 'pw-banner is-down';
+      banner.innerHTML = '<b>The NULL backend is unreachable right now.</b> This page is showing empty states, not live patching data. Live data returns when the backend is back. Nothing here has been sent to the server.';
+    } else if (mode === 'signedout') {
+      banner.hidden = false;
+      banner.className = 'pw-banner is-signedout';
+      banner.innerHTML = '<b>Live backend available. Sign in to connect.</b> You are looking at the demo view. <a href="null-itsm-sign-in.html">Sign in with your NULL account</a> to load live patching data from the backend.';
+    } else {
+      banner.hidden = true;
+      banner.innerHTML = '';
+    }
+    var pill = $('modePill');
+    if (pill && mode !== 'api') pill.textContent = pillTextForMode();
+  }
+
+  /* ------------------------------------------------------------- filter wiring */
+  function bindFilters() {
+    function sel(id, fn) {
+      var el = $(id);
+      if (el) el.addEventListener('change', fn);
+    }
+    function inp(id, fn) {
+      var el = $(id);
+      if (el) el.addEventListener('input', fn);
+    }
+    sel('findStatusFilter', function (e) { filters.findings.status = e.target.value; renderFindings(); });
+    sel('findSevFilter', function (e) { filters.findings.severity = e.target.value; renderFindings(); });
+    sel('findEpFilter', function (e) { filters.findings.endpoint = e.target.value; renderFindings(); });
+    inp('findSearch', function (e) { filters.findings.q = e.target.value.trim(); renderFindings(); });
+    sel('scanStatusFilter', function (e) { filters.scans.status = e.target.value; renderScans(); });
+    sel('scanEpFilter', function (e) { filters.scans.endpoint = e.target.value; renderScans(); });
+    inp('scanSearch', function (e) { filters.scans.q = e.target.value.trim(); renderScans(); });
+    sel('catSevFilter', function (e) { filters.catalog.severity = e.target.value; renderCatalog(); });
+    inp('catSearch', function (e) { filters.catalog.q = e.target.value.trim(); renderCatalog(); });
+    sel('depStatusFilter', function (e) { filters.deployments.status = e.target.value; renderDeployments(); });
+    inp('depSearch', function (e) { filters.deployments.q = e.target.value.trim(); renderDeployments(); });
+  }
+
+  function fillEndpointSelects() {
+    ['findEpFilter', 'scanEpFilter'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      var cur = el.value;
+      el.innerHTML = '<option value="">All endpoints</option>' +
+        endpoints.map(function (ep) {
+          return '<option value="' + esc(ep.id) + '">' + esc(apiName(ep)) + '</option>';
+        }).join('');
+      el.value = cur;
+    });
+  }
+
+  /* ------------------------------------------------------------- shell search */
+  document.addEventListener('null-shell:search', function (ev) {
+    var q = ev.detail && ev.detail.query ? String(ev.detail.query) : '';
+    applySearch(q);
+  });
+  function applySearch(q) {
+    var map = { overview: null, scans: 'scans', findings: 'findings',
+      catalog: 'catalog', deployments: 'deployments' };
+    var key = map[currentView];
+    if (!key) { showView('deployments'); key = 'deployments'; }
+    filters[key].q = q;
+    var inputId = { scans: 'scanSearch', findings: 'findSearch',
+      catalog: 'catSearch', deployments: 'depSearch' }[key];
+    var input = $(inputId);
+    if (input) input.value = q;
+    renderView(currentView);
+    if (q) toast('Filtered the ' + currentView + ' view by "' + q + '".');
+  }
+
+  /* ------------------------------------------------------------- quick actions */
+  function demoToast(label) {
+    toast(label + ' — not available yet.');
+  }
+  function bindQuickActions() {
+    document.querySelectorAll('[data-qa]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var action = btn.getAttribute('data-qa');
+        if (mode !== 'api') {
+          demoToast(btn.textContent.trim());
+          return;
+        }
+        if (action === 'scan') openScanModal();
+        else if (action === 'approve') openApproveModal();
+        else if (action === 'deploy') openDeploymentModal();
+        else if (action === 'jobs') showView('deployments');
+        else if (action === 'policies') showView('policies');
+        else if (action === 'windows') showView('windows');
+      });
+    });
+    var refreshBtn = $('btnRefresh');
+    if (refreshBtn) refreshBtn.addEventListener('click', function () {
+      if (mode !== 'api') { toast('Nothing to refresh. The backend is not connected.'); return; }
+      refresh();
+      toast('Patching data refreshed.');
+    });
+    /* btnNewDep and btnRunScan carry data-qa and are wired by the
+       [data-qa] handler above; no second listener here. */
+  }
+
+  /* ------------------------------------------------------------- data loading */
+  function refresh() {
+    Promise.all([
+      E.listEndpoints().catch(function () { return []; }),
+      E.listPatchFindings().catch(function () { return []; }),
+      E.listPatchScans().catch(function () { return []; }),
+      E.listPatchDeployments().catch(function () { return []; }),
+      E.listPatches().catch(function () { return []; })
+    ]).then(function (res) {
+      endpoints = res[0] || []; findings = res[1] || []; scans = res[2] || [];
+      deployments = res[3] || []; patches = res[4] || [];
+      epById = {}; patchById = {};
+      endpoints.forEach(function (ep) { epById[ep.id] = ep; });
+      patches.forEach(function (p) { patchById[p.id] = p; });
+      fillEndpointSelects();
+      renderAll();
+    }).catch(function (err) { toast(E.errMessage(err)); });
+  }
+
+  /* ------------------------------------------------------------- init */
+  function initViewFromHash() {
+    var h = (window.location.hash || '').replace(/^#view-/, '');
+    if (VIEWS.indexOf(h) >= 0) { showView(h, { pushHash: false }); return; }
+    showView('overview', { pushHash: false });
+  }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('.null-side-item[href^="#view-"]') : null;
+    if (!a) return;
+    e.preventDefault();
+    showView(a.getAttribute('href').replace(/^#view-/, ''));
+  });
+  window.addEventListener('hashchange', function () { initViewFromHash(); });
+
+  bindFilters();
+  bindQuickActions();
+  initViewFromHash();
+  showModeBanner();
+
+  E.whenReady(function (state) {
+    mode = state || 'demo';
+    showModeBanner();
+    if (state !== 'api') {
+      renderAll();
+      return;
+    }
+    E.me().then(function (m) {
+      perms = {};
+      (m.permissions || []).forEach(function (p) { perms[p] = true; });
+      permsLoaded = true;
+      refresh();
+    }).catch(function () {
+      permsLoaded = true;
+      refresh();
+    });
+  });
+
+  /* Read-only handle for verification tooling: counts and current view,
+     no session data, no mutation. */
+  window.NULLPatching = {
+    getState: function () {
+      return {
+        mode: mode,
+        view: currentView,
+        endpoints: endpoints.length,
+        findings: findings.length,
+        missing: missingFindings().length,
+        scans: scans.length,
+        deployments: deployments.length,
+        patches: patches.length,
+        perms: Object.keys(perms)
+      };
+    }
+  };
+})();
