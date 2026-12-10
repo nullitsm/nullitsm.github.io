@@ -1700,7 +1700,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if (state!=='api'){
       // Demo mode: no backend, so the Phase 2 sections would otherwise
       // keep their "Loading…" placeholders forever (refresh() only runs
-      // in API mode). Render the honest empty states instead.
+      // in API mode). Render the honest empty states instead. Seed an
+      // empty EOL summary: renderEol() reads a null summary as a failed
+      // load, but in demo mode nothing failed, there is simply no data.
+      eolSummary = {total_findings: 0, endpoints_scanned: 0, endpoints_with_findings: 0, findings_by_severity: {}, endpoints: []};
       renderEngines(); renderScans(); renderKev(); renderCves(); renderExceptions(); renderMisconfig(); renderEol();
       return;
     }
