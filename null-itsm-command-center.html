@@ -1195,7 +1195,7 @@ function landFromSession(){
 renderAll(); landFromSession();
 /* Back/forward-cache guard: a restored page must not show the workspace
    after sign-out has cleared the session. */
-window.addEventListener("pageshow",function(){ if(!getStoredSession()){ document.documentElement.classList.remove("has-session"); show("login"); } });
+window.addEventListener("pageshow",function(){ if(!getStoredSession()){ document.documentElement.classList.remove("has-session"); window.location.replace("null-itsm-sign-in.html"); } });
 
 /* ---------- ticket workstream: API mode (spec 1) ----------
    Dashboards differ by permission: the org-overview widget supplies the
@@ -1597,8 +1597,9 @@ var hhTries=0;
 <script>
   /* Command Center shell render (see shell-contract.md section 6).
      The signed-in name comes from the session, as the old top bar did.
-     onSignOut replicates the old top-bar sign-out: clear the session,
-     drop the session class, and show the bundled sign-in screen. */
+     onSignOut clears the session and goes to the standalone sign-in
+     page, the same destination js/auth.js signOut uses. The bundled
+     #screen-login stays in the file but is no longer shown on sign-out. */
   (function () {
     var userName = 'Jamiah McQuiller';
     try {
@@ -1613,12 +1614,7 @@ var hhTries=0;
       userRole: 'Service Desk Technician',
       onSignOut: function () {
         try { sessionStorage.removeItem('null-itsm-session'); } catch (e) {}
-        document.documentElement.classList.remove('has-session');
-        var app = document.getElementById('app');
-        if (app) app.classList.add('hidden');
-        var login = document.getElementById('screen-login');
-        if (login) login.classList.remove('hidden');
-        window.scrollTo(0, 0);
+        window.location.replace('null-itsm-sign-in.html');
       }
     });
   })();
