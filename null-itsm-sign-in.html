@@ -5,12 +5,13 @@
 /* NULL-THEME-BOOT */
 /* NULL-THEME-BOOT: apply the stored theme before first paint.
    Choice is localStorage "null-itsm-theme": "light" | "dark" | "system".
-   No stored choice (or an unreadable one) = light, the default.
+   No stored choice (or an unreadable one) = dark on this page, matching
+   the dark sign-in reference. An explicit stored choice always wins.
    "system" resolves live against prefers-color-scheme. */
 (function () {
   try {
     var stored = window.localStorage.getItem('null-itsm-theme');
-    var choice = stored === 'dark' || stored === 'system' ? stored : 'light';
+    var choice = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark';
     var dark = choice === 'dark' ||
       (choice === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     var el = document.documentElement;
@@ -21,7 +22,7 @@
 </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="data:," />
     <title>NULL ITSM — Sign In</title>
     <script>
@@ -932,8 +933,8 @@
   function currentChoice() {
     try {
       var v = window.localStorage.getItem(KEY);
-      return CHOICES.indexOf(v) >= 0 ? v : 'light';
-    } catch (e) { return 'light'; }
+      return CHOICES.indexOf(v) >= 0 ? v : 'dark';
+    } catch (e) { return 'dark'; }
   }
 
   function resolveDark(choice) {
@@ -941,7 +942,7 @@
   }
 
   function apply(choice) {
-    if (CHOICES.indexOf(choice) < 0) choice = 'light';
+    if (CHOICES.indexOf(choice) < 0) choice = 'dark';
     var el = document.documentElement;
     el.setAttribute('data-theme', resolveDark(choice) ? 'dark' : 'light');
     el.setAttribute('data-theme-choice', choice);
