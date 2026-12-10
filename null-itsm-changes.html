@@ -166,6 +166,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   .st-pending{background:#f7ecd2;color:#171a1f}.st-approved{background:#dce8dc;color:#4a7256}
   .st-scheduled{background:#f7f8fa;color:#3d4450}.st-in_progress{background:#f7f8fa;color:#3d4450}
   .st-completed{background:#f7f8fa;color:#3d4450}
+  .st-draft{background:#f7f8fa;color:#3d4450}.st-pending_approval{background:#f7ecd2;color:#171a1f}
+  .st-implementing{background:#f7f8fa;color:#3d4450}.st-implemented{background:#dce8dc;color:#4a7256}
+  .st-failed{background:#f6e3da;color:#b92d38}.st-rolled_back{background:#f7ecd2;color:#171a1f}
+  .st-closed{background:#f7f8fa;color:#3d4450}.st-cancelled{background:#f7f8fa;color:#3d4450}
   .row-action{font-size:12px;font-weight:600;color:var(--accent-deep);padding:6px 4px;white-space:nowrap}
   .row-action:hover{text-decoration:underline}
   .empty{border:1px dashed var(--border);padding:32px 16px;text-align:center;font-size:14px;color:var(--dim);background:var(--surface)}
@@ -567,18 +571,37 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     approved:{label:"Schedule", to:"scheduled"},
     scheduled:{label:"Start", to:"in_progress"},
     in_progress:{label:"Complete", to:"completed"},
-    completed:null
+    completed:null,
+    /* API-mode lifecycle (backend statuses; the advance handler calls the
+       backend endpoints for these instead of using `to`). */
+    draft:{label:"Submit", to:"pending_approval"},
+    pending_approval:{label:"Approve", to:"approved"},
+    implementing:{label:"Complete", to:"implemented"},
+    implemented:null, failed:null, rolled_back:null, closed:null, cancelled:null
   };
-  var STATUS_LABEL = {pending:"Pending", approved:"Approved", scheduled:"Scheduled", in_progress:"In Progress", completed:"Completed"};
+  var STATUS_LABEL = {pending:"Pending", approved:"Approved", scheduled:"Scheduled", in_progress:"In Progress", completed:"Completed",
+    draft:"Draft", pending_approval:"Pending Approval", implementing:"In Progress", implemented:"Completed",
+    failed:"Failed", rolled_back:"Rolled Back", closed:"Closed", cancelled:"Cancelled"};
 
   var activeTab = "all";
   var searchTerm = "";
+  var apiMode = false;       /* true once the live backend takes over the list */
+  var apiChangesRaw = [];    /* ChangeOut[] in API mode, for id lookup by number */
 
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 
+  function tabOf(c){
+    if(!apiMode) return c.status;
+    if(c.status==="draft" || c.status==="pending_approval") return "pending";
+    if(c.status==="scheduled") return "scheduled";
+    if(c.status==="implementing") return "in_progress";
+    if(c.status==="implemented") return "completed";
+    return ""; /* approved / failed / rolled back / closed / cancelled: All tab only */
+  }
+
   function visible(){
     return changes.filter(function(c){
-      var tabOk = activeTab==="all" || c.status===activeTab;
+      var tabOk = activeTab==="all" || tabOf(c)===activeTab;
       var q = searchTerm.trim().toLowerCase();
       var qOk = !q || (c.ref+" "+c.title+" "+c.type+" "+STATUS_LABEL[c.status]).toLowerCase().indexOf(q) !== -1;
       return tabOk && qOk;
@@ -587,7 +610,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
   function tabCount(key){
     if(key==="all") return changes.length;
-    return changes.filter(function(c){ return c.status===key; }).length;
+    return changes.filter(function(c){ return tabOf(c)===key; }).length;
   }
   function renderTabs(){
     document.getElementById("tabs").innerHTML = TABS.map(function(t){
@@ -615,7 +638,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             '<td data-label="Risk"><span class="chip risk-'+esc(c.risk)+'">'+esc(c.risk)+'</span></td>'+
             '<td data-label="Type" class="nowrap">'+esc(c.type)+'</td>'+
             '<td data-label="Status"><span class="chip st-'+esc(c.status)+'">'+STATUS_LABEL[c.status]+'</span></td>'+
-            '<td data-label="CAB">'+(c.cab?"Yes":"No")+'</td>'+
+            '<td data-label="CAB">'+(c.cab==="\u2014"?"\u2014":(c.cab?"Yes":"No"))+'</td>'+
             '<td data-label="Scheduled" class="nowrap dim">'+esc(c.when)+'</td>'+
             '<td data-label="Action">'+(next ? '<button type="button" class="row-action" data-advance="'+esc(c.ref)+'">'+next.label+' →</button>' : '<span class="dim">—</span>')+'</td>'+
           '</tr>';
@@ -644,16 +667,36 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var ref = b.getAttribute("data-advance");
     var c = changes.filter(function(x){ return x.ref===ref; })[0];
     if(!c || !NEXT[c.status]) return;
+    if(apiMode){ apiAdvance(c); return; }
     c.status = NEXT[c.status].to;
     save();
     render();
     toast(ref + " moved to " + STATUS_LABEL[c.status] + ".");
   });
+  /* API mode: drive the backend lifecycle for the row's current status,
+     then reload the list from the backend. */
+  function apiAdvance(c){
+    var T = window.NULLTickets;
+    var raw = apiChangesRaw.filter(function(x){ return x.number===c.ref; })[0];
+    if(!raw){ toast("Could not find " + c.ref + " on the backend."); return; }
+    var p = null;
+    if(c.status==="draft") p = T.submitChange(raw.id);
+    else if(c.status==="pending_approval") p = T.approveChange(raw.id, "");
+    else if(c.status==="approved") p = T.updateChange(raw.id, {status:"scheduled"});
+    else if(c.status==="scheduled") p = T.executeChange(raw.id);
+    else if(c.status==="implementing") p = T.updateChange(raw.id, {status:"implemented"});
+    else return;
+    p.then(function(){ return apiLoad(); }).then(function(){
+      var now = changes.filter(function(x){ return x.ref===c.ref; })[0];
+      toast(c.ref + " moved to " + STATUS_LABEL[now ? now.status : c.status] + ".");
+    }).catch(function(err){ toast("Could not advance " + c.ref + ": " + T.errMessage(err)); });
+  }
   document.getElementById("table-region").addEventListener("click", function(e){
     if(e.target.closest("[data-advance]")) return;
     var row = e.target.closest("tr"); if(!row) return;
     var refEl = row.querySelector(".ref"); if(!refEl) return;
     var ref = refEl.textContent.trim(); if(!ref) return;
+    if(apiMode){ toast("Change detail is not wired to the backend yet — the list above is live."); return; }
     window.location.href = "null-itsm-ticket-detail.html?type=change&id=" + encodeURIComponent(ref);
   });
   /* The old top-bar search is gone; the shell fires null-shell:search on Enter.
@@ -693,6 +736,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           '<button type="submit" class="btn-primary">Create Change</button></div>'+
         '</form></div></div>';
     document.getElementById("f-title").focus();
+    if(apiMode){
+      /* The backend only accepts low / medium / high risk and normal /
+         standard / emergency types; CAB approval is not a backend field,
+         so the checkbox is hidden in API mode. */
+      var rSel = document.getElementById("f-risk");
+      if(rSel) rSel.innerHTML = '<option>Low</option><option selected>Medium</option><option>High</option>';
+      var tSel = document.getElementById("f-type");
+      if(tSel) tSel.innerHTML = '<option selected>Normal</option><option>Standard</option><option>Emergency</option>';
+      var cabBox = document.getElementById("f-cab");
+      if(cabBox && cabBox.closest("label")) cabBox.closest("label").style.display = "none";
+    }
     document.getElementById("modal-close").addEventListener("click", closeModal);
     document.getElementById("modal-cancel").addEventListener("click", closeModal);
     document.getElementById("modal-back").addEventListener("click", function(e){ if(e.target===this) closeModal(); });
@@ -700,6 +754,25 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       e.preventDefault();
       var title = document.getElementById("f-title").value.trim();
       if(!title){ document.getElementById("f-error").hidden = false; return; }
+      if(apiMode){
+        var T = window.NULLTickets;
+        var riskMap = {Low:"low", Normal:"medium", Medium:"medium", High:"high"};
+        var typeMap = {Normal:"normal", Standard:"standard", Emergency:"emergency", Major:"normal"};
+        var whenVal = document.getElementById("f-when").value;
+        T.createChange({
+          title: title,
+          risk: riskMap[document.getElementById("f-risk").value] || "medium",
+          type: typeMap[document.getElementById("f-type").value] || "normal",
+          scheduled_at: whenVal ? new Date(whenVal).toISOString() : null
+        }).then(function(created){
+          return apiLoad().then(function(){ return created; });
+        }).then(function(created){
+          activeTab = "all"; searchTerm = ""; var sEl = document.getElementById("search"); if (sEl) sEl.value = "";
+          closeModal(); render();
+          toast(created.number + " created — Draft.");
+        }).catch(function(err){ toast("Could not create the change: " + T.errMessage(err)); });
+        return;
+      }
       var nums = changes.map(function(c){ return parseInt(c.ref.replace("CHG-",""),10) || 0; });
       var ref = "CHG-" + (Math.max.apply(null, nums.concat([6400])) + 1);
       changes.unshift({
@@ -730,6 +803,37 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
     toast("Saved null-itsm-changes.html");
   });
+
+  /* ---------- Live backend (API mode): changes ---------- */
+  function apiLoad(){
+    var T = window.NULLTickets;
+    return T.listChanges().then(function(rows){
+      apiChangesRaw = rows || [];
+      changes = apiChangesRaw.map(function(ch){ return T.mapChange(ch); });
+      render();
+    });
+  }
+  function apiEnter(){
+    if(window.NULLTickets.applyNavGating()) return;
+    window.NULLTickets.initBell();
+    apiMode = true;
+    var notes = document.querySelectorAll(".screen-note p");
+    if(notes.length > 1) notes[1].textContent = "Changes you add or advance here are stored in PostgreSQL.";
+    apiLoad().catch(function(err){ toast("Could not load live changes: " + window.NULLTickets.errMessage(err)); });
+  }
+  /* js/null-tickets.js loads after this script, so poll for it. */
+  var apiBootTries = 0;
+  (function bootChangesApi(){
+    if(window.NULLTickets){
+      window.NULLTickets.whenReady(function(st){
+        if(st === "api") apiEnter();
+        else if(st === "down") window.NULLTickets.showApiBanner("down");
+        else if(st === "signedout") window.NULLTickets.showApiBanner("signedout");
+      });
+      return;
+    }
+    if(++apiBootTries < 100) setTimeout(bootChangesApi, 100);
+  })();
 
   render();
 })();

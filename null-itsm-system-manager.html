@@ -547,7 +547,7 @@ function syncNav(){
    latest agent inventory. Serial numbers are never rendered. */
 var SM_DEVICE = (new URLSearchParams(location.search)).get("device") || "";
 var SM_SCREEN = (new URLSearchParams(location.search)).get("screen") || "task-manager";
-var smEp = null, smInv = null, smPerms = {};
+var smEp = null, smInv = null, smPerms = {}, smJobs = [], smPolicies = [];
 
 var DEMO_DEVICES = {
   "Jamiahs-MacBook-Air-2": { name: "MacBook Air", hostname: "Jamiahs-MacBook-Air-2", os: "macOS 26.6.2", chip: "Apple M5", memory: "16 GB", storage: "460 GB drive, 324 GB free", apps: 78 },
@@ -570,7 +570,10 @@ var SCREENS=[
  {slug:"groups", label:"Groups", kind:"none", why:"The agent does not report local device groups. (Endpoint Groups — the fleet grouping page — is a different feature.)"},
  {slug:"hardware", label:"Hardware", kind:"data", why:"From the latest agent inventory hardware."},
  {slug:"software", label:"Software", kind:"data", why:"From the latest agent inventory software list."},
- {slug:"users", label:"Users", kind:"none", why:"The agent does not report local user accounts, and the endpoint record carries no assigned user."}
+ {slug:"users", label:"Users", kind:"none", why:"The agent does not report local user accounts, and the endpoint record carries no assigned user."},
+ {slug:"diagnostics", label:"Diagnostics", kind:"data", why:"From the latest diagnostics job result for this endpoint; run a new one from here."},
+ {slug:"configuration", label:"Configuration", kind:"data", why:"From the config_apply jobs issued to this endpoint and the agent's verified per-setting results."},
+ {slug:"policies", label:"Policies", kind:"data", why:"Device policies from the API for this endpoint, approved before they are applied."}
 ];
 function screenDef(slug){
   for(var i=0;i<SCREENS.length;i++) if(SCREENS[i].slug===slug) return SCREENS[i];
@@ -711,8 +714,119 @@ function renderScreen(){
       }).join("")+'</tbody></table></div>';
     return;
   }
+  if(def.slug==="diagnostics"){
+    var diags=smJobs.filter(function(j){ return j.type==="diagnostics"; });
+    var latest=diags.length?diags[0]:null;
+    var canDiag=!!smPerms["endpoints:scan"];
+    var h='<div class="epanel"><p style="margin-top:0">Diagnostics gathers the facts the agent already collects (OS, hardware, network, software, services) and returns them as the job result. It runs no commands on the device.</p>'+
+      '<p><button type="button" class="btn-primary" id="smRunDiag"'+(canDiag?"":" disabled")+'>Run diagnostics</button>'+(canDiag?"":' <span class="dim">You need the endpoints:scan permission to run diagnostics.</span>')+'</p></div>';
+    if(!latest){
+      ban.innerHTML=banner("warn","<b>No diagnostics run yet.</b> Run one to collect the device facts.");
+      host.innerHTML=h;
+    } else if(latest.status==="pending"||latest.status==="delivered"){
+      ban.innerHTML=banner("warn","<b>Diagnostics pending.</b> The job is waiting for the agent to pick it up and report back.");
+      host.innerHTML=h;
+    } else {
+      var out=null;
+      try{ out=typeof latest.output==="string"?JSON.parse(latest.output):latest.output; }catch(e){ out=null; }
+      if(latest.status==="succeeded"&&out){
+        ban.innerHTML=banner("ok","<b>Live data</b> from the diagnostics job, collected "+esc(E.fmtDateTime(out.collected_at||latest.finished_at))+".");
+        var osName=(out.os&&(out.os.name||out.os.family))||"—";
+        var osVer=(out.os&&out.os.version)||"";
+        h+='<div class="epanel">'+kvRows([
+          ["Hostname", esc(out.hostname||"—")],
+          ["Operating system", esc(osName+" "+osVer)],
+          ["Processor", esc(out.hardware&&out.hardware.cpu?String(out.hardware.cpu.model||out.hardware.cpu.cores+" cores"):"—")],
+          ["Memory", esc(out.hardware&&out.hardware.memory_mb?String(out.hardware.memory_mb)+" MB":"—")],
+          ["Network interfaces", esc(out.network&&out.network.interfaces?String(out.network.interfaces.length):"—")],
+          ["Installed software", esc(String(out.software_count!=null?out.software_count:"—"))],
+          ["Services", esc(String(out.service_count!=null?out.service_count:"—"))]
+        ])+'</div>';
+      } else {
+        ban.innerHTML=banner("warn","<b>Diagnostics failed.</b> "+esc(latest.error||"The agent reported a failure with no detail."));
+        host.innerHTML=h;
+      }
+    }
+    host.innerHTML=h;
+    var rd=document.getElementById("smRunDiag");
+    if(rd) rd.addEventListener("click",function(){
+      window.NULLEndpoints.issueDiagnostics(smEp.id).then(function(){
+        showSmToast("Diagnostics requested — job pending, waiting for the agent.");
+        reloadSmJobs();
+      }).catch(function(err){ showSmToast(window.NULLEndpoints.errMessage(err)); });
+    });
+    return;
+  }
+  if(def.slug==="configuration"){
+    var cfgs=smJobs.filter(function(j){ return j.type==="config_apply"; });
+    if(cfgs.length===0){
+      ban.innerHTML=banner("warn","<b>No configuration applied yet.</b> Apply an allowlisted setting from the Endpoints page or a device policy.");
+      host.innerHTML='<div class="epanel"><p style="margin:0">Only the allowlisted settings can be sent (unattended upgrades, SSH settings, IP forwarding, firewall, screen lock timeout). The agent applies each one and verifies it by reading the state back.</p></div>';
+      return;
+    }
+    ban.innerHTML=banner("ok","<b>Live data</b> from the config_apply jobs issued to this endpoint. A setting counts as enforced only when the agent reports it applied and verified.");
+    var rows=cfgs.map(function(j){
+      var settings=j.payload&&j.payload.settings?Object.keys(j.payload.settings).map(function(k){ return k+"="+String(j.payload.settings[k]); }).join(", "):"—";
+      var verdict="—";
+      if(j.output){
+        try{
+          var o=typeof j.output==="string"?JSON.parse(j.output):j.output;
+          if(o&&o.results) verdict=o.results.map(function(r){ return r.setting+": "+(r.applied&&r.verified?"enforced":"not enforced"); }).join("; ");
+        }catch(e){ verdict="—"; }
+      }
+      if(j.error) verdict=esc(j.error);
+      return '<tr><td class="mono">'+esc(settings)+'</td><td>'+esc(j.status)+'</td><td class="dim">'+esc(verdict)+'</td><td class="nowrap dim">'+esc(E.fmtDateTime(j.created_at))+'</td></tr>';
+    }).join("");
+    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th>Settings</th><th>Job status</th><th>Verified result</th><th>Issued</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    return;
+  }
+  if(def.slug==="policies"){
+    var canPol=!!smPerms["endpoints:deploy"];
+    if(smPolicies.length===0){
+      ban.innerHTML=banner("warn","<b>No device policies yet.</b> A policy is a named set of allowlisted configuration settings for this endpoint, approved before it is applied.");
+      host.innerHTML='<div class="epanel"><p style="margin:0">Create a policy from the API or the Endpoints page. A policy is only reported applied when the agent reports every setting applied and verified.</p></div>';
+      return;
+    }
+    ban.innerHTML=banner("ok","<b>Live data</b> from the API. Policies are approved before they are applied, and the agent verifies each setting.");
+    var prows=smPolicies.map(function(p){
+      var settings=Object.keys(p.settings||{}).map(function(k){ return k+"="+String(p.settings[k]); }).join(", ");
+      var act="";
+      if(canPol&&p.status==="draft") act='<button type="button" class="rowaction" data-approve="'+esc(p.id)+'">Approve</button>';
+      else if(canPol&&(p.status==="approved"||p.status==="failed")) act='<button type="button" class="rowaction" data-apply="'+esc(p.id)+'">Apply</button>';
+      return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.status)+'</td><td class="dim">'+esc(settings||"—")+'</td><td class="dim">'+esc(p.last_result||"—")+'</td><td>'+act+'</td></tr>';
+    }).join("");
+    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th>Policy</th><th>Status</th><th>Settings</th><th>Last result</th><th></th></tr></thead><tbody>'+prows+'</tbody></table></div>';
+    host.querySelectorAll("[data-approve]").forEach(function(b){
+      b.addEventListener("click",function(){
+        window.NULLEndpoints.approveDevicePolicy(smEp.id,b.getAttribute("data-approve")).then(function(){ showSmToast("Policy approved."); reloadSmPolicies(); }).catch(function(err){ showSmToast(window.NULLEndpoints.errMessage(err)); });
+      });
+    });
+    host.querySelectorAll("[data-apply]").forEach(function(b){
+      b.addEventListener("click",function(){
+        window.NULLEndpoints.applyDevicePolicy(smEp.id,b.getAttribute("data-apply")).then(function(){ showSmToast("Policy apply requested — job pending, waiting for the agent."); reloadSmPolicies(); }).catch(function(err){ showSmToast(window.NULLEndpoints.errMessage(err)); });
+      });
+    });
+    return;
+  }
   ban.innerHTML=banner("warn","<b>Not available.</b> "+esc(def.why));
   host.innerHTML='<div class="epanel"><p style="margin:0">This screen shows nothing rather than invented rows.</p></div>';
+}
+
+function reloadSmJobs(){
+  window.NULLEndpoints.listEndpointJobs(smEp.id).then(function(jobs){
+    smJobs=jobs||[];
+    renderScreen();
+  }).catch(function(err){ showSmToast(window.NULLEndpoints.errMessage(err)); });
+}
+
+function reloadSmPolicies(){
+  window.NULLEndpoints.listDevicePolicies(smEp.id).then(function(pols){
+    smPolicies=pols||[];
+    return window.NULLEndpoints.listEndpointJobs(smEp.id);
+  }).then(function(jobs){
+    smJobs=jobs||[];
+    renderScreen();
+  }).catch(function(err){ showSmToast(window.NULLEndpoints.errMessage(err)); });
 }
 
 function showSmToast(msg){
@@ -771,8 +885,18 @@ if(!SM_DEVICE){
       }).then(function(ep){
         smEp=ep;
         smInv=ep.latest_inventory||null;
-        renderIdentity();
-        renderScreen();
+        return window.NULLEndpoints.listEndpointJobs(SM_DEVICE).then(function(jobs){
+          smJobs=jobs||[];
+          return window.NULLEndpoints.listDevicePolicies(SM_DEVICE);
+        }).then(function(pols){
+          smPolicies=pols||[];
+        }).catch(function(){
+          smJobs=smJobs||[];
+          smPolicies=smPolicies||[];
+        }).then(function(){
+          renderIdentity();
+          renderScreen();
+        });
       }).catch(function(err){
         document.getElementById("smBody").innerHTML='<div class="empty">Could not load this endpoint: '+esc(window.NULLEndpoints.errMessage(err))+' (another organization\'s endpoint returns the same message).</div>';
       });

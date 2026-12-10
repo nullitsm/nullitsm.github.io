@@ -550,7 +550,7 @@ function syncNav(){
    backend record carries one. Assigned user / department have no
    backend field — shown as "—", never guessed. */
 var DETAIL_ID = (new URLSearchParams(location.search)).get("id") || "";
-var detailEp = null, detailInv = null, detailJobs = [], detailPatch = [], detailVuln = [], detailScans = [], detailTickets = [];
+var detailEp = null, detailInv = null, detailJobs = [], detailPatch = [], detailVuln = [], detailScans = [], detailTickets = [], detailPolicies = [];
 var detailTab = "overview";
 var detailPerms = {};
 
@@ -606,6 +606,7 @@ function renderIdentity(){
   var btns=[];
   if(detailPerms["endpoints:scan"]) btns.push('<button type="button" class="btn-primary" id="actPatchScan">Patch Scan</button>');
   if(detailPerms["endpoints:scan"]) btns.push('<button type="button" class="btn-ghost" id="actAssetScan">Asset Scan</button>');
+  if(detailPerms["endpoints:scan"]) btns.push('<button type="button" class="btn-ghost" id="actDiagnostics">Run Diagnostics</button>');
   btns.push('<a class="btn-ghost" href="null-itsm-system-manager.html?device='+encodeURIComponent(detailEp.id)+'&screen=computer-rename">Rename</a>');
   btns.push('<a class="btn-ghost" href="null-itsm-system-manager.html?device='+encodeURIComponent(detailEp.id)+'">System Manager</a>');
   if(detailPerms["endpoints:manage"]) btns.push('<button type="button" class="btn-ghost" id="actRevoke" style="color:#B94E32">Revoke Enrollment</button>');
@@ -621,6 +622,13 @@ function renderIdentity(){
   if(as) as.addEventListener("click",function(){
     window.NULLEndpoints.issueEndpointJob(detailEp.id,"inventory_refresh",{}).then(function(){
       showDetailToast("Asset scan requested — job pending, waiting for the agent.");
+      loadDetailApi();
+    }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); });
+  });
+  var dg=document.getElementById("actDiagnostics");
+  if(dg) dg.addEventListener("click",function(){
+    window.NULLEndpoints.issueDiagnostics(detailEp.id).then(function(){
+      showDetailToast("Diagnostics requested — the agent gathers its inventory facts and reports them back. See the Activity tab.");
       loadDetailApi();
     }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); });
   });
@@ -751,12 +759,21 @@ function renderDetailBody(){
   }
   if(detailTab==="policies"){
     var cfgs=detailJobs.filter(function(j){ return j.type==="config_apply"; });
-    var h='<div class="banner-warn">Configuration policies are not yet modelled in the NULL API — there is no policy object to attach to an endpoint. What this page can show is the configuration jobs actually issued to this device.</div>';
+    var h='<div class="banner-ok">Device policies are modelled in the API: a policy is a named set of allowlisted configuration settings for this endpoint, approved before it is applied. A policy is only reported applied when the agent reports every setting applied and verified.</div>';
+    h+='<div class="epanel"><h3 style="margin-top:0">Device policies ('+detailPolicies.length+')</h3>';
+    if(detailPolicies.length===0) h+='<p class="dim">No policies for this endpoint yet. Create one from the System Manager configuration screen.</p>';
+    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th>Policy</th><th>Status</th><th>Settings</th><th>Last result</th></tr></thead><tbody>'+
+      detailPolicies.map(function(p){
+        var settings=Object.keys(p.settings||{}).map(function(k){ return k+": "+String(p.settings[k]); }).join(", ");
+        return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.status)+'</td><td class="dim">'+esc(settings||"—")+'</td><td class="dim">'+esc(p.last_result||"—")+'</td></tr>';
+      }).join("")+'</tbody></table></div>';
+    h+='</div>';
     h+='<div class="epanel"><h3 style="margin-top:0">Configuration jobs issued ('+cfgs.length+')</h3>';
     if(cfgs.length===0) h+='<p class="dim">No configuration has been deployed to this endpoint yet.</p>';
-    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th>Configuration</th><th>Status</th><th>Issued</th></tr></thead><tbody>'+
+    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th>Settings</th><th>Status</th><th>Issued</th></tr></thead><tbody>'+
       cfgs.map(function(j){
-        return '<tr><td class="mono">'+esc((j.payload&&j.payload.name)||"—")+'</td><td>'+esc(j.status)+'</td><td class="nowrap dim">'+esc(E.fmtDateTime(j.created_at))+'</td></tr>';
+        var s=j.payload&&j.payload.settings?Object.keys(j.payload.settings).join(", "):"—";
+        return '<tr><td class="mono">'+esc(s)+'</td><td>'+esc(j.status)+'</td><td class="nowrap dim">'+esc(E.fmtDateTime(j.created_at))+'</td></tr>';
       }).join("")+'</tbody></table></div>';
     h+='</div>';
     host.innerHTML=h;
@@ -766,8 +783,15 @@ function renderDetailBody(){
     host.innerHTML='<div class="epanel"><h3 style="margin-top:0">Remote management</h3>'+
     '<p>Remote Control and Chat are not available — no remote session service or device chat service is connected to this console.</p>'+
     '<p>Command Prompt and PowerShell are not available either — the backend defines no remote-shell job type, so there is no safe way to run a command on the device from here.</p>'+
-    '<p>What works today is the agent job queue: patch scans, asset scans, configuration deploys, restart and shutdown are issued as jobs from the Endpoints page or the buttons above, and the agent reports the real result back.</p>'+
-    '<p><a class="btn-ghost" href="null-itsm-system-manager.html?device='+encodeURIComponent(detailEp.id)+'">Open System Manager</a></p></div>';
+    '<p>What works today is the agent job queue: patch scans, asset scans, diagnostics, configuration deploys, restart and shutdown are issued as jobs from the Endpoints page or the buttons above, and the agent reports the real result back. Diagnostics gathers the facts the agent already collects (OS, hardware, network, software, services) and the result shows on the Activity tab.</p>'+
+    '<p><button type="button" class="btn-primary" id="remoteDiag">Run Diagnostics</button> <a class="btn-ghost" href="null-itsm-system-manager.html?device='+encodeURIComponent(detailEp.id)+'">Open System Manager</a></p></div>';
+    var rd=document.getElementById("remoteDiag");
+    if(rd) rd.addEventListener("click",function(){
+      window.NULLEndpoints.issueDiagnostics(detailEp.id).then(function(){
+        showDetailToast("Diagnostics requested — job pending, waiting for the agent.");
+        loadDetailApi();
+      }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); });
+    });
     return;
   }
 }
@@ -790,13 +814,15 @@ function loadDetailApi(){
       E.listPatchFindings().catch(function(){ return []; }),
       E.listVulnFindings().catch(function(){ return []; }),
       E.listPatchScans().catch(function(){ return []; }),
-      E.listTickets({search: ep.hostname, limit: 50}).catch(function(){ return []; })
+      E.listTickets({search: ep.hostname, limit: 50}).catch(function(){ return []; }),
+      E.listDevicePolicies(DETAIL_ID).catch(function(){ return []; })
     ]);
   }).then(function(res){
     detailJobs=res[0]||[];
     detailPatch=res[1]||[];
     detailVuln=res[2]||[];
     detailScans=res[3]||[];
+    detailPolicies=res[5]||[];
     detailTickets=(res[4]||[]).filter(function(t){
       var hay=((t.title||"")+" "+(t.description||"")).toLowerCase();
       return hay.indexOf(detailEp.hostname.toLowerCase())>-1;

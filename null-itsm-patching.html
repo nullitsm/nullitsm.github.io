@@ -101,6 +101,8 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
   .pw-panel-body { padding: 14px 18px 16px; }
   .pw-note { padding: 12px 18px; font-size: 12px; color: var(--muted); line-height: 1.5; border-top: 1px solid var(--line); }
   .pw-note b { color: var(--ink2); }
+  .pw-form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .pw-form-row .flabel { flex: 1 1 180px; margin: 0 0 10px; }
   .pw-empty { margin: 0; padding: 18px 4px; font-size: 13px; color: var(--muted); }
 
   /* ---------- Bars (token colors, never literals) ---------- */
@@ -340,6 +342,47 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
       </section>
     </section>
 
+    <!-- ============ APPLICATION DISTRIBUTION ============ -->
+    <section class="pw-view" data-view="applications" hidden aria-label="Application distribution">
+      <div class="pw-view-head"><h2>Application Distribution</h2><p>Approved application packages deployed to endpoints through the agent job system, with the same approve-before-execute rules as patch deployments.</p></div>
+      <section class="pw-panel">
+        <div class="pw-panel-head"><div><h3 id="appPkgHeading">Approved Packages (0)</h3><p>Packages are created by hand. The package name must pass the strict charset the agent accepts: letters, digits, dot, plus, colon, tilde, underscore, hyphen, no leading dash, no spaces or shell characters.</p></div></div>
+        <div class="table-wrap"><table class="pw-table" aria-label="Approved application packages">
+          <thead><tr><th>Name</th><th>Package</th><th>Version</th><th>OS</th><th>Created</th></tr></thead>
+          <tbody id="appPkgBody"><tr><td colspan="5">Loading…</td></tr></tbody>
+        </table></div>
+        <form id="appPkgForm" class="pw-form" style="margin-top:14px">
+          <div class="pw-form-row">
+            <label class="flabel"><span class="eyebrow">Display name</span><input class="field" id="appPkgName" placeholder="e.g. curl" required /></label>
+            <label class="flabel"><span class="eyebrow">Package name</span><input class="field" id="appPkgPackage" placeholder="e.g. curl" required /></label>
+            <label class="flabel"><span class="eyebrow">Version</span><input class="field" id="appPkgVersion" placeholder="e.g. 8.5.0" /></label>
+            <label class="flabel"><span class="eyebrow">OS family</span><input class="field" id="appPkgOs" placeholder="e.g. linux" /></label>
+          </div>
+          <p class="err" id="appPkgErr" style="display:none"></p>
+          <div class="formfoot"><button type="submit" class="null-btn-primary">Add approved package</button></div>
+        </form>
+      </section>
+      <section class="pw-panel" style="margin-top:16px">
+        <div class="pw-panel-head"><div><h3 id="appDepHeading">App Deployments (0)</h3><p>One app_deploy agent job per item. The agent installs exactly the package named and verifies the installed version afterwards. Verification reads the latest agent inventory software list for each endpoint.</p></div>
+          <div class="pw-tools"><span class="jobs-count" id="appDepCount">Showing 0 of 0 deployments</span></div>
+        </div>
+        <div class="table-wrap"><table class="pw-table" aria-label="Application deployments">
+          <thead><tr><th>Deployment</th><th>Status</th><th>Verification</th><th>Created</th><th>Scheduled</th><th>Actions</th></tr></thead>
+          <tbody id="appDepBody"><tr><td colspan="6">Loading…</td></tr></tbody>
+        </table></div>
+        <form id="appDepForm" class="pw-form" style="margin-top:14px">
+          <div class="pw-form-row">
+            <label class="flabel"><span class="eyebrow">Deployment name</span><input class="field" id="appDepName" placeholder="e.g. Deploy curl to lab" required /></label>
+            <label class="flabel"><span class="eyebrow">Package</span><select class="field" id="appDepPkg"></select></label>
+            <label class="flabel"><span class="eyebrow">Endpoint</span><select class="field" id="appDepEp"></select></label>
+          </div>
+          <p class="err" id="appDepErr" style="display:none"></p>
+          <div class="formfoot"><button type="submit" class="null-btn-primary">Create deployment</button></div>
+        </form>
+        <p class="pw-note"><b>Approve before execute.</b> A deployment can only execute from Approved (or from Timed out, which re-issues only its timed-out items). A deployment cannot be cancelled once it is executing. Verification passes only when the package name is present in each endpoint's latest inventory software list; no inventory means pending, never a pass.</p>
+      </section>
+    </section>
+
     <!-- ============ PATCH POLICIES (planned) ============ -->
     <section class="pw-view" data-view="policies" hidden aria-label="Patch policies">
       <div class="pw-view-head"><h2>Patch Policies</h2><p>Rules that would decide which patches deploy, to whom, and when. No policy backend exists yet.</p></div>
@@ -418,7 +461,8 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
           { label: 'Scan History', href: '#view-scans' },
           { label: 'Missing Patches', href: '#view-findings' },
           { label: 'Patch Catalog', href: '#view-catalog' },
-          { label: 'Deployments', href: '#view-deployments' }
+          { label: 'Deployments', href: '#view-deployments' },
+          { label: 'Application Distribution', href: '#view-applications' }
         ] },
         { section: 'Planned', items: [
           { label: 'Patch Policies', href: '#view-policies' },

@@ -1211,7 +1211,7 @@ var epBootTries = 0;
   }
 
   /* --- API-aware device actions (demo mode keeps the demo toast) --- */
-  var SM_SCREENS={"Task Manager":"task-manager","Task Scheduler":"task-scheduler","Computer Rename":"computer-rename","Services":"services","Command Prompt":"command-prompt","PowerShell":"powershell","Registry":"registry","File Manager":"file-manager","Event Viewer":"event-viewer","Device Manager":"device-manager","Shares":"shares","Printers":"printers","Groups":"groups","Hardware":"hardware","Software":"software","Users":"users"};
+  var SM_SCREENS={"Task Manager":"task-manager","Task Scheduler":"task-scheduler","Computer Rename":"computer-rename","Services":"services","Command Prompt":"command-prompt","PowerShell":"powershell","Registry":"registry","File Manager":"file-manager","Event Viewer":"event-viewer","Device Manager":"device-manager","Shares":"shares","Printers":"printers","Groups":"groups","Hardware":"hardware","Software":"software","Users":"users","Diagnostics":"diagnostics","Configuration":"configuration","Policies":"policies"};
   function handleDeviceAction(action,dev){
     if(!apiMode){ showToast(action,dev); return; }
     var ep=apiByName[dev];
@@ -1247,14 +1247,26 @@ var epBootTries = 0;
       return;
     }
     if(action==="Deploy Configuration"){ openDeployConfigModal(ep); return; }
+    if(action==="Run Diagnostics"){
+      window.NULLEndpoints.issueDiagnostics(ep.id).then(function(){
+        showApiToast("Diagnostics requested for "+dev+" — the agent gathers its inventory facts and reports them back.");
+        refreshApiData();
+      }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); });
+      return;
+    }
     if(action==="Shutdown" || action==="Restart"){ openConfirmModal(action, ep); return; }
     showToast(action,dev);
   }
   function openDeployConfigModal(ep){
     var root=document.getElementById("modalRoot");
     root.innerHTML='<div class="modalback" role="dialog" aria-modal="true" aria-label="Deploy Configuration"><div class="modal"><div class="modal-head"><h3>Deploy Configuration</h3><button type="button" id="mClose" aria-label="Close dialog" style="font-size:20px;padding:4px 8px">×</button></div>'+
-    '<form class="modal-body" id="mForm"><p style="margin-top:0">Issues a <span class="mono">config_apply</span> job to <b>'+esc(apiName(ep))+'</b>. The job stays pending until the agent picks it up — nothing is applied by this page.</p>'+
-    '<label class="flabel"><span class="eyebrow">Configuration name</span><input class="field" id="mCfg" placeholder="e.g. baseline-hardening" /></label><p class="err" id="mErr" style="display:none"></p>'+
+    '<form class="modal-body" id="mForm"><p style="margin-top:0">Issues a <span class="mono">config_apply</span> job to <b>'+esc(apiName(ep))+'</b>. Only the allowlisted settings below can be sent — anything else is rejected by the backend. The agent applies each setting and verifies it by reading the state back; a setting the host has no primitive for is reported failed, never as applied.</p>'+
+    '<label class="flabel"><span class="eyebrow">Unattended upgrades (Linux)</span><select class="field" id="mUpg"><option value="">Leave unchanged</option><option value="true">On</option><option value="false">Off</option></select></label>'+
+    '<label class="flabel"><span class="eyebrow">SSH password authentication</span><select class="field" id="mSshPw"><option value="">Leave unchanged</option><option value="true">Allow</option><option value="false">Deny</option></select></label>'+
+    '<label class="flabel"><span class="eyebrow">SSH permit root login</span><select class="field" id="mSshRoot"><option value="">Leave unchanged</option><option value="yes">Yes</option><option value="no">No</option><option value="prohibit-password">Prohibit password</option></select></label>'+
+    '<label class="flabel"><span class="eyebrow">IP forwarding (Linux)</span><select class="field" id="mIpFwd"><option value="">Leave unchanged</option><option value="true">On</option><option value="false">Off</option></select></label>'+
+    '<label class="flabel"><span class="eyebrow">Firewall</span><select class="field" id="mFw"><option value="">Leave unchanged</option><option value="true">On</option><option value="false">Off</option></select></label>'+
+    '<label class="flabel"><span class="eyebrow">Screen lock timeout, seconds (60-3600)</span><input class="field" id="mLock" type="number" min="60" max="3600" placeholder="Leave blank to skip" /></label><p class="err" id="mErr" style="display:none"></p>'+
     '<div class="formfoot"><button type="button" class="btn-ghost" id="mCancel">Cancel</button><button type="submit" class="btn-primary">Issue job</button></div></form></div></div>';
     function close(){ root.innerHTML=""; }
     document.getElementById("mClose").addEventListener("click",close);
@@ -1262,15 +1274,28 @@ var epBootTries = 0;
     root.querySelector(".modalback").addEventListener("click",function(e){ if(e.target===this) close(); });
     document.getElementById("mForm").addEventListener("submit",function(ev){
       ev.preventDefault();
-      var name=document.getElementById("mCfg").value.trim();
-      if(!name){ var er=document.getElementById("mErr"); er.textContent="Give the configuration a name first."; er.style.display="block"; return; }
-      window.NULLEndpoints.issueEndpointJob(ep.id,"config_apply",{name:name}).then(function(){
+      var settings={};
+      function pickBool(id,key){ var v=document.getElementById(id).value; if(v==="true") settings[key]=true; else if(v==="false") settings[key]=false; }
+      pickBool("mUpg","unattended_upgrades");
+      pickBool("mSshPw","ssh_password_authentication");
+      pickBool("mIpFwd","ip_forwarding");
+      pickBool("mFw","firewall_enabled");
+      var rootVal=document.getElementById("mSshRoot").value;
+      if(rootVal) settings["ssh_permit_root_login"]=rootVal;
+      var lockVal=document.getElementById("mLock").value.trim();
+      if(lockVal){
+        var n=parseInt(lockVal,10);
+        if(isNaN(n)||n<60||n>3600){ var er=document.getElementById("mErr"); er.textContent="Screen lock timeout must be between 60 and 3600 seconds."; er.style.display="block"; return; }
+        settings["screen_lock_timeout_seconds"]=n;
+      }
+      if(Object.keys(settings).length===0){ var er2=document.getElementById("mErr"); er2.textContent="Pick at least one setting to apply."; er2.style.display="block"; return; }
+      window.NULLEndpoints.issueEndpointJob(ep.id,"config_apply",{settings:settings}).then(function(){
         close();
-        showApiToast("Configuration '"+name+"' queued for "+apiName(ep)+" — job pending, waiting for the agent.");
+        showApiToast("Configuration queued for "+apiName(ep)+" — job pending, waiting for the agent.");
         refreshApiData();
       }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); });
     });
-    document.getElementById("mCfg").focus();
+    document.getElementById("mUpg").focus();
   }
   function openConfirmModal(action, ep){
     var root=document.getElementById("modalRoot");
@@ -1295,12 +1320,13 @@ var epBootTries = 0;
   var MENU=[
     {label:"Patch Scan"},
     {label:"Asset Scan"},
+    {label:"Run Diagnostics"},
     {sep:true},
     {label:"Deploy Configuration"},
     {sep:true},
     {label:"Shutdown"},
     {label:"Restart"},
-    {label:"System Manager",sub:["Task Manager","Task Scheduler","Computer Rename","Services","Command Prompt","PowerShell","Registry","File Manager","Event Viewer","Device Manager","Shares","Printers","Groups","Hardware","Software","Users"]},
+    {label:"System Manager",sub:["Task Manager","Task Scheduler","Computer Rename","Services","Command Prompt","PowerShell","Registry","File Manager","Event Viewer","Device Manager","Shares","Printers","Groups","Hardware","Software","Users","Diagnostics","Configuration","Policies"]},
     {label:"Remote Control"},
     {label:"Chat"},
     {sep:true},

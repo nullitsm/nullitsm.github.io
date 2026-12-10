@@ -562,6 +562,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var PROBLEMS_KEY = "null-itsm-problems-v2";
   var PROBLEMS_SEED = [];  /* no seed data — the list starts empty */
   var problems = [];  /* starts empty; loaded from the v2 store below */
+  var apiMode = false;       /* true once the live backend takes over the list */
+  var apiKnownErrors = [];   /* KnownErrorOut[] in API mode; demo derives KEs from problems */
+  var apiProblemsRaw = [];   /* ProblemOut[] in API mode, for KE problem lookup */
   function saveProblems(){ try{ localStorage.setItem(PROBLEMS_KEY, JSON.stringify({v:2, problems:problems})); }catch(e){} }
   (function loadProblems(){
     try{
@@ -578,9 +581,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function escHtml(s){ return String(s).replace(/[&<>\"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function setText(id, txt){ var el=document.getElementById(id); if(el) el.textContent=txt; }
   function updateProblemMetrics(){
-    var open = problems.filter(function(p){ return p.status!=="Resolved"; });
-    var known = problems.filter(function(p){ return p.status==="Known Error"; });
-    var resolved = problems.filter(function(p){ return p.status==="Resolved"; });
+    var open = problems.filter(function(p){ return p.status!=="Resolved" && p.status!=="Closed"; });
+    var known = apiMode ? apiKnownErrors : problems.filter(function(p){ return p.status==="Known Error"; });
+    var resolved = problems.filter(function(p){ return p.status==="Resolved" || p.status==="Closed"; });
     setText('openPill', open.length + (open.length===1 ? ' open problem' : ' open problems'));
     setText('probHead', 'Problems (' + problems.length + ')');
     setText('keHead', 'Known Errors (' + known.length + ')');
@@ -607,9 +610,16 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     /* known-errors table: problems recorded as known errors */
     var ke = document.getElementById('keBody');
     if(ke){
-      ke.innerHTML = known.length ? known.map(function(p){
-        return '<tr><td class="mono">' + escHtml(p.id) + '</td><td><b>' + escHtml(p.title) + '</b></td><td>Not recorded</td><td class="mono">' + escHtml(p.id) + '</td></tr>';
-      }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:22px">No known errors recorded yet.</td></tr>';
+      if(apiMode){
+        ke.innerHTML = apiKnownErrors.length ? apiKnownErrors.map(function(k){
+          var prob = apiProblemsRaw.filter(function(x){ return String(x.id) === String(k.problem_id); })[0];
+          return '<tr><td class="mono">' + escHtml(k.code) + '</td><td><b>' + escHtml(k.title) + '</b></td><td>' + escHtml(k.workaround || 'Not recorded') + '</td><td class="mono">' + escHtml(prob ? prob.number : '\u2014') + '</td></tr>';
+        }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:22px">No known errors recorded yet.</td></tr>';
+      } else {
+        ke.innerHTML = known.length ? known.map(function(p){
+          return '<tr><td class="mono">' + escHtml(p.id) + '</td><td><b>' + escHtml(p.title) + '</b></td><td>Not recorded</td><td class="mono">' + escHtml(p.id) + '</td></tr>';
+        }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:22px">No known errors recorded yet.</td></tr>';
+      }
     }
   }
   function renderProblems(){
@@ -654,11 +664,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   statusSel.addEventListener('change',applyFilter);
   tableSearch.addEventListener('input',applyFilter);
   document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; applyFilter(); });
-  rows.forEach(function(r){
-    r.addEventListener('click',function(){
-      window.location.href = 'null-itsm-ticket-detail.html?type=problem&id=' + encodeURIComponent(r.getAttribute('data-id'));
+  function bindRowClicks(){
+    rows.forEach(function(r){
+      r.addEventListener('click',function(){
+        if(apiMode){ show('Problem detail is not wired to the backend yet — the list above is live.'); return; }
+        window.location.href = 'null-itsm-ticket-detail.html?type=problem&id=' + encodeURIComponent(r.getAttribute('data-id'));
+      });
     });
-  });
+  }
+  bindRowClicks();
   applyFilter();  /* show the empty state on load when nothing is recorded */
   // Demo-only quick actions explain themselves; navigation links are real
   document.querySelectorAll('[data-toast]').forEach(function(el){
@@ -668,6 +682,56 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     statusSel.value='All'; tableSearch.value=''; shellQuery=''; applyFilter();
     show('Showing all ' + problems.length + (problems.length===1 ? ' problem.' : ' problems.'));
   });
+  /* ---------- Live backend (API mode): problems + known errors ---------- */
+  function apiEnter(){
+    if(window.NULLTickets.applyNavGating()) return;
+    window.NULLTickets.initBell();
+    apiMode = true;
+    /* The backend can return statuses the demo filter has no option for. */
+    var sf = document.getElementById('statusFilter');
+    if(sf){
+      ['Open','Closed'].forEach(function(v){
+        if(!sf.querySelector('option[value="'+v+'"]')){
+          var o = document.createElement('option'); o.value = v; o.textContent = v; sf.appendChild(o);
+        }
+      });
+    }
+    document.querySelectorAll('.head-meta .pill').forEach(function(el){
+      if(el.textContent.indexOf('Stored in this browser only') !== -1) el.textContent = 'Live data, stored in PostgreSQL';
+    });
+    document.querySelectorAll('.demo-note').forEach(function(el){
+      if(el.textContent.indexOf('Problem records are stored in this browser only') !== -1) el.textContent = 'Problem records are stored in PostgreSQL.';
+      else if(el.textContent.indexOf('Known errors appear here when a problem is recorded as a known error') !== -1) el.textContent = 'Known errors are documented root causes with workarounds, stored in PostgreSQL.';
+    });
+    window.NULLTickets.me().then(function(){
+      return window.NULLTickets.ensureDirectory();
+    }).then(function(){
+      return Promise.all([window.NULLTickets.listProblems(), window.NULLTickets.listKnownErrors()]);
+    }).then(function(res){
+      apiProblemsRaw = res[0] || [];
+      apiKnownErrors = res[1] || [];
+      problems = apiProblemsRaw.map(function(p){ return window.NULLTickets.mapProblem(p); });
+      renderProblems();
+      rows = [].slice.call(document.querySelectorAll('#probBody tr[data-row]'));
+      bindRowClicks();
+      applyFilter();
+    }).catch(function(err){
+      show('Could not load live problems: ' + window.NULLTickets.errMessage(err));
+    });
+  }
+  /* js/null-tickets.js loads after this script, so poll for it. */
+  var apiBootTries = 0;
+  (function bootProblemsApi(){
+    if(window.NULLTickets){
+      window.NULLTickets.whenReady(function(st){
+        if(st === 'api') apiEnter();
+        else if(st === 'down') window.NULLTickets.showApiBanner('down');
+        else if(st === 'signedout') window.NULLTickets.showApiBanner('signedout');
+      });
+      return;
+    }
+    if(++apiBootTries < 100) setTimeout(bootProblemsApi, 100);
+  })();
   // User chip: show signed-in name from session + toggle profile menu (sign-out is wired by js/auth.js via [data-sign-out])
   (function(){
     
