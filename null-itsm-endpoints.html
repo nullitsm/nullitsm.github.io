@@ -762,7 +762,7 @@ function renderTable(){
   var rows=filtered();
   var area=document.getElementById("tableArea");
   if(rows.length===0){
-    var msg = mode==="patching" ? "Every endpoint in this view is patch compliant." : mode==="vulnerabilities" ? "No endpoints with open vulnerabilities in this view." : "No endpoints match. Add one with the Add Endpoint button.";
+    var msg = mode==="patching" ? "Every endpoint in this view is patch compliant." : mode==="vulnerabilities" ? "No endpoints with open vulnerabilities in this view." : "No endpoints in the fleet table yet. Your enrolled devices are shown above; add more with the Add Endpoint button.";
     area.innerHTML='<div class="empty">'+msg+'</div>'; return;
   }
   var actionLabel = mode==="patching" ? "Mark Patched" : mode==="vulnerabilities" ? "Mark Remediated" : "Check In";
@@ -1053,6 +1053,7 @@ function renderYourDevicesApi(){
     var st3=ipCard.querySelector(".yd-status");
     if(st3) st3.textContent="● Not Enrolled — no iOS agent yet";
     ipCard.setAttribute("data-checkin", "Not enrolled — no agent for iOS");
+    ipCard.style.cursor="context-menu";
   }
 }
 
@@ -1139,6 +1140,21 @@ var epBootTries = 0;
   document.querySelectorAll(".yd-card").forEach(function(card){
     var kind=card.getAttribute("data-your-device");
     card.setAttribute("data-checkin", kind==="iphone"?iphoneTime:macTime);
+  });
+
+  /* Demo mode: clicking a Your Devices card opens its detail page, so the
+     detail and System Manager screens are reachable without a backend.
+     API mode wires the Mac card in renderYourDevicesApi instead, so this
+     handler stands down there. A click right after the context menu opened
+     (long-press or right-click) is ignored. */
+  document.querySelectorAll(".yd-card[data-device]").forEach(function(card){
+    card.style.cursor="pointer";
+    card.addEventListener("click",function(){
+      if(apiMode) return;
+      if(menuOpen()) return;
+      if(Date.now()-menuOpenedAt < 1000) return;
+      location.href="null-itsm-endpoint-detail.html?id="+encodeURIComponent(card.getAttribute("data-device"));
+    });
   });
 
   function deviceEl(target){

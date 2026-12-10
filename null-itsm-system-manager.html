@@ -633,7 +633,12 @@ function renderScreen(){
   var E=window.NULLEndpoints;
   if(!smEp){
     ban.innerHTML="";
-    host.innerHTML='<div class="empty">Endpoint not found. It may belong to another organization, or the backend is not reachable.</div>';
+    if(!SM_DEVICE){
+      document.getElementById("hdrSub").textContent="No endpoint selected";
+      host.innerHTML='<div class="empty">No endpoint selected. Open one from the Endpoints page.</div>';
+    } else {
+      host.innerHTML='<div class="empty">Endpoint not found. It may belong to another organization, or the backend is not reachable.</div>';
+    }
     return;
   }
   document.getElementById("hdrTitle").textContent=apiName(smEp)+" — "+def.label;
@@ -868,6 +873,7 @@ function renderDemoSm(){
 syncNav();
 renderRail();
 if(!SM_DEVICE){
+  document.getElementById("hdrSub").textContent="No endpoint selected";
   document.getElementById("smBody").innerHTML='<div class="empty">No endpoint selected. Open one from the Endpoints page.</div>';
 } else {
   /* js/null-endpoints.js loads after this script, so poll for it. */
