@@ -272,6 +272,47 @@ section[data-screen="home"] .pagehead h1{line-height:.98}
 section[data-screen="home"] .pagehead .sub{font-family:var(--sans);font-style:normal;font-size:13.5px;color:var(--ink2);margin-top:9px;letter-spacing:0}
 section[data-screen="home"] .kpi{border-radius:6px;box-shadow:none}
 section[data-screen="home"] .panel{border-radius:6px;box-shadow:none}
+/* ============ COMMAND CENTER HOME — hh tabs and widgets ============ */
+:root{
+  --hh-jade:#97ba9c; --hh-jade-deep:#4a7256; --hh-jade-soft:#dce8dc;
+  --hh-gold:#d3af37; --hh-gold-tint:#f7ecd2; --hh-vermilion:#b92d38; --hh-crit-bg:#f6e3da;
+}
+html[data-theme="dark"]{
+  --hh-jade-deep:#b9d4bd; --hh-jade-soft:#24382a;
+  --hh-gold-tint:#332a12; --hh-crit-bg:#3d211b;
+}
+.hh-tabs-row{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line2);margin-top:16px}
+button.hh-tabs{background:none;border:none;border-bottom:3px solid transparent;padding:9px 13px;font-size:13px;font-weight:600;color:var(--muted);min-height:40px;cursor:pointer;font-family:var(--sans)}
+button.hh-tabs:hover{color:var(--ink)}
+button.hh-tabs.on{color:var(--ink);border-bottom-color:var(--purple)}
+.hh-kpi-sub{font-size:12px;color:var(--muted);margin-top:6px}
+.hh-table{width:100%;border-collapse:collapse}
+.hh-table td{font-size:13px}
+.hh-table td.num{text-align:right;font-weight:700;white-space:nowrap}
+.hh-empty{padding:18px 8px;color:var(--muted);font-size:13px;margin:0}
+.hh-error{padding:18px 8px;color:var(--red);font-size:13px;font-weight:600;margin:0}
+.hh-note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+.hh-big{font-size:13px;margin:0 0 8px}
+.hh-subhead{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:12px 0 4px}
+.hh-bar-row{padding:6px 0;font-size:13px}
+.hh-bar-top{display:flex;justify-content:space-between;gap:10px}
+.hh-bar-lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hh-bar-val{font-weight:700;flex:none}
+.hh-bar-track{height:10px;background:var(--card2);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:4px}
+.hh-bar-fill{display:block;height:100%;background:var(--hh-jade)}
+.hh-bar-fill.deep{background:var(--hh-jade-deep)}
+.hh-bar-fill.gold{background:var(--hh-gold)}
+.hh-bar-fill.verm{background:var(--hh-vermilion)}
+.hh-links{list-style:none;margin:0;padding:0}
+.hh-links li{border-bottom:1px solid var(--paper2);padding:9px 0;font-size:13px}
+.hh-links li:last-child{border-bottom:none}
+.hh-links a{font-weight:600;text-decoration:none}
+.hh-links a:hover{text-decoration:underline}
+.hh-link-sub{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:2px}
+@media (max-width:760px){
+  .hh-table th:nth-child(4),.hh-table td:nth-child(4){display:none}
+}
+
 .range-wrap{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line2);border-radius:6px;padding:2px 12px 2px 11px;box-shadow:none}
 .range-wrap svg{width:16px;height:16px;stroke:var(--ink2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .range-wrap select.range{border:none;background:none;padding:8px 0;font-weight:600;min-height:32px}
@@ -549,56 +590,86 @@ html.has-session #app{grid-template-columns:1fr !important}
           <h1>Command Center</h1>
           <div class="sub">Service &nbsp;/&nbsp; Operations &nbsp;/&nbsp; Assets &nbsp;/&nbsp; Change &nbsp;/&nbsp; Compliance</div>
         </div>
-        
-        <div class="actions"><div class="range-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><select class="range" aria-label="Date range"><option>Last 7 Days</option><option>Last 30 Days</option><option>Last 90 Days</option></select></div></div>
+      </div>
+
+      <div class="hh-tabs-row" role="tablist" aria-label="Command Center views">
+        <button class="hh-tabs on" type="button" role="tab" data-hhtab="summary" aria-selected="true">Summary</button>
+        <button class="hh-tabs" type="button" role="tab" data-hhtab="security" aria-selected="false">Security Dashboard</button>
+        <button class="hh-tabs" type="button" role="tab" data-hhtab="insights" aria-selected="false">Insights</button>
+        <button class="hh-tabs" type="button" role="tab" data-hhtab="links" aria-selected="false">Useful Links</button>
       </div>
 
       <div class="kpis">
-        <div class="kpi"><div class="lab">Open Tickets</div><div class="row"><span class="val" id="kpi-open">0</span></div>
-          <svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0,22 L30,18 L60,20 L90,12 L120,15 L150,8 L200,10" fill="none" stroke="#4a7256" stroke-width="2"/></svg></div>
-        <div class="kpi"><div class="lab">Resolved</div><div class="row"><span class="val" id="kpi-resolved">0</span></div>
-          <svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0,24 L30,20 L60,21 L90,14 L120,16 L150,7 L200,5" fill="none" stroke="#4a7256" stroke-width="2"/></svg></div>
-        <div class="kpi"><div class="lab">Avg. Resolution Time</div><div class="row"><span class="val">—</span></div>
-          <svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0,8 L30,12 L60,10 L90,16 L120,14 L150,20 L200,22" fill="none" stroke="#4a7256" stroke-width="2"/></svg></div>
-        <div class="kpi"><div class="lab">SLA Compliance</div><div class="row"><span class="val">—</span></div>
-          <svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0,20 L30,17 L60,18 L90,12 L120,13 L150,8 L200,6" fill="none" stroke="#4a7256" stroke-width="2"/></svg></div>
+        <div class="kpi"><div class="lab">Managed Endpoints</div><div class="row"><span class="val" id="kpi-endpoints">2</span></div><div class="hh-kpi-sub">Enrolled devices</div></div>
+        <div class="kpi"><div class="lab">Open Tickets</div><div class="row"><span class="val" id="kpi-open">0</span></div><div class="hh-kpi-sub">Needs attention</div></div>
+        <div class="kpi"><div class="lab">Missing Patches</div><div class="row"><span class="val" id="kpi-missing">—</span></div><div class="hh-kpi-sub">Across managed endpoints</div></div>
+        <div class="kpi"><div class="lab">Open Vulnerabilities</div><div class="row"><span class="val" id="kpi-vulns">—</span></div><div class="hh-kpi-sub">Open findings</div></div>
       </div>
 
       <div class="grid-home">
-        <div class="panel">
-          <div class="p-head"><h3>Ticket Volume</h3></div>
-          <p class="muted" style="padding:18px 8px">No ticket activity yet — volume will appear here once tickets are recorded.</p>
+        <div class="panel" data-tabs="summary">
+          <div class="p-head"><h3>Configuration Summary</h3></div>
+          <div id="hh-config-summary"><p class="hh-empty">No configurations yet.</p></div>
         </div>
-        <div class="panel">
-          <div class="p-head"><h3>Tickets by Category</h3></div>
-          <div class="donut-wrap">
-            <svg width="118" height="118" viewBox="0 0 42 42" role="img" aria-label="Donut chart of tickets by category — no tickets yet"><circle cx="21" cy="21" r="15.9" fill="none" stroke="#dce8dc" stroke-width="6"/><text x="21" y="20" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="7.5" fill="#171a1f">0</text><text x="21" y="27" text-anchor="middle" font-size="4.5" fill="#667085">Open</text></svg>
-            <div class="donut-legend" style="flex:1">
-              <div class="r"><span><span class="dot" style="background:#2c4a35"></span>Access &amp; Accounts</span><b>0%</b></div>
-              <div class="r"><span><span class="dot" style="background:#4a7256"></span>Hardware</span><b>0%</b></div>
-              <div class="r"><span><span class="dot" style="background:#d3af37"></span>Software</span><b>0%</b></div>
-              <div class="r"><span><span class="dot" style="background:#97ba9c"></span>Network</span><b>0%</b></div>
-              <div class="r"><span><span class="dot" style="background:#e2e5ea"></span>Other</span><b>0%</b></div>
-            </div>
-          </div>
+        <div class="panel" data-tabs="summary">
+          <div class="p-head"><h3>Recently Added/Modified Configurations</h3></div>
+          <div id="hh-recent-configs"><p class="hh-empty">No configurations yet.</p></div>
         </div>
-        <div class="panel">
-          <div class="p-head"><h3>Service Health</h3></div>
-          <p class="muted" style="padding:6px 0">No services connected yet — service health will appear here once services are configured.</p>
+        <div class="panel" data-tabs="summary">
+          <div class="p-head"><h3>Computers by Operating System</h3></div>
+          <div id="hh-os-chart"></div>
+        </div>
+      </div>
+
+      <div class="grid-home">
+        <div class="panel" data-tabs="summary">
+          <div class="p-head"><h3>Software Summary</h3></div>
+          <div id="hh-software"><p class="hh-empty">No software inventory yet.</p></div>
+        </div>
+        <div class="panel" data-tabs="summary security">
+          <div class="p-head"><h3>System Health</h3></div>
+          <div id="hh-system-health"></div>
+        </div>
+        <div class="panel" data-tabs="summary security">
+          <div class="p-head"><h3>Network Patch Status</h3></div>
+          <div id="hh-patch-status"><p class="hh-empty">No patch data yet.</p></div>
+        </div>
+      </div>
+
+      <div class="grid-home">
+        <div class="panel" data-tabs="security">
+          <div class="p-head"><h3>Open Vulnerabilities</h3></div>
+          <div id="hh-vulns"><p class="hh-empty">No vulnerability data yet.</p></div>
+        </div>
+        <div class="panel" data-tabs="insights">
+          <div class="p-head"><h3>Insights</h3></div>
+          <p class="muted" style="font-size:13px;line-height:1.55;margin:0">Insights are not available yet. NULL has no analytics backend for insights, so there is nothing to show here.</p>
+        </div>
+        <div class="panel" data-tabs="links">
+          <div class="p-head"><h3>Useful Links</h3></div>
+          <ul class="hh-links">
+            <li><a href="null-itsm-patching.html">Patching</a><span class="hh-link-sub">Deploy patches and review patch findings.</span></li>
+            <li><a href="null-itsm-vulnerabilities.html">Vulnerabilities</a><span class="hh-link-sub">Review open vulnerability findings by severity.</span></li>
+            <li><a href="null-itsm-endpoints.html">Endpoints</a><span class="hh-link-sub">See enrolled devices and their status.</span></li>
+            <li><a href="null-itsm-tickets.html">Tickets</a><span class="hh-link-sub">Work the ticket queue and requests.</span></li>
+            <li><a href="null-itsm-changes.html">Changes</a><span class="hh-link-sub">Review and approve change requests.</span></li>
+            <li><a href="null-itsm-knowledge-base.html">Knowledge Base</a><span class="hh-link-sub">Find answers and how to guides.</span></li>
+            <li><a href="null-itsm-service-catalog.html">Service Catalog</a><span class="hh-link-sub">Browse services you can request.</span></li>
+          </ul>
         </div>
       </div>
 
       <div class="grid-home2">
-        <div class="panel">
+        <div class="panel" data-tabs="summary">
           <div class="p-head"><h3>My Assigned Tickets (<span id="assigned-count">0</span>)</h3><a href="#" data-goto="tickets">View All →</a></div>
           <table class="assigned-table"><thead><tr><th>#</th><th>Title</th><th>Priority</th><th>SLA</th><th class="hide-m">Updated</th></tr></thead>
           <tbody id="assigned-body"></tbody></table>
         </div>
-        <div class="panel">
+        <div class="panel" data-tabs="summary">
           <div class="p-head"><h3>Change Calendar</h3><a href="#" data-goto="changes">View All →</a></div>
           <p class="muted" style="padding:6px 0">No scheduled changes yet.</p>
         </div>
-        <div class="panel">
+        <div class="panel" data-tabs="summary">
           <div class="p-head"><h3>Quick Actions</h3></div>
           <button class="qa" data-act="new-ticket"><span>▤&ensp;Create Ticket</span><span>›</span></button>
           <button class="qa" data-act="new-ticket"><span>✎&ensp;Request a Service</span><span>›</span></button>
@@ -957,13 +1028,14 @@ function renderAssigned(){
   }).join("");
 }
 function syncKpis(){
+  /* Home now shows Open Tickets only (no Resolved KPI): guard the
+     element and set #kpi-open only. */
+  var openEl=$("#kpi-open");
   if(apiMode && apiWidgets && apiWidgets.org_overview){
-    $("#kpi-open").textContent = apiWidgets.org_overview.open;
-    var c0 = ticketCounts();
-    $("#kpi-resolved").textContent = c0.Resolved;
+    if(openEl) openEl.textContent = apiWidgets.org_overview.open;
     return;
   }
-  var c=ticketCounts(); $("#kpi-open").textContent=c.Open; $("#kpi-resolved").textContent=c.Resolved;
+  var c=ticketCounts(); if(openEl) openEl.textContent=c.Open;
 }
 
 /* ---------- endpoints ---------- */
@@ -1177,6 +1249,339 @@ var apiBootTries = 0;
     return;
   }
   if(++apiBootTries < 100) setTimeout(bootCCApi, 100);
+})();
+})();
+</script>
+<script>
+/* ============ COMMAND CENTER HOME: tabs and widgets ============
+   Owns only the home screen (section[data-screen="home"]).
+   Demo states render immediately. When the ticket workstream reports
+   API mode via window.NULLTickets.whenReady, live data replaces the
+   demo states; any single request that fails leaves an honest
+   "Could not load ..." message inside that widget only, never a
+   fake zero. No chart library: bars are plain divs. */
+(function(){
+"use strict";
+function q(s){ return document.querySelector(s); }
+function qa(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function setText(sel, txt){ var el=q(sel); if(el) el.textContent=txt; }
+function emptyHtml(msg){ return '<p class="hh-empty">'+esc(msg)+"</p>"; }
+function errHtml(msg){ return '<p class="hh-error">'+esc(msg)+"</p>"; }
+function cap(s){ s=String(s||""); return s?s.charAt(0).toUpperCase()+s.slice(1):s; }
+function fmtDate(v){
+  if(!v) return "Unknown";
+  var d=new Date(v);
+  if(isNaN(d.getTime())) return String(v);
+  try{ return d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); }
+  catch(e){ return String(v); }
+}
+/* Demo devices mirror REAL_ENDPOINTS in the main script (that list lives
+   inside its IIFE, so this block keeps its own copy of the same two). */
+var DEMO_ENDPOINTS=[
+  {id:"Jamiahs-MacBook-Air-2", os:"macOS 26.6.2", status:"Compliant"},
+  {id:"iPhone 17 Pro Max", os:"iOS 27.3", status:"Compliant"}
+];
+
+/* ---------- tabs ---------- */
+var HH_TABS=["summary","security","insights","links"];
+function setHHTab(name){
+  if(HH_TABS.indexOf(name)<0) name="summary";
+  qa("button.hh-tabs").forEach(function(b){
+    var on=b.getAttribute("data-hhtab")===name;
+    b.classList.toggle("on",on);
+    b.setAttribute("aria-selected",on?"true":"false");
+  });
+  qa('section[data-screen="home"] [data-tabs]').forEach(function(p){
+    var tags=(p.getAttribute("data-tabs")||"").split(/\s+/);
+    p.style.display=tags.indexOf(name)>=0?"":"none";
+  });
+}
+qa("button.hh-tabs").forEach(function(b){
+  b.addEventListener("click",function(){ setHHTab(b.getAttribute("data-hhtab")); });
+});
+
+/* ---------- shared render helpers ---------- */
+function barRowsHtml(rows){
+  var max=0;
+  rows.forEach(function(r){ if(r.value>max) max=r.value; });
+  return rows.map(function(r){
+    var pct=max>0?Math.round(r.value/max*100):0;
+    return '<div class="hh-bar-row"><div class="hh-bar-top"><span class="hh-bar-lab">'+esc(r.label)+'</span><span class="hh-bar-val">'+esc(String(r.value))+'</span></div><div class="hh-bar-track"><span class="hh-bar-fill '+(r.cls||"")+'" style="width:'+pct+'%"></span></div></div>';
+  }).join("");
+}
+function barRows(el, rows, emptyMsg){
+  if(!el) return;
+  if(!rows || !rows.length){ el.innerHTML=emptyHtml(emptyMsg||"Nothing to show yet."); return; }
+  el.innerHTML=barRowsHtml(rows);
+}
+function groupCounts(items, keyFn){
+  var map={};
+  items.forEach(function(it){ var k=keyFn(it)||"Unknown"; map[k]=(map[k]||0)+1; });
+  return Object.keys(map).sort(function(a,b){ return map[b]-map[a]; }).map(function(k){ return {label:k, value:map[k]}; });
+}
+function kpiNote(id, note){
+  var val=q("#"+id); if(!val) return;
+  var kpi=val.closest(".kpi"); if(!kpi) return;
+  var sub=kpi.querySelector(".hh-kpi-sub"); if(sub) sub.textContent=note;
+}
+
+/* ---------- demo states ---------- */
+function renderDemo(){
+  setText("#kpi-endpoints", String(DEMO_ENDPOINTS.length));
+  setText("#kpi-missing", "—");
+  setText("#kpi-vulns", "—");
+  kpiNote("kpi-endpoints","Enrolled devices");
+  kpiNote("kpi-missing","No patch data in demo");
+  kpiNote("kpi-vulns","No vulnerability data in demo");
+  var cs=q("#hh-config-summary"); if(cs) cs.innerHTML=emptyHtml("No configurations yet.");
+  var rc=q("#hh-recent-configs"); if(rc) rc.innerHTML=emptyHtml("No configurations yet.");
+  barRows(q("#hh-os-chart"), groupCounts(DEMO_ENDPOINTS,function(d){ return d.os; }), "No endpoints yet.");
+  var sw=q("#hh-software"); if(sw) sw.innerHTML=emptyHtml("No software inventory yet.");
+  barRows(q("#hh-system-health"), groupCounts(DEMO_ENDPOINTS,function(d){ return d.status; }), "No endpoints yet.");
+  var ps=q("#hh-patch-status"); if(ps) ps.innerHTML=emptyHtml("No patch data yet.");
+  var vu=q("#hh-vulns"); if(vu) vu.innerHTML=emptyHtml("No vulnerability data yet.");
+}
+
+/* ---------- API mode ---------- */
+var POLICY_LABEL={draft:"Draft",approved:"Approved",applying:"In Progress",applied:"Applied",failed:"Failed"};
+function policyLabel(s){ return POLICY_LABEL[String(s||"").toLowerCase()]||"Draft"; }
+function policyPill(s){
+  var label=policyLabel(s);
+  var cls={Draft:"info",Approved:"norm","In Progress":"med",Applied:"ok",Failed:"bad"}[label]||"norm";
+  return '<span class="pill '+cls+'">'+esc(label)+"</span>";
+}
+var DEPLOY_LABEL={draft:"Draft",scheduled:"Scheduled",approved:"Approved",deploying:"Deploying",completed:"Completed",failed:"Failed",timed_out:"Timed Out",cancelled:"Cancelled"};
+function deployLabel(s){ return DEPLOY_LABEL[String(s||"").toLowerCase()]||cap(s); }
+
+function renderApiKpis(d){
+  if(Array.isArray(d.endpoints)) setText("#kpi-endpoints", String(d.endpoints.length));
+  else { setText("#kpi-endpoints","—"); kpiNote("kpi-endpoints","Could not load."); }
+  if(Array.isArray(d.findings)){
+    var missing=d.findings.filter(function(f){ return String(f.status||"").toLowerCase()==="missing"; }).length;
+    setText("#kpi-missing", String(missing));
+    kpiNote("kpi-missing","Across managed endpoints");
+  } else { setText("#kpi-missing","—"); kpiNote("kpi-missing","Could not load."); }
+  if(d.vulns && typeof d.vulns.total_open==="number"){ setText("#kpi-vulns", String(d.vulns.total_open)); kpiNote("kpi-vulns","Open findings"); }
+  else { setText("#kpi-vulns","—"); kpiNote("kpi-vulns","Could not load."); }
+}
+
+function renderApiOsHealth(d){
+  var osEl=q("#hh-os-chart"), hEl=q("#hh-system-health");
+  if(!Array.isArray(d.endpoints)){
+    if(osEl) osEl.innerHTML=errHtml("Could not load endpoints.");
+    if(hEl) hEl.innerHTML=errHtml("Could not load endpoints.");
+    return;
+  }
+  barRows(osEl, groupCounts(d.endpoints,function(e){
+    return [e.os_name,e.os_version].filter(Boolean).join(" ")||"Unknown OS";
+  }), "No endpoints yet.");
+  barRows(hEl, groupCounts(d.endpoints,function(e){ return cap(String(e.status||"unknown")); }), "No endpoints yet.");
+}
+
+function renderApiPatch(d){
+  var el=q("#hh-patch-status"); if(!el) return;
+  var parts=[], okAny=false;
+  if(Array.isArray(d.findings)){
+    okAny=true;
+    var missing=d.findings.filter(function(f){ return String(f.status||"").toLowerCase()==="missing"; }).length;
+    parts.push('<p class="hh-big"><b>'+esc(String(missing))+"</b> missing patches</p>");
+  }
+  if(Array.isArray(d.deployments)){
+    okAny=true;
+    var counts={};
+    d.deployments.forEach(function(x){ var s=deployLabel(x.status); counts[s]=(counts[s]||0)+1; });
+    var rows=Object.keys(counts).sort().map(function(k){
+      return {label:k, value:counts[k], cls:(k==="Failed"||k==="Timed Out")?"verm":""};
+    });
+    parts.push('<div class="hh-subhead">Deployments by status</div>');
+    parts.push(rows.length?barRowsHtml(rows):emptyHtml("No deployments yet."));
+  }
+  if(Array.isArray(d.scans)){
+    okAny=true;
+    if(d.scans.length){
+      var latest=d.scans.slice().sort(function(a,b){ return new Date(b.created_at||0)-new Date(a.created_at||0); })[0];
+      parts.push('<p class="hh-note">Last scan: '+esc(fmtDate(latest.created_at))+" ("+esc(deployLabel(latest.status))+')'+"</p>");
+    } else {
+      parts.push('<p class="hh-note">No patch scans yet.</p>');
+    }
+  }
+  if(!okAny){ el.innerHTML=errHtml("Could not load patch data."); return; }
+  el.innerHTML=parts.join("");
+}
+
+function renderApiVulns(d){
+  var el=q("#hh-vulns"); if(!el) return;
+  if(!d.vulns || typeof d.vulns!=="object"){ el.innerHTML=errHtml("Could not load vulnerability data."); return; }
+  var sev=d.vulns.by_severity||{};
+  var total=(typeof d.vulns.total_open==="number")?d.vulns.total_open:((sev.critical||0)+(sev.high||0)+(sev.medium||0)+(sev.low||0));
+  if(!total){ el.innerHTML=emptyHtml("No open vulnerabilities."); return; }
+  var rows=[
+    {label:"Critical", value:sev.critical||0, cls:"verm"},
+    {label:"High", value:sev.high||0, cls:"verm"},
+    {label:"Medium", value:sev.medium||0, cls:"gold"},
+    {label:"Low", value:sev.low||0, cls:""}
+  ];
+  var html='<p class="hh-big"><b>'+esc(String(total))+"</b> open vulnerabilities</p>"+barRowsHtml(rows);
+  if(d.vulns.open_kev){ html+='<p class="hh-note">'+esc(String(d.vulns.open_kev))+" open KEV vulnerabilities.</p>"; }
+  el.innerHTML=html;
+}
+
+function renderConfigs(endpoints, policyResults){
+  var cs=q("#hh-config-summary"), rc=q("#hh-recent-configs");
+  if(!endpoints.length){
+    /* No endpoints means no policies to fetch: an empty state, not an error. */
+    if(cs) cs.innerHTML=emptyHtml("No configurations yet.");
+    if(rc) rc.innerHTML=emptyHtml("No configurations yet.");
+    return;
+  }
+  var byId={};
+  endpoints.forEach(function(e){ byId[e.id]=(e.display_name||e.hostname||e.id); });
+  var all=[], anyOk=false;
+  policyResults.forEach(function(r,i){
+    if(r.status!=="fulfilled" || !Array.isArray(r.value)) return;
+    anyOk=true;
+    r.value.forEach(function(p){
+      all.push({name:p.name||"Unnamed configuration", status:policyLabel(p.status),
+        endpoint:byId[endpoints[i].id]||endpoints[i].id,
+        updated:p.updated_at||p.created_at||null, created:p.created_at||null});
+    });
+  });
+  if(!anyOk){
+    if(cs) cs.innerHTML=errHtml("Could not load configurations.");
+    if(rc) rc.innerHTML=errHtml("Could not load configurations.");
+    return;
+  }
+  if(!all.length){
+    if(cs) cs.innerHTML=emptyHtml("No configurations yet.");
+    if(rc) rc.innerHTML=emptyHtml("No configurations yet.");
+    return;
+  }
+  var counts={Draft:0,Approved:0,"In Progress":0,Applied:0,Failed:0};
+  all.forEach(function(p){ if(counts[p.status]!=null) counts[p.status]++; });
+  var rows=["Draft","Approved","In Progress","Applied","Failed"].map(function(k){
+    return {label:k, value:counts[k], cls:(k==="Failed"?"verm":k==="In Progress"?"gold":"")};
+  });
+  if(cs) barRows(cs, rows, "No configurations yet.");
+  all.sort(function(a,b){ return new Date(b.updated||b.created||0)-new Date(a.updated||a.created||0); });
+  var top=all.slice(0,5);
+  if(rc) rc.innerHTML='<table class="hh-table"><thead><tr><th>Configuration Name</th><th>Status</th><th>Endpoint</th><th>Updated</th></tr></thead><tbody>'
+    + top.map(function(p){
+        return "<tr><td>"+esc(p.name)+"</td><td>"+policyPill(p.status)+"</td><td>"+esc(p.endpoint)+'</td><td class="muted">'+esc(fmtDate(p.updated))+"</td></tr>";
+      }).join("")
+    +"</tbody></table>";
+}
+
+function softwareNamesFromInventory(inv){
+  var names=[];
+  function addName(n){ if(n!=null && String(n).trim()!=="") names.push(String(n).trim()); }
+  function fromItem(it){
+    if(it==null) return;
+    if(typeof it==="string"){ addName(it); return; }
+    if(Array.isArray(it.software)){ it.software.forEach(fromItem); return; }
+    if(typeof it.name==="string"){ addName(it.name); return; }
+    if(typeof it.package==="string"){ addName(it.package); return; }
+    if(typeof it.title==="string"){ addName(it.title); }
+  }
+  if(Array.isArray(inv)) inv.forEach(fromItem);
+  else if(inv && typeof inv==="object") fromItem(inv);
+  return names;
+}
+function packagesList(p){
+  if(Array.isArray(p)) return p;
+  if(p && Array.isArray(p.items)) return p.items;
+  if(p && Array.isArray(p.packages)) return p.packages;
+  if(p && Array.isArray(p.results)) return p.results;
+  return null;
+}
+function softwareTable(total){
+  return '<table class="hh-table"><tbody>'
+    +'<tr><td>Total Software</td><td class="num">'+esc(String(total))+"</td></tr>"
+    +'<tr><td>Software Licenses</td><td class="num muted">Not available yet</td></tr>'
+    +'<tr><td>License Coverage</td><td class="num muted">Not available yet</td></tr>'
+    +"</tbody></table>"
+    +'<p class="hh-note">NULL has no license data yet, so license rows cannot be counted.</p>';
+}
+function renderSoftware(packages, inventories, endpointsOk){
+  var el=q("#hh-software"); if(!el) return;
+  var names=[], invOk=false, invFailed=false;
+  (inventories||[]).forEach(function(inv){
+    if(inv==null){ invFailed=true; return; }
+    invOk=true;
+    softwareNamesFromInventory(inv).forEach(function(n){ names.push(n); });
+  });
+  var distinct={};
+  names.forEach(function(n){ distinct[n.toLowerCase()]=1; });
+  var total=Object.keys(distinct).length;
+  if(total>0){ el.innerHTML=softwareTable(total); return; }
+  var pkgs=packagesList(packages);
+  if(pkgs && pkgs.length){ el.innerHTML=softwareTable(pkgs.length); return; }
+  if(!endpointsOk){ el.innerHTML=errHtml("Could not load software inventory."); return; }
+  if(invFailed && !invOk){ el.innerHTML=errHtml("Could not load software inventory."); return; }
+  el.innerHTML=emptyHtml("No software inventory yet.");
+}
+
+function loadEndpointDetails(client, endpoints, d){
+  var polCalls=endpoints.map(function(e){
+    return client.request('/api/v1/endpoints/'+encodeURIComponent(e.id)+'/policies');
+  });
+  var invCalls=endpoints.map(function(e){ return client.getEndpointInventory(e.id); });
+  Promise.allSettled(polCalls).then(function(pr){ renderConfigs(endpoints, pr); });
+  Promise.allSettled(invCalls).then(function(ir){
+    var invs=ir.map(function(r){ return r.status==="fulfilled"?r.value:null; });
+    renderSoftware(d.packages, invs, true);
+  });
+}
+
+function renderApi(){
+  var client=null;
+  try{
+    client=(window.NULLApi && typeof window.NULLApi.getClient==="function") ? window.NULLApi.getClient() : null;
+  }catch(e){ client=null; }
+  var widgetSels=["#hh-config-summary","#hh-recent-configs","#hh-os-chart","#hh-software","#hh-system-health","#hh-patch-status","#hh-vulns"];
+  if(!client){
+    widgetSels.forEach(function(sel){ var el=q(sel); if(el) el.innerHTML=errHtml("Could not load home data: the API client is not available."); });
+    setText("#kpi-endpoints","—"); setText("#kpi-missing","—"); setText("#kpi-vulns","—");
+    return;
+  }
+  var calls={
+    endpoints: client.listEndpoints(),
+    findings: client.listPatchFindings(),
+    deployments: client.listPatchDeployments(),
+    scans: client.listPatchScans(),
+    vulns: client.getVulnSummary(),
+    packages: client.request('/api/v1/apps/packages')
+  };
+  var keys=Object.keys(calls);
+  Promise.allSettled(keys.map(function(k){ return calls[k]; })).then(function(results){
+    var d={};
+    results.forEach(function(r,i){ d[keys[i]]=(r.status==="fulfilled")?r.value:null; });
+    renderApiKpis(d);
+    renderApiOsHealth(d);
+    renderApiPatch(d);
+    renderApiVulns(d);
+    if(Array.isArray(d.endpoints)) loadEndpointDetails(client, d.endpoints, d);
+    else {
+      var cs=q("#hh-config-summary"); if(cs) cs.innerHTML=errHtml("Could not load configurations.");
+      var rc=q("#hh-recent-configs"); if(rc) rc.innerHTML=errHtml("Could not load configurations.");
+      renderSoftware(d.packages, null, false);
+    }
+  });
+}
+
+/* ---------- boot ---------- */
+renderDemo();
+setHHTab("summary");
+var hhTries=0;
+(function bootHH(){
+  if(window.NULLTickets && typeof window.NULLTickets.whenReady==="function"){
+    window.NULLTickets.whenReady(function(st){
+      if(st==="api") renderApi();
+      else renderDemo();
+    });
+    return;
+  }
+  if(++hhTries<100) setTimeout(bootHH,100);
 })();
 })();
 </script>
