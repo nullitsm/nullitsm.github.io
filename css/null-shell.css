@@ -45,19 +45,19 @@
   /* ------------------------------------------------------------------------
      2. Light theme — base tokens, aligned with the Command Center page.
      ------------------------------------------------------------------------ */
-  --paper: #f4efe3;
-  --paper2: #ece5d3;
-  --card: #fdfbf5;
-  --card2: #f8f4e9;
-  --ink: #171410;
-  --ink2: #3d382e;
-  --muted: #7a7261;
-  --line: #ddd3bd;
-  --line2: #cdc2a6;
+  --paper: #ffffff;
+  --paper2: #f7f8fa;
+  --card: #ffffff;
+  --card2: #f7f8fa;
+  --ink: #171a1f;
+  --ink2: #3d4450;
+  --muted: #667085;
+  --line: #e2e5ea;
+  --line2: #d0d5dd;
   --field: #ffffff;
-  --dark: #131109;
-  --dark2: #1d1a13;
-  --darkline: #35301f;
+  --dark: #171a1f;
+  --dark2: #1e2126;
+  --darkline: #2e333d;
 
   /* Jade derivatives, light theme. Jade itself (#97ba9c) is too light for
      small text on Pearl/paper, so links and small accent text use the
@@ -82,16 +82,16 @@
 
   /* Shell surfaces. The topbar stays charcoal and the sidebar stays Pearl
      in BOTH themes: that is the approved look, not a theming oversight. */
-  --shell-topbar-bg: #171512;
-  --shell-topbar-bg-2: #221f1a;
-  --shell-topbar-line: #2e2a22;
+  --shell-topbar-bg: #171a1f;
+  --shell-topbar-bg-2: #1f232a;
+  --shell-topbar-line: #2e333d;
   --shell-topbar-text: var(--pearl);
-  --shell-topbar-muted: #b3ab97;
+  --shell-topbar-muted: #98a2b3;
   --shell-topbar-hover: rgba(244, 238, 224, 0.10);
-  --shell-topbar-field-bg: #26221c;
-  --shell-topbar-field-line: #3a352b;
+  --shell-topbar-field-bg: #1f232a;
+  --shell-topbar-field-line: #2e333d;
   --shell-topbar-field-text: var(--pearl);
-  --shell-topbar-field-placeholder: #8e887a;
+  --shell-topbar-field-placeholder: #98a2b3;
 
   --shell-modnav-bg: var(--card);
   --shell-modnav-line: var(--line);
@@ -100,8 +100,8 @@
   --shell-modnav-hover-bg: var(--paper2);
 
   --shell-sidebar-bg: var(--pearl);
-  --shell-sidebar-text: #171410;
-  --shell-sidebar-muted: #6f675a;
+  --shell-sidebar-text: #171a1f;
+  --shell-sidebar-muted: #667085;
   --shell-sidebar-line: var(--sakura-line);
   --shell-sidebar-hover: var(--sakura-soft);
   --shell-sidebar-active-bg: var(--jade-soft);
@@ -113,11 +113,11 @@
   --shell-menu-line: var(--line);
   --shell-menu-hover: var(--paper2);
 
-  --shell-shadow: 0 10px 28px rgba(23, 21, 18, 0.18);
-  --shell-shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.06), 0 4px 14px rgba(23, 21, 18, 0.10);
+  --shell-shadow: 0 10px 28px rgba(23,26,31, 0.18);
+  --shell-shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.06), 0 4px 14px rgba(23,26,31, 0.10);
 
-  --serif: "Playfair Display", Georgia, "Times New Roman", serif;
-  --sans: "Archivo", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --serif: "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --sans: "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 
   --shell-topbar-h: 52px;
@@ -135,19 +135,19 @@
 html[data-theme="dark"] {
   color-scheme: dark;
 
-  --paper: #171512;
-  --paper2: #1e1b16;
-  --card: #221f1a;
-  --card2: #28241d;
-  --ink: #ede8da;
-  --ink2: #cfc9b8;
-  --muted: #a39a87;
-  --line: #38332a;
-  --line2: #453f32;
-  --field: #26221c;
-  --dark: #131109;
-  --dark2: #1d1a13;
-  --darkline: #35301f;
+  --paper: #171a1f;
+  --paper2: #1e2126;
+  --card: #1f232a;
+  --card2: #262b33;
+  --ink: #f2f4f7;
+  --ink2: #d0d5dd;
+  --muted: #98a2b3;
+  --line: #2e333d;
+  --line2: #3d4450;
+  --field: #1f232a;
+  --dark: #171a1f;
+  --dark2: #1e2126;
+  --darkline: #2e333d;
 
   --jade-deep: #b9d4bd;
   --jade-soft: #24382a;
@@ -163,7 +163,7 @@ html[data-theme="dark"] {
   --shell-critical: #e0785f;
   --shell-critical-bg: #3d211b;
   --shell-ok: var(--jade);
-  --shell-ok-bg: #1e3325;
+  --shell-ok-bg: #24382a;
   --shell-focus: var(--jade);
 
   /* Topbar and sidebar do NOT change with theme (see light tokens). The
@@ -171,8 +171,8 @@ html[data-theme="dark"] {
      Jade tint: --jade-soft itself goes dark in this theme, and dark text
      on a dark-green chip would be unreadable. Pin the sidebar tokens. */
   --shell-sidebar-bg: #f4eee0;
-  --shell-sidebar-text: #171410;
-  --shell-sidebar-muted: #6f675a;
+  --shell-sidebar-text: #171a1f;
+  --shell-sidebar-muted: #667085;
   --shell-sidebar-line: #e4aebb;
   --shell-sidebar-hover: rgba(228, 174, 187, 0.30);
   --shell-sidebar-active-bg: #dce8dc;
@@ -211,7 +211,11 @@ html[data-theme="dark"] {
 .null-shell *::before,
 .null-shell *::after { box-sizing: border-box; }
 
-.null-shell a { color: var(--shell-link); }
+/* Link color inside the shell. Button-styled anchors keep their own color:
+   .btn-primary sets white text on a solid Jade-deep background, and the
+   shell link color is the same Jade-deep, so the label would vanish
+   (seen on the Ticket Queue "+ New Ticket" anchor). */
+.null-shell a:not(.btn-primary) { color: var(--shell-link); }
 .null-shell button { font-family: var(--sans); cursor: pointer; }
 .null-shell button:focus-visible,
 .null-shell a:focus-visible,
@@ -343,7 +347,7 @@ html[data-theme="dark"] {
   padding: 0 4px;
   border-radius: 9px;
   background: var(--jade);
-  color: #171410;
+  color: #171a1f;
   font-size: 10px;
   font-weight: 700;
   line-height: 17px;
@@ -394,7 +398,7 @@ html[data-theme="dark"] {
   width: 32px; height: 32px;
   border-radius: 50%;
   background: var(--jade);
-  color: #171410;
+  color: #171a1f;
   display: grid;
   place-items: center;
   font-weight: 700;
@@ -630,6 +634,12 @@ button.null-side-label.closed .chev { transform: rotate(-90deg); }
   font-weight: 700;
   border-left-color: var(--shell-sidebar-active-bar);
 }
+/* The shell link rule (.null-shell a:not(.btn-primary)) outranks
+   .null-side-item.active, so in dark theme the active sidebar item
+   would render light Jade link text on the pale active background
+   (~1.5:1). This higher-specificity rule restores the dark active
+   text on the pale active background in both themes. */
+.null-shell a.null-side-item.active { color: var(--shell-sidebar-active-text); }
 .null-side-badge {
   margin-left: auto;
   min-width: 20px;
@@ -637,7 +647,7 @@ button.null-side-label.closed .chev { transform: rotate(-90deg); }
   padding: 0 6px;
   border-radius: 9px;
   background: var(--jade);
-  color: #171410;
+  color: #171a1f;
   font-size: 11px;
   font-weight: 700;
   line-height: 18px;
@@ -645,13 +655,13 @@ button.null-side-label.closed .chev { transform: rotate(-90deg); }
   flex: none;
 }
 .null-side-badge.is-critical { background: var(--vermilion); color: #fff; }
-.null-side-badge.is-gold { background: var(--gold); color: #171410; }
+.null-side-badge.is-gold { background: var(--gold); color: #171a1f; }
 
 .null-sidebar-backdrop {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(23, 20, 16, 0.45);
+  background: rgba(23,26,31, 0.45);
   z-index: 45;
 }
 
@@ -705,11 +715,11 @@ button.null-side-label.closed .chev { transform: rotate(-90deg); }
   z-index: 90;
   min-width: 220px;
   padding: 6px;
-  background: var(--shell-menu-bg, #fdfbf5);
-  color: var(--shell-menu-text, #171512);
-  border: 1px solid var(--shell-menu-line, #ddd3bd);
+  background: var(--shell-menu-bg, #ffffff);
+  color: var(--shell-menu-text, #171a1f);
+  border: 1px solid var(--shell-menu-line, #e2e5ea);
   border-radius: 10px;
-  box-shadow: var(--shell-shadow, 0 10px 28px rgba(23, 21, 18, 0.18));
+  box-shadow: var(--shell-shadow, 0 10px 28px rgba(23,26,31, 0.18));
 }
 .null-theme-menu[hidden] { display: none; }
 .null-theme-option {
@@ -727,8 +737,8 @@ button.null-side-label.closed .chev { transform: rotate(-90deg); }
   text-align: left;
   cursor: pointer;
 }
-.null-theme-option:hover { background: var(--shell-menu-hover, #ece5d3); }
-.null-theme-option-icon { display: inline-flex; color: var(--muted, #7a7261); }
+.null-theme-option:hover { background: var(--shell-menu-hover, #f7f8fa); }
+.null-theme-option-icon { display: inline-flex; color: var(--muted, #667085); }
 .null-theme-option-label { flex: 1; }
 .null-theme-option-check { visibility: hidden; color: var(--shell-accent-deep, #4a7256); font-weight: 700; }
 .null-theme-option[aria-checked="true"] .null-theme-option-check { visibility: visible; }
