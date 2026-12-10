@@ -40,78 +40,78 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   /* text */
-  --ink: #EDE8DA;
-  --ink-2: #D8D2C2;
-  --ink2: #CFC9B8;
-  --ink-soft: #B5AC99;
-  --ink-dim: #9A917E;
-  --ink-faint: #8A8272;
-  --ink-text: #EDE8DA;
-  --text: #EDE8DA;
-  --ink-panel: #12100D;
-  --ink-panel-text: #EDE8DA;
+  --ink: #f2f4f7;
+  --ink-2: #d0d5dd;
+  --ink2: #d0d5dd;
+  --ink-soft: #98a2b3;
+  --ink-dim: #98a2b3;
+  --ink-faint: #98a2b3;
+  --ink-text: #f2f4f7;
+  --text: #f2f4f7;
+  --ink-panel: #171a1f;
+  --ink-panel-text: #f2f4f7;
   /* surfaces */
-  --paper: #171512;
-  --paper-2: #1E1B16;
-  --paper2: #1E1B16;
-  --bg: #171512;
-  --card: #221F1A;
-  --card-2: #28241D;
-  --card2: #28241D;
-  --surface: #221F1A;
-  --surface-2: #28241D;
-  --field: #26221C;
-  --gray-bg: #26221C;
+  --paper: #171a1f;
+  --paper-2: #1e2126;
+  --paper2: #1e2126;
+  --bg: #171a1f;
+  --card: #1f232a;
+  --card-2: #262b33;
+  --card2: #262b33;
+  --surface: #1f232a;
+  --surface-2: #262b33;
+  --field: #1f232a;
+  --gray-bg: #1f232a;
   /* lines / borders */
-  --line: #38332A;
-  --line-2: #453F32;
-  --line2: #453F32;
-  --line-dark: #57503F;
-  --border: #38332A;
-  --border-strong: #6B6353;
+  --line: #2e333d;
+  --line-2: #3d4450;
+  --line2: #3d4450;
+  --line-dark: #3d4450;
+  --border: #2e333d;
+  --border-strong: #667085;
   /* muted */
-  --muted: #A39A87;
-  --dim: #A39A87;
+  --muted: #98a2b3;
+  --dim: #98a2b3;
   /* purple accents — preserved, lightened where they were ink-on-light */
-  --purple: #9B8AE0;
-  --purple-deep: #A894E8;
-  --purple-ink: #C9B8EC;
-  --purple-soft: #2E2647;
-  --purple2: #8B7BD8;
-  --purple-d: #8B7BD8;
-  --purple-dd: #A894E8;
-  --purple-l: #3A2F5C;
-  --purple-xl: #2E2647;
-  --lav: #B9A6E8;
-  --lav-bg: #2E2647;
-  --accent: #A78BDB;
-  --accent-deep: #9B8AE0;
-  --accent-ink: #C9B8EC;
-  --accent-soft: #2E2647;
+  --purple: #97ba9c;
+  --purple-deep: #b9d4bd;
+  --purple-ink: #e6efe7;
+  --purple-soft: #24382a;
+  --purple2: #b9d4bd;
+  --purple-d: #b9d4bd;
+  --purple-dd: #b9d4bd;
+  --purple-l: #24382a;
+  --purple-xl: #24382a;
+  --lav: #97ba9c;
+  --lav-bg: #24382a;
+  --accent: #97ba9c;
+  --accent-deep: #97ba9c;
+  --accent-ink: #e6efe7;
+  --accent-soft: #24382a;
   /* status */
-  --green: #5FBF8A;
-  --green-bg: #1E3325;
-  --red: #E88A70;
+  --green: #97ba9c;
+  --green-bg: #24382a;
+  --red: #e0785f;
   --red-bg: #3D211B;
-  --amber: #D9A441;
+  --amber: #d3af37;
   --amber-bg: #332A12;
-  --blue: #7AA7F0;
-  --blue-bg: #1B2A44;
+  --blue: #d0d5dd;
+  --blue-bg: #262b33;
   --danger: #E0785F;
-  --gold: #D9A441;
+  --gold: #d3af37;
   /* sidebar stays black */
-  --sidebar: #0E0D0B;
-  --sidebar-2: #171512;
-  --sidebar2: #171512;
-  --sidebar-text: #EDE8DA;
-  --sidebar-muted: #9A958A;
-  --side-dim: #8E887A;
-  --side-text: #CFC9B8;
+  --sidebar: #171a1f;
+  --sidebar-2: #171a1f;
+  --sidebar2: #171a1f;
+  --sidebar-text: #f2f4f7;
+  --sidebar-muted: #98a2b3;
+  --side-dim: #98a2b3;
+  --side-text: #d0d5dd;
   /* misc */
-  --cross: #B18AD9;
-  --dark: #131109;
-  --dark2: #1D1A13;
-  --darkline: #35301F;
+  --cross: #97ba9c;
+  --dark: #171a1f;
+  --dark2: #1e2126;
+  --darkline: #2e333d;
   --shadow: 0 1px 0 rgba(0,0,0,.45), 0 10px 28px rgba(0,0,0,.5);
 }
 
@@ -152,21 +152,21 @@ html[data-theme="dark"] .btn-ghost { background: var(--card); color: var(--ink);
 html[data-theme="dark"] .pager button { background: var(--card); color: var(--ink); border-color: var(--border); }
 html[data-theme="dark"] .toast,
 html[data-theme="dark"] .demo-toast { background: var(--card); color: var(--ink); border-color: var(--border); }
-html[data-theme="dark"] [style*="color:#B94E32"] { color: #E0785F !important; }
-html[data-theme="dark"] [style*="background:#EFE9D8"] { background: var(--surface-2) !important; }
-html[data-theme="dark"] [style*="background:#ddd3bd"] { background: var(--line) !important; }
-html[data-theme="dark"] [style*="background:#F7F3EA"] { background: var(--card) !important; }
-html[data-theme="dark"] [style*="border:1px solid #E4DCC8"] { border-color: var(--border) !important; }
+html[data-theme="dark"] [style*="color:#b92d38"] { color: #E0785F !important; }
+html[data-theme="dark"] [style*="background:#f7f8fa"] { background: var(--surface-2) !important; }
+html[data-theme="dark"] [style*="background:#e2e5ea"] { background: var(--line) !important; }
+html[data-theme="dark"] [style*="background:#f7f8fa"] { background: var(--card) !important; }
+html[data-theme="dark"] [style*="border:1px solid #e2e5ea"] { border-color: var(--border) !important; }
 
 /* ---------- 5. Ticket-module injected components (js/null-tickets.js injects
    its own <style> at runtime; these html[data-theme] rules out-specify it.
    The module file itself is untouched.) ---------- */
-html[data-theme="dark"] .null-api-banner.signedout { background: var(--purple-soft); border-color: #6B5AA8; color: var(--purple-ink); }
-html[data-theme="dark"] .null-api-banner.down { background: var(--amber-bg); border-color: #6B5A1E; color: #E8C87A; }
+html[data-theme="dark"] .null-api-banner.signedout { background: var(--purple-soft); border-color: #97ba9c; color: var(--purple-ink); }
+html[data-theme="dark"] .null-api-banner.down { background: var(--amber-bg); border-color: #d3af37; color: #d3af37; }
 html[data-theme="dark"] .null-notif-item.unread { background: var(--purple-soft); }
 html[data-theme="dark"] .null-mention-item.sel,
 html[data-theme="dark"] .null-mention-item:hover { background: var(--purple-soft); }
-html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); border-color: #6B5AA8; color: var(--purple-ink); }
+html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); border-color: #97ba9c; color: var(--purple-ink); }
 
 /* ---------- 6. Media: B&W photos keep working; dimmed slightly so they sit in the dark page ---------- */
 html[data-theme="dark"] .banner img,
@@ -176,38 +176,38 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
 /* ---------- 6. Theme switcher control (both modes; colors via variables) ---------- */
 .null-theme-toggle {
   display: inline-flex; align-items: center; gap: 7px;
-  height: 38px; padding: 0 12px; border: 1px solid var(--line2, #DDD5C5);
-  border-radius: 19px; background: transparent; color: var(--ink2, #5A544A);
+  height: 38px; padding: 0 12px; border: 1px solid var(--line2, #e2e5ea);
+  border-radius: 19px; background: transparent; color: var(--ink2, #667085);
   font: inherit; font-size: 13px; cursor: pointer; flex: 0 0 auto; white-space: nowrap;
 }
-.null-theme-toggle:hover { background: var(--paper2, #EFE9DC); }
+.null-theme-toggle:hover { background: var(--paper2, #e2e5ea); }
 .null-theme-toggle .null-theme-icon { display: inline-flex; }
 .null-theme-toggle .null-theme-icon svg { display: block; }
 .null-theme-menu {
   position: fixed; z-index: 90; min-width: 220px; padding: 6px;
-  background: var(--card, #FDFBF4); color: var(--ink, #171512);
-  border: 1px solid var(--line, #D8CFB6); border-radius: 10px;
-  box-shadow: var(--shadow, 0 10px 28px rgba(23,21,18,.18));
+  background: var(--card, #ffffff); color: var(--ink, #171a1f);
+  border: 1px solid var(--line, #e2e5ea); border-radius: 10px;
+  box-shadow: var(--shadow, 0 10px 28px rgba(23,26,31,.18));
 }
 .null-theme-option {
   display: flex; align-items: center; gap: 10px; width: 100%;
   padding: 9px 10px; border: 0; border-radius: 7px; background: transparent;
   color: inherit; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
 }
-.null-theme-option:hover { background: var(--paper2, #EFE9DC); }
-.null-theme-option-icon { display: inline-flex; color: var(--muted, #8A8375); }
+.null-theme-option:hover { background: var(--paper2, #e2e5ea); }
+.null-theme-option-icon { display: inline-flex; color: var(--muted, #667085); }
 .null-theme-option-label { flex: 1; }
-.null-theme-option-check { visibility: hidden; color: var(--purple-deep, #6C5AC2); font-weight: 700; }
+.null-theme-option-check { visibility: hidden; color: var(--purple-deep, #4a7256); font-weight: 700; }
 .null-theme-option[aria-checked="true"] .null-theme-option-check { visibility: visible; }
 .null-theme-option[aria-checked="true"] { font-weight: 600; }
 /* Standalone control on pages without a top bar (sign-in, register, onboarding, accept) */
-.null-theme-fab { position: fixed; top: 16px; right: 16px; z-index: 90; background: var(--card, #FDFBF4); }
+.null-theme-fab { position: fixed; top: 16px; right: 16px; z-index: 90; background: var(--card, #ffffff); }
 @media (max-width: 640px) {
   .null-theme-toggle .null-theme-label { display: none; }
 }
 </style>
 </head>
-  <body style="margin:0;background:#f2eee6;color:#171614;font-family:Georgia,serif;">
+  <body style="margin:0;background:#f7f8fa;color:#171a1f;font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;">
     <p style="padding:2rem;">Redirecting to <a href="null-itsm-sign-in.html">sign-in</a>&hellip;</p>
   </body>
 </html>
