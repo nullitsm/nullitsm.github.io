@@ -632,7 +632,7 @@
     if (pkgHead) pkgHead.textContent = 'Approved Packages (' + appPackages.length + ')';
     if (appPackages.length === 0) {
       pkgHost.innerHTML = '<tr class="no-rows"><td colspan="5">' +
-        (mode === 'api' ? 'No approved packages yet. Add one below.' : 'Sign in to load approved packages.') + '</td></tr>';
+        (mode === 'api' ? 'No approved packages yet. Add one below.' : 'Demo mode: approved packages need the backend.') + '</td></tr>';
     } else {
       pkgHost.innerHTML = appPackages.map(function (p) {
         return '<tr><td><b>' + esc(p.name) + '</b></td><td class="mono">' + esc(p.package_name) + '</td>' +
