@@ -1697,7 +1697,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
 
   E.whenReady(function(state){
-    if (state!=='api') return;
+    if (state!=='api'){
+      // Demo mode: no backend, so the Phase 2 sections would otherwise
+      // keep their "Loading…" placeholders forever (refresh() only runs
+      // in API mode). Render the honest empty states instead.
+      renderEngines(); renderScans(); renderKev(); renderCves(); renderExceptions(); renderMisconfig(); renderEol();
+      return;
+    }
     E.me().then(function(m){
       perms={};
       (m.permissions||[]).forEach(function(p){ perms[p]=true; });
