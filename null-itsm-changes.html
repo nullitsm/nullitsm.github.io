@@ -696,7 +696,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var row = e.target.closest("tr"); if(!row) return;
     var refEl = row.querySelector(".ref"); if(!refEl) return;
     var ref = refEl.textContent.trim(); if(!ref) return;
-    if(apiMode){ toast("Change detail is not wired to the backend yet — the list above is live."); return; }
+    if(apiMode){
+      var raw = apiChangesRaw.filter(function(x){ return x.number===ref; })[0];
+      var uid = raw ? raw.id : ref;
+      window.location.href = "null-itsm-ticket-detail.html?type=change&id=" + encodeURIComponent(uid);
+      return;
+    }
     window.location.href = "null-itsm-ticket-detail.html?type=change&id=" + encodeURIComponent(ref);
   });
   /* The old top-bar search is gone; the shell fires null-shell:search on Enter.

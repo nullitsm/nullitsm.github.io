@@ -616,7 +616,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var typeParam = qp("type") || "";
   /* API mode (ticket workstream): the ticket is loaded from PostgreSQL and
      every action below goes through the backend. Demo mode is untouched. */
-  var apiMode = false, apiTicket = null, apiMyId = null, apiUuid = null;
+  var apiMode = false, apiTicket = null, apiMyId = null, apiUuid = null, apiRecordRaw = null;
   var mentionHandle = null;
   function prefixType(x){ if(/^INC-/.test(x)) return "incident"; if(/^REQ-/.test(x)) return "request"; if(/^CHG-/.test(x)) return "change"; if(/^PRB-/.test(x)) return "problem"; return ""; }
 
@@ -858,10 +858,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       kv2 += kvRow("Type", esc(rec.type || "—"));
       kv2 += kvRow("Status", esc(statusLabel(rec)));
       kv2 += kvRow("Implementation window", esc(rec.when || "—"));
-      kv2 += kvRow("CAB approval", rec.cab ? "Required" : "Not required");
+      kv2 += kvRow("CAB approval", apiMode ? "See the Approvals tab" : (rec.cab ? "Required" : "Not required"));
       kv2 += kvRow("Requested by", esc(rec.requestedBy || "—"));
+      if(apiMode) kv2 += kvRow("Assignee", esc(rec.assignee || "Unassigned"));
       $("detailsKv").innerHTML = kv2;
-      $("dDesc").textContent = "No detailed description was recorded for this change. The title and the activity timeline carry the available detail.";
+      $("dDesc").textContent = (apiMode && rec.desc) ? rec.desc : "No detailed description was recorded for this change. The title and the activity timeline carry the available detail.";
     } else {
       $("detailsTitle").textContent = "Problem Details";
       $("detailsSub").textContent = "Problem record from the Problem Management list.";
@@ -871,10 +872,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       kv3 += kvRow("Related incidents", String(rec.incidents != null ? rec.incidents : 0));
       kv3 += kvRow("Assigned", esc(rec.assignee || "Unassigned"));
       kv3 += kvRow("Opened", esc(rec.opened || "—"));
-      kv3 += kvRow("Known error", rec.status==="Known Error" ? "Yes — recorded as a known error" : "No");
-      kv3 += kvRow("Root cause", rec.status==="Root Cause Identified" ? "Identified — see the activity timeline" : (rec.status==="Resolved" ? "Resolved" : "Not yet recorded — under investigation"));
+      kv3 += kvRow("Known error", apiMode ? (rec.knownErrorCode ? "Yes: " + esc(rec.knownErrorCode) : (rec.knownErrorId ? "Yes: linked" : "No")) : (rec.status==="Known Error" ? "Yes — recorded as a known error" : "No"));
+      kv3 += kvRow("Root cause", apiMode ? (rec.rootCause ? esc(rec.rootCause) : "Not yet recorded") : (rec.status==="Root Cause Identified" ? "Identified — see the activity timeline" : (rec.status==="Resolved" ? "Resolved" : "Not yet recorded — under investigation")));
+      if(apiMode) kv3 += kvRow("Workaround", esc(rec.workaround || "Not recorded"));
       $("detailsKv").innerHTML = kv3;
-      $("dDesc").textContent = "No detailed description was recorded for this problem. The title and the activity timeline carry the available detail.";
+      $("dDesc").textContent = (apiMode && rec.desc) ? rec.desc : "No detailed description was recorded for this problem. The title and the activity timeline carry the available detail.";
     }
 
     /* SLA / priority panel */
@@ -893,7 +895,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     /* assignment */
     var aKv = kvRow("Assigned to", esc(rec.assignee || "Unassigned"));
     if(shape==="ticket") aKv += kvRow("Group", esc(rec.group || "—"));
-    if(shape==="change") aKv += kvRow("Approver", rec.cab ? "CAB" : "None required");
+    if(shape==="change") aKv += kvRow("Approver", apiMode ? "See the Approvals tab" : (rec.cab ? "CAB" : "None required"));
     $("assignKv").innerHTML = aKv;
 
     /* stepper */
@@ -1009,8 +1011,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       } else {
         h += '<div class="d-note">CAB approval granted for this change (status: ' + esc(statusLabel(rec)) + ').</div>';
       }
-    } else if(shape==="change"){
+    } else if(shape==="change" && !apiMode){
       h += '<div class="d-note">No CAB approval is required for this change.</div>';
+    } else if(shape==="change"){
+      if(!rec.approvals.length) h += '<p class="d-empty">No approvals requested for this record.</p>';
     } else {
       if(!rec.approvals.length) h += '<p class="d-empty">No approvals requested for this record.</p>';
     }
@@ -1212,12 +1216,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   render();
 
   /* ---------- ticket workstream: API mode (specs 1, 4, 7, 8) ----------
-     Ticket-shaped records only (INC-/REQ- numbers and UUIDs). Change and
-     problem records keep the demo behaviour above. In API mode every
-     action is confirmed by the backend before the page updates. */
-  function apiIsTicketId(){
+     Tickets load from PostgreSQL with every action confirmed by the
+     backend. Change and problem records load the same way: the detail
+     view fetches the single record (plus approvals and tasks for a
+     change) and renders its real fields. The backend keeps no timeline
+     for problems or changes, so the activity shown is a created entry
+     built from the record itself, plus approval entries for a change. */
+  function apiKind(){
     var p = prefixType(id);
-    return p === "" || p === "incident" || p === "request";
+    if(p === "change" || typeParam === "change") return "change";
+    if(p === "problem" || typeParam === "problem") return "problem";
+    return "ticket";
   }
   function apiResolveUuid(){
     if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return Promise.resolve(id);
@@ -1301,6 +1310,165 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     return apiLoadFull().catch(function(err){
       toast("Could not reload the ticket: " + window.NULLTickets.errMessage(err));
     });
+  }
+
+  /* ---------- API mode: problem and change records ---------- */
+  var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function apiResolveRecordUuid(kind){
+    if(UUID_RE.test(id)) return Promise.resolve(id);
+    var list = kind === "problem" ? window.NULLTickets.listProblems() : window.NULLTickets.listChanges();
+    return list.then(function(rows){
+      var hit = (rows || []).filter(function(r){ return r.number === id; })[0];
+      if(!hit) throw new Error("not found");
+      return hit.id;
+    });
+  }
+  function apiBuildProblemRec(p){
+    var m = window.NULLTickets.mapProblem(p);
+    var who = window.NULLTickets.displayName(p.requester_id);
+    var created = window.NULLTickets.relTime(p.created_at);
+    rec = {
+      id: p.number, title: p.title, category: "Problem Management", priority: m.priority,
+      status: m.status, desc: p.description || "", updated: created,
+      req: who, assignee: m.assignee, opened: created,
+      incidents: "—", rootCause: p.root_cause || "", workaround: p.workaround || "",
+      knownErrorId: p.known_error_id || null, knownErrorCode: "",
+      activity: [["Problem " + p.number + " created", who, created, "created"]],
+      attachments: [], related: {assets: [], changes: [], problems: []},
+      approvals: [], tasks: [], escalated: false
+    };
+    norm(rec);
+    if(p.known_error_id){
+      window.NULLTickets.req("/api/v1/problems/known-errors/" + encodeURIComponent(p.known_error_id)).then(function(ke){
+        rec.knownErrorCode = ke.code || "";
+        render();
+      }).catch(function(){ /* the known-error code stays blank */ });
+    }
+  }
+  function apiBuildChangeRec(c, approvals, tasks){
+    var m = window.NULLTickets.mapChange(c);
+    var who = window.NULLTickets.displayName(c.requester_id);
+    var created = window.NULLTickets.relTime(c.created_at);
+    var acts = [["Change " + c.number + " created", who, created, "created"]];
+    var aps = (approvals || []).map(function(a){
+      var by = window.NULLTickets.displayName(a.approver_id);
+      var at = window.NULLTickets.relTime(a.decision_at || a.created_at);
+      acts.push(["Change " + (a.status === "approved" ? "approved" : "rejected") + " by " + by, by, at, "approval"]);
+      return {decision: a.status === "approved" ? "approved" : "rejected", by: by, at: at};
+    });
+    rec = {
+      id: c.number, title: c.title, category: "Change Management", risk: m.risk,
+      type: m.type, status: m.status, when: m.when, cab: false,
+      requestedBy: who, desc: c.description || "", updated: created,
+      req: who, assignee: m.assignee, opened: created,
+      activity: acts, attachments: [], related: {assets: [], changes: [], problems: []},
+      approvals: aps, tasks: (tasks || []).map(function(t){ return {title: t.title, status: t.status}; }),
+      escalated: false
+    };
+    norm(rec);
+  }
+  function apiLoadRecord(){
+    var kind = apiKind();
+    return window.NULLTickets.ensureDirectory().then(function(){
+      return apiResolveRecordUuid(kind);
+    }).then(function(uuid){
+      apiUuid = uuid;
+      if(kind === "problem"){
+        return window.NULLTickets.getProblem(uuid).then(function(p){
+          apiRecordRaw = p;
+          apiBuildProblemRec(p);
+        });
+      }
+      return Promise.all([
+        window.NULLTickets.getChange(uuid),
+        window.NULLTickets.listChangeApprovals(uuid).catch(function(){ return []; }),
+        window.NULLTickets.listChangeTasks(uuid).catch(function(){ return []; })
+      ]).then(function(parts){
+        apiRecordRaw = parts[0];
+        apiBuildChangeRec(parts[0], parts[1], parts[2]);
+      });
+    }).then(function(){
+      id = rec.id;
+      shape = kind;
+      render();
+      /* The tasks tab body is static HTML, so fill it from the real tasks;
+         otherwise the tab count would say N while the body says none. */
+      if(kind === "change" && rec.tasks.length){
+        var tp = document.querySelector("#tab-tasks .d-panel");
+        if(tp){
+          tp.innerHTML = "<h2>Tasks (" + rec.tasks.length + ")</h2>" + rec.tasks.map(function(t){
+            return '<div class="d-row"><span>' + esc(t.title) + '</span><span class="dim">' + esc(t.status) + '</span></div>';
+          }).join("");
+        }
+      }
+      apiWireRecordButtons(kind);
+    });
+  }
+  function apiReloadRecord(){
+    return apiLoadRecord().catch(function(err){
+      toast("Could not reload this record: " + window.NULLTickets.errMessage(err));
+    });
+  }
+  var API_PROBLEM_STATUSES = [["open","Open"],["investigating","Investigating"],["root_cause_identified","Root Cause Identified"],["resolved","Resolved"],["closed","Closed"]];
+  var API_CHANGE_STATUSES = [["draft","Draft"],["pending_approval","Pending Approval"],["approved","Approved"],["scheduled","Scheduled"],["implementing","In Progress"],["implemented","Completed"],["failed","Failed"],["rolled_back","Rolled Back"],["closed","Closed"],["cancelled","Cancelled"]];
+  function apiWireRecordButtons(kind){
+    var T = window.NULLTickets;
+    apiCloneReplace("btnUpdate", function(e){
+      e.stopPropagation();
+      var m = $("updateMenu");
+      if(!m.hidden){ closeMenu(); return; }
+      var opts = kind === "problem" ? API_PROBLEM_STATUSES : API_CHANGE_STATUSES;
+      var h = '<div class="mh">Set status</div>';
+      opts.forEach(function(o){
+        var isCur = (kind === "problem") ? (rec.status === o[1]) : (rec.status === o[0]);
+        h += '<button type="button" data-status="' + o[0] + '">' + esc(o[1]) + (isCur ? ' &nbsp;&#10003;' : '') + '</button>';
+      });
+      m.innerHTML = h;
+      m.hidden = false;
+      $("btnUpdate").setAttribute("aria-expanded", "true");
+      m.querySelectorAll("[data-status]").forEach(function(b){
+        b.addEventListener("click", function(){
+          var v = b.getAttribute("data-status");
+          closeMenu();
+          var patch = kind === "problem" ? T.updateProblem(apiUuid, {status: v}) : T.updateChange(apiUuid, {status: v});
+          patch.then(function(){ return apiReloadRecord(); })
+            .then(function(){ toast(TYPE_WORD + " " + rec.id + " is now " + (kind === "problem" ? T.problemStatusLabel(v) : T.changeStatusLabel(v)) + "."); })
+            .catch(function(err){ toast("Could not update status: " + T.errMessage(err)); });
+        });
+      });
+    });
+    if(kind === "problem"){
+      apiCloneReplace("btnResolve", function(){
+        var to = (apiRecordRaw.status === "resolved") ? "open" : "resolved";
+        T.updateProblem(apiUuid, {status: to}).then(function(){ return apiReloadRecord(); })
+          .then(function(){ toast("Problem " + rec.id + (to === "resolved" ? " resolved." : " reopened.")); })
+          .catch(function(err){ toast("Could not update: " + T.errMessage(err)); });
+      });
+    } else {
+      apiCloneReplace("btnResolve", function(){
+        if(apiRecordRaw.status === "implemented"){
+          toast("This change is implemented. Use Set status to close it or roll it back.");
+          return;
+        }
+        T.updateChange(apiUuid, {status: "implemented"}).then(function(){ return apiReloadRecord(); })
+          .then(function(){ toast("Change " + rec.id + " is now Completed."); })
+          .catch(function(err){ toast("Could not update: " + T.errMessage(err)); });
+      });
+    }
+    /* Assign, escalate, notes, linking and attachments have no backend
+       endpoint for problem and change records in this build, so the
+       buttons say so instead of writing to the browser store. */
+    apiCloneReplace("btnAssign", function(){ toast("Assigning from this detail page is not connected to the backend for this record in this build."); });
+    apiCloneReplace("btnReassign", function(){ toast("Assigning from this detail page is not connected to the backend for this record in this build."); });
+    apiCloneReplace("btnEscalate", function(){ toast("Escalation is not connected to the backend for this record in this build."); });
+    apiCloneReplace("btnSendNote", function(){ toast("Notes are not connected to the backend for this record in this build."); });
+    apiCloneReplace("btnLink", function(){ toast("Linking records isn't connected to the backend in this build."); });
+    var fi = $("fileInput");
+    if(fi){
+      var fi2 = fi.cloneNode(true);
+      fi.parentNode.replaceChild(fi2, fi);
+      fi2.addEventListener("change", function(){ toast("Attachments are not connected to the backend for this record in this build."); this.value = ""; });
+    }
   }
   function apiCloneReplace(id2, handler){
     var b = $(id2);
@@ -1472,8 +1640,18 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
     apiMode = true;
+    var kind = apiKind();
     var nf = $("notFound") ? $("notFound").querySelector("p") : null;
-    if(nf) nf.textContent = "No ticket with that number exists in this organization, or you don't have permission to view it.";
+    if(nf) nf.textContent = kind === "ticket"
+      ? "No ticket with that number exists in this organization, or you don't have permission to view it."
+      : "No " + kind + " with that number exists in this organization, or you don't have permission to view it.";
+    if(kind !== "ticket"){
+      apiLoadRecord().catch(function(err){
+        render();
+        toast("Could not load this " + kind + ": " + window.NULLTickets.errMessage(err));
+      });
+      return;
+    }
     apiLoadFull().catch(function(err){
       render();
       toast("Could not load the ticket: " + window.NULLTickets.errMessage(err));
@@ -1483,7 +1661,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   (function bootDetailApi(){
     if(window.NULLTickets){
       window.NULLTickets.whenReady(function(st){
-        if(st === "api" && apiIsTicketId()) apiEnter();
+        if(st === "api") apiEnter();
         else if(st === "down") window.NULLTickets.showApiBanner("down");
         else if(st === "signedout") window.NULLTickets.showApiBanner("signedout");
       });
