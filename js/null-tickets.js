@@ -286,6 +286,66 @@
     return req(API + "/tickets/queue/bulk-assign", { method: "POST", body: body });
   }
 
+  /* ---------------- problems + known errors ---------------- */
+  function listProblems() {
+    return req(API + "/problems");
+  }
+  function listKnownErrors() {
+    return req(API + "/problems/known-errors");
+  }
+  function createProblem(body) {
+    return req(API + "/problems", { method: "POST", body: body });
+  }
+  function getProblem(id) {
+    return req(API + "/problems/" + encodeURIComponent(id));
+  }
+  function updateProblem(id, body) {
+    return req(API + "/problems/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function createKnownError(body) {
+    return req(API + "/problems/known-errors", { method: "POST", body: body });
+  }
+  function linkKnownError(problemId, knownErrorId) {
+    return req(API + "/problems/" + encodeURIComponent(problemId) + "/link-known-error", {
+      method: "POST", body: { known_error_id: knownErrorId },
+    });
+  }
+
+  /* ---------------- changes ---------------- */
+  function listChanges() {
+    return req(API + "/changes");
+  }
+  function createChange(body) {
+    return req(API + "/changes", { method: "POST", body: body });
+  }
+  function submitChange(id) {
+    return req(API + "/changes/" + encodeURIComponent(id) + "/submit", { method: "POST", body: {} });
+  }
+  function approveChange(id, comment) {
+    return req(API + "/changes/" + encodeURIComponent(id) + "/approve", { method: "POST", body: { comment: comment || "" } });
+  }
+  function updateChange(id, body) {
+    return req(API + "/changes/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function executeChange(id) {
+    return req(API + "/changes/" + encodeURIComponent(id) + "/execute", { method: "POST", body: {} });
+  }
+  function getChange(id) {
+    return req(API + "/changes/" + encodeURIComponent(id));
+  }
+  function rejectChange(id, comment) {
+    return req(API + "/changes/" + encodeURIComponent(id) + "/reject", { method: "POST", body: { comment: comment || "" } });
+  }
+  function rollbackChange(id) {
+    return req(API + "/changes/" + encodeURIComponent(id) + "/rollback", { method: "POST", body: {} });
+  }
+  function listChangeApprovals(id) {
+    return req(API + "/changes/" + encodeURIComponent(id) + "/approvals");
+  }
+  function listChangeTasks(id) {
+    return req(API + "/changes/" + encodeURIComponent(id) + "/tasks");
+  }
+
   /* ---------------- assignment groups ---------------- */
   function createGroup(body) {
     return req(API + "/assignment-groups", { method: "POST", body: body });
@@ -399,6 +459,51 @@
   function ticketUrl(t) {
     return "null-itsm-ticket-detail.html?id=" + encodeURIComponent(t.id || t.uuid);
   }
+  var PROBLEM_STATUS = { open: "Open", investigating: "Investigating", root_cause_identified: "Root Cause Identified", resolved: "Resolved", closed: "Closed" };
+  function problemStatusLabel(s) { return PROBLEM_STATUS[String(s || "").toLowerCase()] || "Open"; }
+  // Map a backend ProblemOut to the shape the problem list page renders.
+  function mapProblem(p) {
+    var st = String(p.status || "open").toLowerCase();
+    return {
+      uuid: p.id,
+      id: p.number, // display number, e.g. PRB-000001
+      title: p.title,
+      priority: priLabel(p.priority),
+      priorityKey: String(p.priority || "medium").toLowerCase(),
+      status: problemStatusLabel(st),
+      statusKey: st,
+      incidents: "\u2014", // the backend does not return a linked-incident count
+      assignee: p.assignee_id ? displayName(p.assignee_id) : "Unassigned",
+      assigneeId: p.assignee_id || null,
+      desc: p.description || "",
+      opened: relTime(p.created_at),
+      created: p.created_at,
+      _raw: p,
+    };
+  }
+  var CHANGE_STATUS = { draft: "Draft", pending_approval: "Pending Approval", approved: "Approved", scheduled: "Scheduled", implementing: "In Progress", implemented: "Completed", failed: "Failed", rolled_back: "Rolled Back", closed: "Closed", cancelled: "Cancelled" };
+  function changeStatusLabel(s) { return CHANGE_STATUS[String(s || "").toLowerCase()] || "Draft"; }
+  // Map a backend ChangeOut to the shape the changes list page renders.
+  function mapChange(c) {
+    var st = String(c.status || "draft").toLowerCase();
+    var when = c.scheduled_at || c.implementation_window_start;
+    return {
+      uuid: c.id,
+      ref: c.number, // display number, e.g. CHG-000001
+      title: c.title,
+      risk: cap(String(c.risk || "medium").toLowerCase()),
+      riskKey: String(c.risk || "medium").toLowerCase(),
+      type: cap(String(c.type || "normal").toLowerCase()),
+      typeKey: String(c.type || "normal").toLowerCase(),
+      status: st,
+      statusLabel: changeStatusLabel(st),
+      cab: "\u2014", // the backend has no CAB-approval flag on a change
+      when: when ? fmtDateTime(when) : "TBD",
+      desc: c.description || "",
+      created: c.created_at,
+      _raw: c,
+    };
+  }
 
   /* ---------------- banners ---------------- */
   function injectStyle() {
@@ -415,17 +520,21 @@
       ".null-denied h2{font-family:Georgia,'Times New Roman',serif;font-size:28px;margin:0 0 10px}",
       ".null-denied p{color:#5A544A;line-height:1.6;margin:0 0 18px}",
       ".null-denied .btn{display:inline-block;background:#171512;color:#F5F1E6;border-radius:8px;padding:10px 18px;text-decoration:none;font-weight:700}",
-      ".null-notif-panel{position:fixed;width:360px;max-width:calc(100vw - 24px);max-height:440px;overflow:auto;background:#FBF9F4;border:1px solid #E5DED2;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:9999;font-size:13.5px}",
-      ".null-notif-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #E5DED2;font-weight:700}",
-      ".null-notif-head button{border:0;background:none;color:#6B4E9E;font-weight:700;cursor:pointer;font-size:12.5px}",
-      ".null-notif-item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #EFE9DC;background:none;padding:11px 14px;cursor:pointer;font:inherit;color:inherit}",
-      ".null-notif-item:hover{background:#F3EEE1}",
-      ".null-notif-item.unread{background:#F3EDFB}",
-      ".null-notif-item .nt-type{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6B4E9E;margin-right:6px}",
-      ".null-notif-item .nt-time{color:#8A8375;font-size:12px}",
-      ".null-notif-item .nt-title{font-weight:700;margin:2px 0}",
-      ".null-notif-item .nt-body{color:#5A544A;line-height:1.45}",
-      ".null-notif-empty{padding:22px 14px;text-align:center;color:#8A8375}",
+      // Scoped to .null-legacy (the dynamically created legacy panel):
+      // the restyled shell renders its own #null-shell-notif-panel, styled
+      // by css/null-shell.css. Unscoped rules here used to override the
+      // shell panel (position:fixed, beige background) and distort its list.
+      ".null-notif-panel.null-legacy{position:fixed;width:360px;max-width:calc(100vw - 24px);max-height:440px;overflow:auto;background:#FBF9F4;border:1px solid #E5DED2;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:9999;font-size:13.5px}",
+      ".null-legacy .null-notif-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #E5DED2;font-weight:700}",
+      ".null-legacy .null-notif-head button{border:0;background:none;color:#6B4E9E;font-weight:700;cursor:pointer;font-size:12.5px}",
+      ".null-legacy .null-notif-item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #EFE9DC;background:none;padding:11px 14px;cursor:pointer;font:inherit;color:inherit}",
+      ".null-legacy .null-notif-item:hover{background:#F3EEE1}",
+      ".null-legacy .null-notif-item.unread{background:#F3EDFB}",
+      ".null-legacy .null-notif-item .nt-type{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6B4E9E;margin-right:6px}",
+      ".null-legacy .null-notif-item .nt-time{color:#8A8375;font-size:12px}",
+      ".null-legacy .null-notif-item .nt-title{font-weight:700;margin:2px 0}",
+      ".null-legacy .null-notif-item .nt-body{color:#5A544A;line-height:1.45}",
+      ".null-legacy .null-notif-empty{padding:22px 14px;text-align:center;color:#8A8375}",
       ".null-mention-list{position:absolute;z-index:9998;background:#fff;border:1px solid #DDD5C5;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.16);max-height:220px;overflow:auto;min-width:260px}",
       ".null-mention-item{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:8px 10px;cursor:pointer;font:inherit;text-align:left}",
       ".null-mention-item.sel,.null-mention-item:hover{background:#F3EDFB}",
@@ -536,7 +645,23 @@
   function initBell() {
     if (_bellWired) return;
     var btn = document.getElementById("bellBtn");
-    if (!btn) return;
+    if (btn) {
+      initLegacyBell(btn);
+      return;
+    }
+    // Restyled shell pages (Dec 9): the top bar is rendered by
+    // js/null-shell.js, whose bell is #null-shell-bell and whose panel is
+    // the pre-rendered #null-shell-notif-panel. The shell toggles the panel
+    // itself; this module fills it with live notifications on open.
+    // Retry briefly: initBell can run before the shell render script.
+    var tries = 0;
+    (function waitShell() {
+      var shellBtn = document.getElementById("null-shell-bell");
+      if (shellBtn) { initShellBell(shellBtn); return; }
+      if (++tries < 15) setTimeout(waitShell, 200);
+    })();
+  }
+  function initLegacyBell(btn) {
     _bellWired = true;
     injectStyle();
     // Drop the demo toast handler(s) attached to this button by cloning it.
@@ -554,6 +679,63 @@
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeNotifPanel(); });
     setInterval(refreshBellBadge, 60000);
+  }
+  function initShellBell(btn) {
+    if (_bellWired) return;
+    _bellWired = true;
+    refreshBellBadge();
+    btn.addEventListener("click", function () {
+      // The shell's own handler (registered at render) already toggled
+      // #null-shell-notif-panel.hidden by the time this listener runs.
+      var panel = document.getElementById("null-shell-notif-panel");
+      if (panel && !panel.hidden) populateShellPanel(panel);
+    });
+    setInterval(refreshBellBadge, 60000);
+  }
+  // Fill the shell's notification panel with live API data, using the
+  // shell's own markup/classes so the shell CSS styles it. The panel
+  // starts as the shell's static "No notifications." until first opened.
+  function populateShellPanel(panel) {
+    listNotifications(20).then(function (rows) {
+      rows = Array.isArray(rows) ? rows : [];
+      var unread = rows.filter(function (n) { return !n.read_at; }).length;
+      setBadge(unread);
+      var head = '<div class="np-head">Notifications<span>' +
+        (unread ? unread + " unread" : "Nothing new") + '</span>' +
+        '<button type="button" id="null-notif-readall" style="border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--purple,#6B4E9E);cursor:pointer;padding:0">Mark all read</button></div>';
+      if (!rows.length) {
+        panel.innerHTML = head + '<div class="null-notif-empty">No notifications yet.</div>';
+        return;
+      }
+      var lis = rows.map(function (n) {
+        var href = (n.resource_type === "ticket" && n.resource_id)
+          ? "null-itsm-ticket-detail.html?id=" + encodeURIComponent(n.resource_id) : "#";
+        return '<li class="null-notif-item' + (n.read_at ? "" : " unread") + '"><a href="' + esc(href) + '" data-notif-id="' + esc(n.id) + '" data-notif-resource="' + esc(n.resource_type || "") + '" data-notif-resource-id="' + esc(n.resource_id || "") + '">' +
+          '<span class="dot" aria-hidden="true"></span>' +
+          '<span><span class="np-title">' + esc(n.title || "") + '</span>' +
+          (n.body ? '<span class="np-body">' + esc(n.body) + '</span>' : "") +
+          '<span class="np-time">' + esc(relTime(n.created_at)) + '</span>' +
+          '</span></a></li>';
+      }).join("");
+      panel.innerHTML = head + '<ul class="null-notif-list">' + lis + '</ul>';
+      var readAll = panel.querySelector("#null-notif-readall");
+      if (readAll) readAll.addEventListener("click", function () {
+        markAllRead().then(function () { setBadge(0); populateShellPanel(panel); })
+          .catch(function (err) { alert("Could not mark all read: " + errMessage(err)); });
+      });
+      panel.querySelectorAll("a[data-notif-id]").forEach(function (a) {
+        a.addEventListener("click", function (e) {
+          var id = a.getAttribute("data-notif-id");
+          var rtype = a.getAttribute("data-notif-resource");
+          var rid = a.getAttribute("data-notif-resource-id");
+          markRead(id).catch(function () { /* badge refreshes on next open */ });
+          if (!(rtype === "ticket" && rid)) { e.preventDefault(); panel.hidden = true; }
+        });
+      });
+    }).catch(function (err) {
+      panel.innerHTML = '<div class="np-head">Notifications<span>Error</span></div>' +
+        '<div class="null-notif-empty">Could not load notifications: ' + esc(errMessage(err)) + '</div>';
+    });
   }
   function refreshBellBadge() {
     unreadCount().then(function (n) {
@@ -576,7 +758,7 @@
   function toggleNotifPanel(btn) {
     if (_notifPanel) { closeNotifPanel(); return; }
     var panel = document.createElement("div");
-    panel.className = "null-notif-panel";
+    panel.className = "null-notif-panel null-legacy";
     panel.id = "null-notif-panel";
     var r = btn.getBoundingClientRect();
     panel.style.top = (r.bottom + 8) + "px";
@@ -1463,6 +1645,24 @@
   NS.eligibleTechnicians = eligibleTechnicians;
   NS.mentionAutocomplete = mentionAutocomplete;
   NS.bulkAssign = bulkAssign;
+  NS.listProblems = listProblems;
+  NS.listKnownErrors = listKnownErrors;
+  NS.createProblem = createProblem;
+  NS.getProblem = getProblem;
+  NS.updateProblem = updateProblem;
+  NS.createKnownError = createKnownError;
+  NS.linkKnownError = linkKnownError;
+  NS.listChanges = listChanges;
+  NS.createChange = createChange;
+  NS.submitChange = submitChange;
+  NS.approveChange = approveChange;
+  NS.updateChange = updateChange;
+  NS.executeChange = executeChange;
+  NS.getChange = getChange;
+  NS.rejectChange = rejectChange;
+  NS.rollbackChange = rollbackChange;
+  NS.listChangeApprovals = listChangeApprovals;
+  NS.listChangeTasks = listChangeTasks;
   NS.createGroup = createGroup;
   NS.updateGroup = updateGroup;
   NS.deleteGroup = deleteGroup;
@@ -1484,6 +1684,10 @@
   NS.slaState = slaState;
   NS.mapTicket = mapTicket;
   NS.ticketUrl = ticketUrl;
+  NS.mapProblem = mapProblem;
+  NS.mapChange = mapChange;
+  NS.problemStatusLabel = problemStatusLabel;
+  NS.changeStatusLabel = changeStatusLabel;
   NS.showApiBanner = showApiBanner;
   NS.applyNavGating = applyNavGating;
   NS.showAccessDenied = showAccessDenied;

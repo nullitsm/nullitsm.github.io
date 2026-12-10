@@ -175,6 +175,50 @@
   function cancelPatchDeployment(id) { return client().cancelPatchDeployment(id); }
   function verifyPatchDeployment(id) { return client().verifyPatchDeployment(id); }
 
+  /* ---------------- application distribution (Phase 3) ---------------- */
+  function listAppPackages() { return req(API + '/apps/packages'); }
+  function createAppPackage(d) { return req(API + '/apps/packages', { method: 'POST', body: d }); }
+  function listAppDeployments() { return req(API + '/apps/deployments'); }
+  function getAppDeployment(id) {
+    return req(API + '/apps/deployments/' + encodeURIComponent(id));
+  }
+  function createAppDeployment(d) { return req(API + '/apps/deployments', { method: 'POST', body: d }); }
+  function approveAppDeployment(id) {
+    return req(API + '/apps/deployments/' + encodeURIComponent(id) + '/approve', { method: 'POST', body: {} });
+  }
+  function executeAppDeployment(id) {
+    return req(API + '/apps/deployments/' + encodeURIComponent(id) + '/execute', { method: 'POST', body: {} });
+  }
+  function cancelAppDeployment(id) {
+    return req(API + '/apps/deployments/' + encodeURIComponent(id) + '/cancel', { method: 'POST', body: {} });
+  }
+  function verifyAppDeployment(id) {
+    return req(API + '/apps/deployments/' + encodeURIComponent(id) + '/verify', { method: 'POST', body: {} });
+  }
+
+  /* ---------------- device policies, diagnostics (Phase 3) ---------------- */
+  function listDevicePolicies(endpointId) {
+    return req(API + '/endpoints/' + encodeURIComponent(endpointId) + '/policies');
+  }
+  function createDevicePolicy(endpointId, d) {
+    return req(API + '/endpoints/' + encodeURIComponent(endpointId) + '/policies', { method: 'POST', body: d });
+  }
+  function approveDevicePolicy(endpointId, policyId) {
+    return req(API + '/endpoints/' + encodeURIComponent(endpointId) + '/policies/' + encodeURIComponent(policyId) + '/approve', { method: 'POST', body: {} });
+  }
+  function applyDevicePolicy(endpointId, policyId) {
+    return req(API + '/endpoints/' + encodeURIComponent(endpointId) + '/policies/' + encodeURIComponent(policyId) + '/apply', { method: 'POST', body: {} });
+  }
+  function issueDiagnostics(endpointId) {
+    return issueEndpointJob(endpointId, 'diagnostics', {});
+  }
+  function latestDiagnostics(endpointId) {
+    return listEndpointJobs(endpointId).then(function (jobs) {
+      var diags = (jobs || []).filter(function (j) { return j.type === 'diagnostics'; });
+      return diags.length ? diags[0] : null;
+    });
+  }
+
   /* ---------------- vulnerabilities ---------------- */
   function listVulnEngines() { return client().listVulnEngines(); }
   function createVulnEngine(e) { return client().createVulnEngine(e); }
@@ -328,6 +372,21 @@
     executePatchDeployment: executePatchDeployment,
     cancelPatchDeployment: cancelPatchDeployment,
     verifyPatchDeployment: verifyPatchDeployment,
+    listAppPackages: listAppPackages,
+    createAppPackage: createAppPackage,
+    listAppDeployments: listAppDeployments,
+    getAppDeployment: getAppDeployment,
+    createAppDeployment: createAppDeployment,
+    approveAppDeployment: approveAppDeployment,
+    executeAppDeployment: executeAppDeployment,
+    cancelAppDeployment: cancelAppDeployment,
+    verifyAppDeployment: verifyAppDeployment,
+    listDevicePolicies: listDevicePolicies,
+    createDevicePolicy: createDevicePolicy,
+    approveDevicePolicy: approveDevicePolicy,
+    applyDevicePolicy: applyDevicePolicy,
+    issueDiagnostics: issueDiagnostics,
+    latestDiagnostics: latestDiagnostics,
     listVulnEngines: listVulnEngines,
     createVulnEngine: createVulnEngine,
     deleteVulnEngine: deleteVulnEngine,

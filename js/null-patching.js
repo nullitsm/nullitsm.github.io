@@ -47,8 +47,9 @@
 
   /* ------------------------------------------------------------------ state */
   var endpoints = [], findings = [], scans = [], deployments = [], patches = [];
+  var appPackages = [], appDeployments = [];
   var perms = {}, permsLoaded = false, mode = 'demo';
-  var epById = {}, patchById = {};
+  var epById = {}, patchById = {}, appPkgById = {};
   var currentView = 'overview';
   var filters = {
     findings: { status: 'missing', severity: '', endpoint: '', q: '' },
@@ -101,12 +102,12 @@
   function depStatusLabel(s) {
     return { draft: 'Draft', scheduled: 'Scheduled', approved: 'Approved',
       deploying: 'Deploying', completed: 'Completed', failed: 'Failed',
-      cancelled: 'Cancelled' }[s] || String(s || '—');
+      timed_out: 'Timed out', cancelled: 'Cancelled' }[s] || String(s || '—');
   }
   function depStatusClass(s) {
     return { draft: 'st-neutral', scheduled: 'st-neutral', approved: 'st-ok',
       deploying: 'st-warn', completed: 'st-ok', failed: 'st-crit',
-      cancelled: 'st-neutral' }[s] || 'st-neutral';
+      timed_out: 'st-warn', cancelled: 'st-neutral' }[s] || 'st-neutral';
   }
   function sevClass(sev) {
     return { critical: 'sev-critical', high: 'sev-high',
@@ -116,7 +117,7 @@
 
   /* ------------------------------------------------------- view switching */
   var VIEWS = ['overview', 'scans', 'findings', 'catalog', 'deployments',
-    'policies', 'windows', 'reboot'];
+    'applications', 'policies', 'windows', 'reboot'];
 
   function showView(name, opts) {
     if (VIEWS.indexOf(name) < 0) name = 'overview';
@@ -147,6 +148,7 @@
     else if (name === 'findings') renderFindings();
     else if (name === 'catalog') renderCatalog();
     else if (name === 'deployments') renderDeployments();
+    else if (name === 'applications') renderApplications();
     else if (name === 'policies') renderDraftPolicies();
   }
 
@@ -622,6 +624,184 @@
     }).catch(function (err) { toast(E.errMessage(err)); });
   }
 
+  /* ------------------------------------------------- application distribution */
+  function renderApplications() {
+    var pkgHost = $('appPkgBody');
+    if (!pkgHost) return;
+    var pkgHead = $('appPkgHeading');
+    if (pkgHead) pkgHead.textContent = 'Approved Packages (' + appPackages.length + ')';
+    if (appPackages.length === 0) {
+      pkgHost.innerHTML = '<tr class="no-rows"><td colspan="5">' +
+        (mode === 'api' ? 'No approved packages yet. Add one below.' : 'Sign in to load approved packages.') + '</td></tr>';
+    } else {
+      pkgHost.innerHTML = appPackages.map(function (p) {
+        return '<tr><td><b>' + esc(p.name) + '</b></td><td class="mono">' + esc(p.package_name) + '</td>' +
+          '<td>' + esc(p.version || '—') + '</td><td>' + esc(p.os_family || '—') + '</td>' +
+          '<td class="nowrap">' + esc(E.fmtDateTime(p.created_at)) + '</td></tr>';
+      }).join('');
+    }
+    var depHost = $('appDepBody');
+    var depHead = $('appDepHeading');
+    var depCnt = $('appDepCount');
+    if (depHead) depHead.textContent = 'App Deployments (' + appDeployments.length + ')';
+    if (depCnt) depCnt.textContent = 'Showing ' + appDeployments.length + ' of ' + appDeployments.length + ' deployments';
+    if (appDeployments.length === 0) {
+      depHost.innerHTML = '<tr class="no-rows"><td colspan="6">No app deployments yet. Create one below.</td></tr>';
+    } else {
+      depHost.innerHTML = appDeployments.map(function (d) {
+        return '<tr class="pw-clickable" data-appdep="' + esc(d.id) + '">' +
+          '<td><b>' + esc(d.name) + '</b></td>' +
+          '<td><span class="st ' + depStatusClass(d.status) + '">' + esc(depStatusLabel(d.status)) + '</span></td>' +
+          '<td>' + esc(d.verification_status ? 'Verification: ' + d.verification_status : '—') + '</td>' +
+          '<td class="nowrap">' + esc(E.fmtDateTime(d.created_at)) + '</td>' +
+          '<td class="nowrap">' + esc(E.fmtDateTime(d.scheduled_at)) + '</td>' +
+          '<td><button type="button" class="pw-rowbtn" data-appdep="' + esc(d.id) + '">View</button></td></tr>';
+      }).join('');
+      depHost.querySelectorAll('[data-appdep]').forEach(function (el) {
+        el.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          openAppDeployment(el.getAttribute('data-appdep'));
+        });
+      });
+    }
+    var pkgSel = $('appDepPkg');
+    if (pkgSel) {
+      pkgSel.innerHTML = appPackages.map(function (p) {
+        return '<option value="' + esc(p.id) + '">' + esc(p.name) + ' (' + esc(p.package_name) + ')</option>';
+      }).join('');
+    }
+    var epSel = $('appDepEp');
+    if (epSel) {
+      epSel.innerHTML = endpoints.map(function (ep) {
+        return '<option value="' + esc(ep.id) + '">' + esc(apiName(ep)) + ' (' + esc(ep.hostname) + ')</option>';
+      }).join('');
+    }
+  }
+
+  function openAppDeployment(id) {
+    E.getAppDeployment(id).then(function (d) {
+      var items = (d.items || []).map(function (it) {
+        var ep = epById[it.endpoint_id];
+        var p = appPkgById[it.app_package_id];
+        return '<tr><td>' + esc(ep ? apiName(ep) : it.endpoint_id) + '</td>' +
+          '<td>' + esc(p ? p.name + ' (' + p.package_name + ')' : it.app_package_id) + '</td>' +
+          '<td>' + esc(it.status || '—') + '</td>' +
+          '<td>' + esc(it.result || '—') + '</td></tr>';
+      }).join('');
+      var verLine = d.verification_status
+        ? 'Verification: <b>' + esc(d.verification_status) + '</b>'
+        : 'Verification: not run';
+      var notes = '';
+      if (d.status === 'timed_out') {
+        notes += '<p class="dim">This deployment timed out: a delivered app_deploy job went 60 minutes without a result. Re-executing re-issues only the timed-out items with fresh jobs.</p>';
+      }
+      if (d.status === 'deploying' || d.status === 'completed') {
+        notes += '<p class="dim">Verify checks the latest agent inventory software list for the package name on each endpoint. No inventory means pending, never a pass.</p>';
+      }
+      openModal(d.name, '' +
+        '<p>Status: <b>' + esc(depStatusLabel(d.status)) + '</b>' +
+        (d.approved_at ? ' · approved ' + esc(E.fmtDateTime(d.approved_at)) : '') +
+        (d.scheduled_at ? ' · scheduled ' + esc(E.fmtDateTime(d.scheduled_at)) : '') + '</p>' +
+        '<p>' + verLine + '</p>' +
+        '<div class="table-wrap"><table class="pw-table"><thead><tr><th>Endpoint</th><th>Package</th><th>Item status</th><th>Result</th></tr></thead><tbody>' +
+        (items || '<tr><td colspan="4">No items.</td></tr>') + '</tbody></table></div>' +
+        '<p class="dim">Executing issues an <span class="mono">app_deploy</span> agent job per item. Jobs stay pending until an agent reports a result. The console never claims a package installed on its own.</p>' +
+        notes +
+        '<div class="formfoot" id="appDepActions"></div>', function (modal) {
+          var acts = modal.querySelector('#appDepActions');
+          function btn(label, ok, fn) {
+            if (!ok) return;
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'null-btn-primary'; b.textContent = label;
+            b.addEventListener('click', function () {
+              b.disabled = true;
+              fn().then(function () {
+                closeModal(modal);
+                toast(label + ': app deployment updated.');
+                refresh();
+              }).catch(function (err) {
+                b.disabled = false;
+                toast(E.errMessage(err));
+              });
+            });
+            acts.appendChild(b);
+          }
+          btn('Approve', can('patching:approve') && (d.status === 'draft' || d.status === 'scheduled'),
+            function () { return E.approveAppDeployment(d.id); });
+          btn('Execute', can('patching:deploy') && (d.status === 'approved' || d.status === 'timed_out'),
+            function () { return E.executeAppDeployment(d.id); });
+          btn('Verify', can('patching:deploy') && (d.status === 'completed' || d.status === 'deploying'),
+            function () { return E.verifyAppDeployment(d.id); });
+          btn('Cancel', can('patching:deploy') &&
+            (d.status === 'draft' || d.status === 'scheduled' || d.status === 'approved' || d.status === 'timed_out'),
+            function () { return E.cancelAppDeployment(d.id); });
+          var close = document.createElement('button');
+          close.type = 'button'; close.className = 'null-btn-ghost'; close.textContent = 'Close';
+          close.addEventListener('click', function () { closeModal(modal); });
+          acts.appendChild(close);
+        });
+    }).catch(function (err) { toast(E.errMessage(err)); });
+  }
+
+  function bindAppForms() {
+    var pkgForm = $('appPkgForm');
+    if (pkgForm && !pkgForm._bound) {
+      pkgForm._bound = true;
+      pkgForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var errEl = $('appPkgErr');
+        errEl.style.display = 'none';
+        var body = {
+          name: $('appPkgName').value.trim(),
+          package_name: $('appPkgPackage').value.trim(),
+          version: $('appPkgVersion').value.trim() || null,
+          os_family: $('appPkgOs').value.trim() || null
+        };
+        if (!body.name || !body.package_name) {
+          errEl.textContent = 'Display name and package name are both required.';
+          errEl.style.display = 'block';
+          return;
+        }
+        E.createAppPackage(body).then(function () {
+          pkgForm.reset();
+          toast('Approved package added.');
+          refresh();
+        }).catch(function (err) {
+          errEl.textContent = E.errMessage(err);
+          errEl.style.display = 'block';
+        });
+      });
+    }
+    var depForm = $('appDepForm');
+    if (depForm && !depForm._bound) {
+      depForm._bound = true;
+      depForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var errEl = $('appDepErr');
+        errEl.style.display = 'none';
+        var name = $('appDepName').value.trim();
+        var pkgId = $('appDepPkg').value;
+        var epId = $('appDepEp').value;
+        if (!name || !pkgId || !epId) {
+          errEl.textContent = 'Name, package, and endpoint are all required.';
+          errEl.style.display = 'block';
+          return;
+        }
+        E.createAppDeployment({
+          name: name,
+          items: [{ endpoint_id: epId, app_package_id: pkgId }]
+        }).then(function () {
+          depForm.reset();
+          toast('App deployment created as a draft. Approve it before it can execute.');
+          refresh();
+        }).catch(function (err) {
+          errEl.textContent = E.errMessage(err);
+          errEl.style.display = 'block';
+        });
+      });
+    }
+  }
+
   /* ------------------------------------------------------------- modals */
   function openModal(title, bodyHtml, onOpen) {
     closeModal();
@@ -1042,14 +1222,19 @@
       E.listPatchFindings().catch(function () { return []; }),
       E.listPatchScans().catch(function () { return []; }),
       E.listPatchDeployments().catch(function () { return []; }),
-      E.listPatches().catch(function () { return []; })
+      E.listPatches().catch(function () { return []; }),
+      E.listAppPackages().catch(function () { return []; }),
+      E.listAppDeployments().catch(function () { return []; })
     ]).then(function (res) {
       endpoints = res[0] || []; findings = res[1] || []; scans = res[2] || [];
       deployments = res[3] || []; patches = res[4] || [];
-      epById = {}; patchById = {};
+      appPackages = res[5] || []; appDeployments = res[6] || [];
+      epById = {}; patchById = {}; appPkgById = {};
       endpoints.forEach(function (ep) { epById[ep.id] = ep; });
       patches.forEach(function (p) { patchById[p.id] = p; });
+      appPackages.forEach(function (p) { appPkgById[p.id] = p; });
       fillEndpointSelects();
+      bindAppForms();
       renderAll();
     }).catch(function (err) { toast(E.errMessage(err)); });
   }
@@ -1105,6 +1290,8 @@
         scans: scans.length,
         deployments: deployments.length,
         patches: patches.length,
+        appPackages: appPackages.length,
+        appDeployments: appDeployments.length,
         perms: Object.keys(perms)
       };
     }
