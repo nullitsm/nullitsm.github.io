@@ -566,14 +566,14 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         kpi("Open breaches", "—", "Placeholder. Live breach records load in API mode.") +
         kpi("Acknowledged", "—", "Placeholder. Live breach records load in API mode.") +
         kpi("Overdue now", "—", "Placeholder. Computed from live due times in API mode.") +
-        kpi("At risk, next 4 hours", "—", "Placeholder. Computed from live due times in API mode.");
+        kpi("At risk next 4 hours", "—", "Placeholder. Computed from live due times in API mode.");
       return;
     }
     $("kpiGrid").innerHTML =
       kpi("Open breaches", String(open), open ? "Breach records nobody has acknowledged yet." : "No unacknowledged breach records.", open ? "bad" : "") +
       kpi("Acknowledged", String(ack), ack ? "Seen, not yet closed out." : "No acknowledged breach records.", ack ? "warn" : "") +
       kpi("Overdue now", String(overdue), "Open ticket legs past due, computed from timestamps.", overdue ? "bad" : "") +
-      kpi("At risk, next 4 hours", String(atRisk), "Open ticket legs due within 4 hours.", atRisk ? "warn" : "");
+      kpi("At risk next 4 hours", String(atRisk), "Open ticket legs due within 4 hours.", atRisk ? "warn" : "");
   }
 
   function renderBreaches() {
