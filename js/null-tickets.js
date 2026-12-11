@@ -830,6 +830,56 @@
       encodeURIComponent(scheduleId) + "/run", { method: "POST", body: {} });
   }
 
+
+  /* ---------------- templates, recurring tickets, surveys ---------------- */
+  function listTemplates() {
+    return req(q(API + "/tickets/templates", { limit: 500 }));
+  }
+  function createTemplate(body) {
+    return req(API + "/tickets/templates", { method: "POST", body: body });
+  }
+  function updateTemplate(id, body) {
+    return req(API + "/tickets/templates/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteTemplate(id) {
+    return req(API + "/tickets/templates/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function applyTemplate(id) {
+    return req(API + "/tickets/templates/" + encodeURIComponent(id) + "/apply",
+      { method: "POST", body: {} });
+  }
+  function listRecurring() {
+    return req(q(API + "/tickets/recurring", { limit: 500 }));
+  }
+  function createRecurring(body) {
+    return req(API + "/tickets/recurring", { method: "POST", body: body });
+  }
+  function updateRecurring(id, body) {
+    return req(API + "/tickets/recurring/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteRecurring(id) {
+    return req(API + "/tickets/recurring/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function listSurveys() {
+    return req(q(API + "/tickets/surveys", { limit: 500 }));
+  }
+  function createSurvey(body) {
+    return req(API + "/tickets/surveys", { method: "POST", body: body });
+  }
+  function updateSurvey(id, body) {
+    return req(API + "/tickets/surveys/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteSurvey(id) {
+    return req(API + "/tickets/surveys/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function listSurveyResponses(surveyId) {
+    return req(q(API + "/tickets/surveys/" + encodeURIComponent(surveyId) + "/responses", { limit: 500 }));
+  }
+  function submitSurveyResponse(surveyId, body) {
+    return req(API + "/tickets/surveys/" + encodeURIComponent(surveyId) + "/responses",
+      { method: "POST", body: body });
+  }
+
   function unreadCount() {
     return req(API + "/notifications/unread-count").then(function (d) {
       if (d && typeof d.unread === "number") return d.unread;
@@ -1045,6 +1095,7 @@
     "null-itsm-workflows.html": "workflows",
     "null-itsm-forms.html": "forms",
     "null-itsm-reporting.html": "reports",
+    "null-itsm-templates.html": "templates",
     "null-itsm-platform-settings.html": "organizations",
     "null-itsm-assignment-groups.html": "assignment_groups",
     "null-itsm-organization-users.html": "users",
@@ -1056,6 +1107,7 @@
     problems: "Problem Management", reports: "Reports & Analytics",
     sla: "Service Level Management", incidents: "Major Incidents",
     workflows: "Workflows", forms: "Forms", reporting: "Reporting",
+    templates: "Templates",
     organizations: "Platform Settings", assignment_groups: "Assignment Groups",
     users: "Organization Users",
   };
@@ -2427,6 +2479,21 @@
   NS.updateSchedule = updateSchedule;
   NS.deleteSchedule = deleteSchedule;
   NS.runSchedule = runSchedule;
+  NS.listTemplates = listTemplates;
+  NS.createTemplate = createTemplate;
+  NS.updateTemplate = updateTemplate;
+  NS.deleteTemplate = deleteTemplate;
+  NS.applyTemplate = applyTemplate;
+  NS.listRecurring = listRecurring;
+  NS.createRecurring = createRecurring;
+  NS.updateRecurring = updateRecurring;
+  NS.deleteRecurring = deleteRecurring;
+  NS.listSurveys = listSurveys;
+  NS.createSurvey = createSurvey;
+  NS.updateSurvey = updateSurvey;
+  NS.deleteSurvey = deleteSurvey;
+  NS.listSurveyResponses = listSurveyResponses;
+  NS.submitSurveyResponse = submitSurveyResponse;
   NS.unreadCount = unreadCount;
   NS.listNotifications = listNotifications;
   NS.markRead = markRead;
