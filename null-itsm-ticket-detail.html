@@ -3295,16 +3295,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       orgName: 'NULL Release Test',
       userName: userName,
       userRole: 'Service Desk Technician',
-      sidebar: [
-        { section: 'Service Desk', items: [
-          { label: 'Tickets', href: 'null-itsm-tickets.html', active: true },
-          { label: 'Ticket Queue', href: 'null-itsm-ticket-queue.html' },
-          { label: 'Requests', href: 'null-itsm-requests.html' },
-          { label: 'Knowledge Base', href: 'null-itsm-knowledge-base.html' },
-          { label: 'Service Catalog', href: 'null-itsm-service-catalog.html' },
-          { label: 'Problem Management', href: 'null-itsm-problem-management.html' }
-        ] }
-      ],
+      /* Same Service Desk sidebar as every other Service Desk page,
+         derived from the shell default so new entries appear here
+         too; Tickets stays highlighted because this detail page has
+         no sidebar entry of its own. */
+      sidebar: (window.NullShell.defaultSidebar.tickets || []).map(function (group) {
+        return { section: group.section, items: group.items.map(function (it) {
+          return { label: it.label, href: it.href, active: it.href === 'null-itsm-tickets.html' };
+        }) };
+      }),
       searchPlaceholder: 'Search tickets…'
     });
   })();
