@@ -375,6 +375,15 @@
   function listChangeTasks(id) {
     return req(API + "/changes/" + encodeURIComponent(id) + "/tasks");
   }
+  function createChangeTask(id, body) {
+    return req(API + "/changes/" + encodeURIComponent(id) + "/tasks", { method: "POST", body: body });
+  }
+  function updateChangeTask(id, taskId, body) {
+    return req(API + "/changes/" + encodeURIComponent(id) + "/tasks/" + encodeURIComponent(taskId), { method: "PATCH", body: body });
+  }
+  function deleteChangeTask(id, taskId) {
+    return req(API + "/changes/" + encodeURIComponent(id) + "/tasks/" + encodeURIComponent(taskId), { method: "DELETE" });
+  }
 
   /* ---------------- assignment groups ---------------- */
   function createGroup(body) {
@@ -1699,6 +1708,9 @@
   NS.rollbackChange = rollbackChange;
   NS.listChangeApprovals = listChangeApprovals;
   NS.listChangeTasks = listChangeTasks;
+  NS.createChangeTask = createChangeTask;
+  NS.updateChangeTask = updateChangeTask;
+  NS.deleteChangeTask = deleteChangeTask;
   NS.createGroup = createGroup;
   NS.updateGroup = updateGroup;
   NS.deleteGroup = deleteGroup;
