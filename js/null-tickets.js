@@ -231,8 +231,8 @@
      The backend returns author/assignee IDs without display names on
      comments and timeline entries. Names come from the eligible-
      technician and mention-autocomplete endpoints (and the intake
-     context / me). Anything unresolvable renders as "Unknown user" —
-     never invented. */
+     context / me, and the narrow /users/directory endpoint). Anything
+     unresolvable renders as "Unknown user", never invented. */
   var _names = {}; // user_id -> {name, initials}
   function initialsOf(name) {
     if (!name) return "?";
@@ -262,6 +262,23 @@
   /* ---------------- tickets ---------------- */
   function listTickets(params) {
     return req(q(API + "/tickets", Object.assign({ limit: 500 }, params || {})));
+  }
+  /* Page through the whole visible ticket set instead of silently
+     stopping at the first 500. Stops at a safety cap and reports
+     truncation so callers can say so instead of understating counts. */
+  var LIST_ALL_CAP = 10000;
+  function listAllTickets(params) {
+    var rows = [];
+    function page(offset) {
+      return listTickets(Object.assign({}, params || {}, { limit: 500, offset: offset }))
+        .then(function (batch) {
+          batch = Array.isArray(batch) ? batch : [];
+          rows = rows.concat(batch);
+          if (batch.length === 500 && rows.length < LIST_ALL_CAP) return page(offset + 500);
+          return { tickets: rows, truncated: batch.length === 500 && rows.length >= LIST_ALL_CAP, cap: LIST_ALL_CAP };
+        });
+    }
+    return page(0);
   }
   function getTicket(id) {
     return req(API + "/tickets/" + encodeURIComponent(id));
@@ -482,8 +499,8 @@
   }
 
   /* ---------------- knowledge base ---------------- */
-  function listArticles() {
-    return req(API + "/knowledge/articles");
+  function listArticles(params) {
+    return req(q(API + "/knowledge/articles", params || {}));
   }
   function getArticle(id) {
     return req(API + "/knowledge/articles/" + encodeURIComponent(id));
@@ -1181,15 +1198,16 @@
   }
 
   /* ---------------- directory (opportunistic) ----------------
-     GET /api/v1/users needs users:manage. When the caller has it, build a
-     name map for requesters/assignees; otherwise names stay "Unknown user".
-     Failure is silent — the UI never blocks on this. */
+     GET /api/v1/users/directory returns only id + display name for
+     active organization members and is readable by any signed-in
+     member, so requester/assignee names resolve without users:manage.
+     Failure is silent: the UI never blocks on this, and unresolved
+     names stay "Unknown user", never invented. */
   var _directoryTried = false;
   function ensureDirectory() {
     if (_directoryTried) return Promise.resolve();
     _directoryTried = true;
-    if (!hasPerm("users:manage")) return Promise.resolve();
-    return req(API + "/users").then(function (rows) {
+    return req(API + "/users/directory").then(function (rows) {
       rememberPeople((rows || []).map(function (u) {
         return { user_id: u.id, full_name: u.full_name, initials: initialsOf(u.full_name) };
       }));
@@ -1212,7 +1230,9 @@
     var current = { total: 0, unassigned: 0, counts: {}, tickets: [] };
     var myId = null;
 
+    var queueSeq = 0;
     function loadQueue() {
+      var seq = ++queueSeq;
       var params = { limit: state.limit, offset: state.offset, sort: state.sort };
       if (state.status) params.status = state.status;
       if (state.priority) params.priority = state.priority;
@@ -1220,6 +1240,7 @@
       if (state.source) params.source = state.source;
       if (state.search) params.search = state.search;
       return getQueue(params).then(function (d) {
+        if (seq !== queueSeq) return; /* a newer load superseded this one */
         current = d || { total: 0, unassigned: 0, counts: {}, tickets: [] };
         renderCounts();
         renderRows();
@@ -1445,7 +1466,16 @@
           loadQueue().catch(function (err) { toast("Could not load the queue: " + errMessage(err)); });
         });
       }
-      bind("qSearch", "search", false);
+      var searchTimer = null;
+      var qSearchEl = $("qSearch");
+      if (qSearchEl) qSearchEl.addEventListener("input", function () {
+        state.search = qSearchEl.value;
+        state.offset = 0;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () {
+          loadQueue().catch(function (err) { toast("Could not load the queue: " + errMessage(err)); });
+        }, 250);
+      });
       // The shell top search dispatches null-shell:search; forward it
       // into the queue search so the top bar is not a dead control.
       document.addEventListener("null-shell:search", function (e) {
@@ -1469,17 +1499,31 @@
       var bg = $("bulkGroup");
       if (bg) fillGroupSelect(bg, { blankLabel: "Assign to group…" });
       var bt = $("bulkTech");
-      if (bt) {
-        eligibleTechnicians(null, null).then(function (rows) {
+      var bulkTechSeq = 0;
+      function refreshBulkTech() {
+        if (!bt) return;
+        var seq = ++bulkTechSeq;
+        var gid = bg ? bg.value : "";
+        bt.disabled = true;
+        bt.innerHTML = '<option value="">Loading technicians…</option>';
+        eligibleTechnicians(null, gid || null).then(function (rows) {
+          if (seq !== bulkTechSeq) return;
           bt.innerHTML = '<option value="">Then a technician (optional)…</option>';
           (rows || []).forEach(function (p) {
             var o = document.createElement("option");
             o.value = p.user_id;
-            o.textContent = p.full_name + " — " + (p.job_title || p.roles.join(", "));
+            o.textContent = p.full_name + " — " + (p.job_title || (p.roles || []).join(", "));
             bt.appendChild(o);
           });
-        }).catch(function () { bt.innerHTML = '<option value="">Technicians unavailable</option>'; });
+          bt.disabled = false;
+        }).catch(function () {
+          if (seq !== bulkTechSeq) return;
+          bt.innerHTML = '<option value="">Technicians unavailable</option>';
+          bt.disabled = false;
+        });
       }
+      if (bg) bg.addEventListener("change", refreshBulkTech);
+      refreshBulkTech();
       var ba = $("bulkAssignBtn");
       if (ba) ba.addEventListener("click", function () {
         var ids = Object.keys(state.selected).filter(function (k) { return state.selected[k]; });
@@ -1489,7 +1533,7 @@
         if (!gid && !tid) { toast("Choose a group or a technician first."); return; }
         bulkAssign(ids, gid || null, tid || null, "Bulk assignment from the central queue").then(function (res) {
           var ok = 0, failed = 0;
-          (res && res.results ? res.results : []).forEach(function (r) { if (r.success) ok++; else failed++; });
+          (res && res.results ? res.results : []).forEach(function (r) { if (r.success || r.status === "assigned") ok++; else failed++; });
           toast("Bulk assignment: " + ok + " assigned" + (failed ? ", " + failed + " failed" : "") + ".");
           state.selected = {};
           return loadQueue();
@@ -1749,7 +1793,10 @@
       var desc = $("gDesc");
       if (desc) desc.value = g ? g.description : "";
       var mgr = $("gManager");
+      var mgrHint = $("gManagerHint");
+      if (mgrHint) mgrHint.hidden = !demoMode;
       if (mgr) {
+        mgr.disabled = demoMode;
         mgr.innerHTML = '<option value="">No manager</option>';
         if (!demoMode) {
           eligibleTechnicians(null, null).then(function (rows) {
@@ -1972,6 +2019,7 @@
   NS.displayInitials = displayInitials;
   NS.initialsOf = initialsOf;
   NS.listTickets = listTickets;
+  NS.listAllTickets = listAllTickets;
   NS.getTicket = getTicket;
   NS.getTicketByNumber = getTicketByNumber;
   NS.getQueue = getQueue;

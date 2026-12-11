@@ -583,6 +583,25 @@
        switcher; see shell-contract.md for the adoption note). */
     wireTheme();
 
+    /* The per-page demo access script appends a "View as Platform
+       Admin (demo)" switch to the user menu without knowing whether
+       a backend is configured. That switch is demo-only: when the API
+       bridge is configured (api, down, or signed-out states), remove
+       the switch and its demo note and clear the stale flag. The
+       inline script runs after render, so sweep a few times. */
+    function sweepPlatformDemoSwitch() {
+      var B = window.NULLApi;
+      var configured = !!(B && typeof B.isConfigured === 'function' && B.isConfigured());
+      if (!configured) return;
+      try { sessionStorage.removeItem('null-itsm-platform-mode'); } catch (e) {}
+      document.querySelectorAll('.um-switch').forEach(function (el) { el.remove(); });
+      document.querySelectorAll('.um-note').forEach(function (el) {
+        if (/demo view/i.test(el.textContent || '')) el.textContent = 'Signed in to NULL ITSM.';
+      });
+      document.body.classList.remove('platform-mode');
+    }
+    [0, 300, 1000, 2500].forEach(function (ms) { setTimeout(sweepPlatformDemoSwitch, ms); });
+
     /* Escape closes the mobile sidebar too. */
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') setSidebarOpen(false);
