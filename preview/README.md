@@ -20,10 +20,8 @@ was invented.
   (16 areas, read Dec 8, 2026) and the approved home layout in
   `IMG_3818.png`. Primary accent Jade `#A0BA9F` (darker Jade used for
   text, buttons, and active-tab underlines, for contrast). The approved
-  login layout `IMG_3817.png` was NOT found in the workspace, so the
-  Endpoint login in this preview follows the existing NULL dark
-  sign-in pattern instead; that file is still needed to verify the
-  login against the approved layout.
+  login layout `IMG_3817.png` was supplied Dec 10, 19:10 EST and is
+  now applied to BOTH logins, see "Login layout, both platforms" below.
 - Service primary reference: the ServiceNow functional reference file
   in `~/workspace/user/files/ServiceNow_Features.html` (16 areas, read
   Dec 9, 2026). Primary accent Sakura `#DDB2BC` (darker Sakura used for
@@ -33,6 +31,29 @@ was invented.
 - No vendor names and no copied numbers appear in either home page.
   The reference files were used only to list the 16 functional areas
   per platform and to follow the layout pattern.
+
+## Login layout, both platforms — applied Dec 10, 19:10 EST
+
+Miah supplied `IMG_3817.png` and said keep this layout for both.
+Both logins now follow it, layout pattern only, NULL branding only:
+dark top band with the NULL wordmark left and a Help link right, a
+grey middle band, headline with a device diagram on the left (central
+server icon in the platform accent, connected by dotted lines to a
+desktop, phone, tablet, and laptop, drawn in NULL style), and a dark
+sign-in card on the right with username, password, organization
+dropdown (NULL Release Test / Default Organization), Sign In button
+in the platform accent-deep, and a Forgot password link. Footer reads
+"NULL Endpoint" / "NULL Service — Control the complexity. Preview
+only, not live."
+- Endpoint headline, kept from the reference: "Unified Endpoint
+  Management & Security Solution". Accent Jade `#A0BA9F`, button Jade-deep.
+- Service headline, adapted in the same style (wording choice, not in
+  the reference): "Unified IT Service Management Solution". Accent
+  Sakura `#DDB2BC`, button Sakura-deep.
+- Deliberately NOT included: Login with Duo, the vendor version /
+  support email / phone from the screenshot, the county logo, and any
+  vendor name. Sign-in lands on that platform's own home page; sign
+  out returns to that platform's login. Demo only, any password signs in.
 
 ### Endpoint 16-area map (from the functional reference file)
 
@@ -75,7 +96,7 @@ mobile technician flows.
 
 ### NULL Endpoint — `preview/null-endpoint-home.html`
 
-- Own login: "Sign in to NULL Endpoint". Any password signs in, demo only.
+- Own login: "Sign in to NULL Endpoint", now in the approved IMG_3817 layout (headline, device diagram, dark sign-in card). Any password signs in, demo only.
 - Home after login: Endpoint Console.
 - Primary accent: Jade. Horizontal console nav: Home, Configurations,
   Threats and Patches, Software Deployment, Inventory, MDM, Security,
@@ -92,7 +113,7 @@ mobile technician flows.
 
 ### NULL Service — `preview/null-service-home.html`
 
-- Own login: "Sign in to NULL Service". Any password signs in, demo only.
+- Own login: "Sign in to NULL Service", now in the approved IMG_3817 layout with the Service headline "Unified IT Service Management Solution". Any password signs in, demo only.
 - Home after login: Service Workspace.
 - Primary accent: Sakura. Workspace nav: Home, Incidents, Requests,
   Problems, Changes, Service Catalog, Knowledge, CMDB, Workflows,
