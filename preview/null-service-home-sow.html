@@ -1,0 +1,288 @@
+<!doctype html>
+<!--
+  NULL Service Operations Workspace home - PREVIEW ONLY, not live.
+  Branch: dot/service-sow-rebuild, from main bf613df4. Live null-service-home.html is NOT changed.
+  Layout and workflow reference only, NULL branding, Sakura #DDB2BC. Login layout is the approved IMG_3817 layout, unchanged from the live home.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NULL Service — Operations Workspace Home (Preview)</title>
+<style>
+:root{--sakura:#DDB2BC;--sakura-deep:#8a4a5e;--sakura-soft:#f3dbe1;--sakura-pale:#fdf3f5;--gold:#d3af37;--verm:#b92d38;--ink:#1a1a1a;--ink2:#555;--muted:#667085;--line:#d9d9d9;--line2:#c9c9c9;--card:#fff;--paper:#f7f7f5;--paper2:#ececea}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--paper)}
+.topbar{display:flex;align-items:center;gap:16px;background:#101010;color:#fff;padding:10px 20px;flex-wrap:wrap}
+.wordmark{font-weight:800;letter-spacing:.02em;font-size:18px}.wordmark span{color:var(--sakura-soft);font-weight:600;font-size:12px;letter-spacing:.08em;margin-left:8px}
+.topbar .sp{flex:1}.userchip{font-size:13px;color:#ddd}.userchip b{color:#fff}
+button.signout{background:none;border:1px solid #555;color:#fff;border-radius:4px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
+nav.workspace{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;padding:0 12px}
+nav.workspace button{background:none;border:none;border-bottom:3px solid transparent;padding:12px 13px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+nav.workspace button:hover{color:var(--ink)}nav.workspace button.on{color:var(--ink);border-bottom-color:var(--sakura)}
+main{max-width:1180px;margin:0 auto;padding:20px 20px 40px}
+.eyebrow{font-size:11px;letter-spacing:.08em;font-weight:700;color:var(--sakura-deep);text-transform:uppercase}
+h1{font-size:30px;margin:6px 0 4px}.sub{color:var(--ink2);font-size:14px;margin:0 0 4px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line2);margin-top:16px}
+.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:9px 13px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit;min-height:40px}
+.tabs button:hover{color:var(--ink)}.tabs button.on{color:var(--ink);border-bottom-color:var(--sakura)}
+.banners{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.banner{background:var(--sakura-pale);border:1px solid var(--sakura-soft);border-radius:6px;padding:16px 18px}
+.banner .lab{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sakura-deep)}
+.banner .big{font-size:26px;font-weight:700;margin-top:6px}.banner .big span{font-size:16px;font-weight:600}
+.banner .note{font-size:12px;color:var(--muted);margin-top:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+.panel h3{font-size:17px;margin:0 0 10px}.panel .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.panel .head h3{margin:0}
+.panel .head a{font-size:12px;font-weight:700;text-decoration:none;color:var(--sakura-deep)}
+.empty{padding:18px 8px;color:var(--muted);font-size:13px;margin:0}.note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700;background:#eef4ee;color:#35573f}
+table{width:100%;border-collapse:collapse}th,td{font-size:13px;text-align:left;padding:7px 4px;border-bottom:1px solid var(--paper2)}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.qa{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:none;border-bottom:1px solid var(--paper2);padding:11px 2px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.qa:last-child{border-bottom:none}.qa:hover{color:var(--sakura-deep)}
+.links{list-style:none;margin:0;padding:0}.links li{border-bottom:1px solid var(--paper2);padding:9px 0;font-size:13px}.links li:last-child{border-bottom:none}.links button{background:none;border:none;padding:0;font:inherit;font-weight:600;color:var(--sakura-deep);cursor:pointer;text-align:left}.links button:hover{text-decoration:underline}.links span{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:2px}
+.foot{margin-top:18px;font-size:12px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);padding-top:12px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:4px;font-size:13px;font-weight:600;z-index:80;display:none}
+.login-page{background:#14161a;color:#fff;min-height:100vh}
+.login-top{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:22px 20px 18px}
+.login-brand{font-weight:800;letter-spacing:.02em;font-size:18px}.login-brand span{color:var(--sakura-soft);font-weight:600;font-size:12px;letter-spacing:.08em;margin-left:8px}
+.login-help{font-size:13px;color:#bbb;text-decoration:none}
+.login-band{background:#3d414d;padding:48px 20px 56px}
+.login-band-inner{max-width:980px;margin:0 auto;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:start}
+.login-headline{font-size:22px;font-weight:600;margin:6px 0 28px;color:#fff;line-height:1.35}
+.login-diagram{width:100%;max-width:420px;height:auto;display:block}
+.login-card{background:#1d1f26;border:1px solid #2c2f38;border-radius:8px;padding:26px 24px}
+.login-field{display:flex;align-items:center;gap:10px;border-bottom:1px solid #3a3d47;padding:10px 2px;margin-bottom:14px}
+.login-field svg{flex:none}
+.login-field input,.login-field select{flex:1;background:none;border:none;color:#fff;font:inherit;font-size:14px;outline:none;width:100%}
+.login-field select option{color:#14161a}
+.login-field input::placeholder{color:#9aa0ad}
+.login-row{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:12px}
+.login-signin{background:var(--sakura-deep);color:#fff;border:none;border-radius:4px;padding:10px 26px;font:inherit;font-weight:700;cursor:pointer}
+.login-forgot{font-size:13px;color:#c8ccd6;text-decoration:none}
+.login-demo{font-size:12px;color:#9aa0ad;margin:16px 0 0;line-height:1.5}
+.login-note{font-size:13px;color:#c8ccd6;margin:18px 0 0;line-height:1.6}
+.login-foot{max-width:1180px;margin:0 auto;padding:20px;text-align:center;font-size:13px;color:#9aa0ad}
+.login-foot b{color:#d7dae0}
+@media(max-width:760px){.login-band-inner{grid-template-columns:1fr;gap:32px}.login-band{padding:32px 16px 40px}}
+.hidden{display:none!important}
+@media(max-width:760px){.banners,.grid{grid-template-columns:1fr}h1{font-size:24px}main{padding:14px 14px 30px}}
+.gheader{background:#101010;color:#fff;display:flex;align-items:center;gap:14px;min-height:52px;padding:0 14px;position:sticky;top:0;z-index:50}
+.gheader .navtoggle{background:none;border:1px solid #444;color:#fff;border-radius:6px;padding:6px 10px;font-size:15px}
+.gheader .sp{flex:1}.gheader .avatar{width:32px;height:32px;border-radius:50%;background:var(--sakura);color:#14161a;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.gheader .gbtn{background:var(--sakura);color:#14161a;border:0;border-radius:6px;padding:7px 14px;font-weight:700;font-size:13px}
+.wtabs{background:#1d1f26;color:#cfd3da;display:flex;gap:2px;overflow-x:auto;padding:0 8px}
+.wtab{border:0;background:transparent;color:#cfd3da;padding:9px 12px;font-size:13px;white-space:nowrap;border-top:3px solid transparent}
+.wtab.on{color:#fff;background:#2c2f38;border-top-color:var(--sakura);font-weight:700}
+.shell{display:flex;align-items:flex-start}
+.lnav{width:232px;flex:none;background:var(--paper2);border-right:1px solid var(--line);min-height:calc(100vh - 96px);position:sticky;top:96px}
+.lnav.collapsed{width:56px}.lnav.collapsed .ln-label,.lnav.collapsed .ln-sec{display:none}.lnav.collapsed .ln-item{justify-content:center;padding:10px 0}
+.ln-sec{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:16px 16px 6px}
+.ln-item{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:9px 16px;font-size:13.5px;color:var(--ink2)}
+.ln-item:hover{background:var(--sakura-soft)}.ln-item.on{background:var(--sakura-soft);color:var(--ink);font-weight:700;border-right:3px solid var(--sakura-deep)}
+.ln-ico{width:20px;text-align:center;flex:none}.ln-sub{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--sakura-deep)}
+.shell main{flex:1;min-width:0}
+@media(max-width:900px){.lnav{position:fixed;z-index:60;top:96px;bottom:0;box-shadow:0 0 24px rgba(0,0,0,.2)}.lnav.collapsed{display:none}}
+</style>
+</head>
+<body>
+<div id="login-view" class="login-page">
+  <header class="login-top"><div class="login-brand">NULL&reg;<span>SERVICE</span></div><a class="login-help" href="#" onclick="return false;">Help</a></header>
+  <div class="login-band"><div class="login-band-inner">
+    <div>
+      <h2 class="login-headline">Unified IT Service Management Solution</h2>
+      <svg class="login-diagram" viewBox="0 0 420 230" role="img" aria-label="Devices connected to a central server" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="#c8ccd6" stroke-width="1.5" stroke-dasharray="2 5" fill="none">
+    <line x1="176" y1="88" x2="96" y2="102"/><line x1="244" y1="88" x2="330" y2="96"/>
+    <line x1="192" y1="128" x2="122" y2="176"/><line x1="228" y1="128" x2="300" y2="178"/>
+  </g>
+  <circle cx="210" cy="105" r="40" fill="var(--sakura)"/>
+  <g stroke="#14161a" stroke-width="2" fill="none"><rect x="196" y="80" width="28" height="50" rx="3"/><line x1="201" y1="92" x2="219" y2="92"/><line x1="201" y1="102" x2="219" y2="102"/><line x1="201" y1="112" x2="219" y2="112"/><circle cx="201" cy="122" r="1.6" fill="#14161a"/><circle cx="207" cy="122" r="1.6" fill="#14161a"/><circle cx="213" cy="122" r="1.6" fill="#14161a"/></g>
+  <g stroke="#e8eaee" stroke-width="1.8" fill="none"><rect x="42" y="84" width="54" height="36" rx="2"/><line x1="62" y1="120" x2="76" y2="120"/><line x1="58" y1="126" x2="80" y2="126"/></g>
+  <g stroke="#e8eaee" stroke-width="1.8" fill="none"><rect x="324" y="72" width="28" height="52" rx="3"/><line x1="330" y1="116" x2="346" y2="116"/></g>
+  <g stroke="#e8eaee" stroke-width="1.8" fill="none"><rect x="106" y="168" width="34" height="48" rx="3"/><line x1="114" y1="208" x2="132" y2="208"/></g>
+  <g stroke="#e8eaee" stroke-width="1.8" fill="none"><rect x="276" y="176" width="56" height="34" rx="2"/><line x1="268" y1="210" x2="340" y2="210"/></g>
+</svg>
+      <p class="login-note">NULL Service is an independent platform. This login does not require NULL Endpoint.</p>
+    </div>
+    <div class="login-card">
+      <form id="login-form">
+        <div class="login-field"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9aa0ad" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2.5 14c.8-2.6 3-4 5.5-4s4.7 1.4 5.5 4"/></svg><input id="u" type="text" value="Jamiah McQuiller" placeholder="Enter your username" autocomplete="username" aria-label="Username" /></div>
+        <div class="login-field"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9aa0ad" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><input id="p" type="password" value="demo-password" placeholder="Enter your password" autocomplete="current-password" aria-label="Password" /></div>
+        <div class="login-field"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9aa0ad" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c-2 2-2 10 0 12M8 2c2 2 2 10 0 12"/></svg><select id="o" aria-label="Organization"><option>NULL Release Test</option><option>Default Organization</option></select></div>
+        <div class="login-row"><button class="login-signin" type="submit">Sign In</button><a class="login-forgot" href="#" onclick="return false;">Forgot password?</a></div>
+      </form>
+      <p class="login-demo">Preview only, not live. Standalone demo: any password signs you in. No real authentication happens here.</p>
+    </div>
+  </div></div>
+  <footer class="login-foot"><b>NULL Service</b> &middot; Control the complexity. &middot; Preview only, not live.</footer>
+</div>
+
+<div id="app-view" class="hidden">
+  <header class="gheader">
+    <button class="navtoggle" id="navToggle" type="button" aria-label="Collapse navigation">&#9776;</button>
+    <div class="wordmark">NULL&reg;<span>SERVICE</span></div>
+    <div class="sp"></div>
+    <button class="gbtn" type="button" id="goTickets">Tickets</button>
+    <div class="userchip">Signed in as <b id="who">Jamiah McQuiller</b> &middot; Service Desk Technician</div>
+    <span class="avatar">JM</span>
+    <button class="signout" id="signout" type="button">Sign out</button>
+  </header>
+  <div class="wtabs" aria-label="Open records"><button type="button" class="wtab on">Home</button><button type="button" class="wtab" id="wtabTickets">All Tickets</button></div>
+  <div class="shell">
+  <nav class="lnav" id="lnav" aria-label="Module navigation">
+    <div class="ln-sec">Workspace</div>
+    <button type="button" class="ln-item on" data-nav="Home"><span class="ln-ico">&#9638;</span><span class="ln-label">Home</span></button>
+    <button type="button" class="ln-item" data-nav="Incidents"><span class="ln-ico">&#9888;</span><span class="ln-label">Incidents</span><span class="ln-sub">1</span></button>
+    <button type="button" class="ln-item" data-nav="Requests"><span class="ln-ico">&#9646;</span><span class="ln-label">Requests</span></button>
+    <button type="button" class="ln-item" data-nav="Problems"><span class="ln-ico">&#9673;</span><span class="ln-label">Problems</span></button>
+    <button type="button" class="ln-item" data-nav="Changes"><span class="ln-ico">&#8646;</span><span class="ln-label">Changes</span></button>
+    <button type="button" class="ln-item" data-nav="Approvals"><span class="ln-ico">&#10003;</span><span class="ln-label">My Approvals</span><span class="ln-sub">0</span></button>
+    <button type="button" class="ln-item" data-nav="Service Catalog"><span class="ln-ico">&#9638;</span><span class="ln-label">Service Catalog</span></button>
+    <button type="button" class="ln-item" data-nav="Knowledge"><span class="ln-ico">&#9998;</span><span class="ln-label">Knowledge</span></button>
+    <button type="button" class="ln-item" data-nav="CMDB"><span class="ln-ico">&#9639;</span><span class="ln-label">CMDB</span></button>
+    <button type="button" class="ln-item" data-nav="Workflows"><span class="ln-ico">&#8635;</span><span class="ln-label">Workflows</span></button>
+    <button type="button" class="ln-item" data-nav="Analytics"><span class="ln-ico">&#9646;</span><span class="ln-label">Analytics</span></button>
+    <div class="ln-sec">Preview</div>
+    <div style="padding:0 16px 16px;font-size:12px;color:var(--muted);line-height:1.5">Operations Workspace preview. Demo data only. The ticketing workspace is a separate preview file.</div>
+  </nav>
+  <main>
+    <div class="eyebrow">NULL Service &middot; Service Management and Enterprise Workflows</div>
+    <h1>Good evening, Jamiah</h1>
+    <p class="sub">Your assigned work, approvals, and upcoming tasks. All counts come from the records in this workspace, nothing is invented.</p>
+
+    <div class="tabs" role="tablist" aria-label="Service Workspace views">
+      <button type="button" class="on" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+      <button type="button" role="tab" data-tab="incidents" aria-selected="false">Incidents</button>
+      <button type="button" role="tab" data-tab="requests" aria-selected="false">Requests</button>
+      <button type="button" role="tab" data-tab="changes" aria-selected="false">Changes</button>
+      <button type="button" role="tab" data-tab="analytics" aria-selected="false">Analytics</button>
+    </div>
+
+    <div class="banners" data-tabs="overview">
+      <div class="banner"><div class="lab">NULL Service &middot; Open tickets</div><div class="big">1 <span>Open ticket</span></div><div class="note">INC-52941 &middot; Test &middot; Normal &middot; Needs attention</div></div>
+      <div class="banner"><div class="lab">NULL Service &middot; Scheduled changes</div><div class="big">0 <span>Scheduled changes</span></div><div class="note">No scheduled changes yet.</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="panel" data-tabs="overview">
+        <div class="head"><h3>My Assigned Work (1)</h3></div>
+        <table><thead><tr><th>#</th><th>Title</th><th>Priority</th><th>SLA</th></tr></thead>
+        <tbody><tr><td>INC-52941</td><td><b>Test</b></td><td><span class="pill">Normal</span></td><td>8h 00m</td></tr></tbody></table>
+        <p class="note">Demo data: 1 ticket assigned to the signed-in user, still open. Unassigned in the queue, so it is listed here as work waiting to be picked up.</p>
+      </div>
+      <div class="panel" data-tabs="overview">
+        <div class="head"><h3>My Approvals (0)</h3></div>
+        <p class="empty">Nothing waiting for your approval.</p>
+        <p class="note">Approvals appear here when a request or change needs one. The ticketing workspace shows approval stages on each request and change record.</p>
+      </div>
+      <div class="panel" data-tabs="overview">
+        <h3>Announcements</h3>
+        <p class="empty">No announcements in this demo.</p>
+      </div>
+      <div class="panel" data-tabs="overview">
+        <h3>Upcoming Tasks</h3>
+        <p class="empty">No tasks due soon. The demo ticket INC-52941 has about 8 hours on its SLA.</p>
+        <p class="note">Operational performance here is the counts above, from records present. There is no trend to chart with one demo record.</p>
+      </div>
+
+      <div class="panel" data-tabs="overview incidents">
+        <div class="head"><h3>My Assigned Tickets (1)</h3><a href="#" data-goto="tickets">View All &rarr;</a></div>
+        <table><thead><tr><th>#</th><th>Title</th><th>Priority</th><th>SLA</th><th>Updated</th></tr></thead>
+        <tbody><tr><td>INC-52941</td><td><b>Test</b></td><td><span class="pill">Normal</span></td><td>8h 00m</td><td>Just now</td></tr></tbody></table>
+        <p class="note">Demo data: 1 ticket assigned to the signed-in user, still open.</p>
+      </div>
+      <div class="panel" data-tabs="overview changes">
+        <div class="head"><h3>Change Calendar</h3><a href="#" data-goto="changes">View All &rarr;</a></div>
+        <p class="empty">No scheduled changes yet.</p>
+      </div>
+      <div class="panel" data-tabs="overview">
+        <h3>Quick Actions</h3>
+        <button class="qa" type="button" data-act="Create Ticket"><span>Create Ticket</span><span>&rsaquo;</span></button>
+        <button class="qa" type="button" data-act="Request a Service"><span>Request a Service</span><span>&rsaquo;</span></button>
+        <button class="qa" type="button" data-act="Propose a Change"><span>Propose a Change</span><span>&rsaquo;</span></button>
+        <button class="qa" type="button" data-act="Report a Problem"><span>Report a Problem</span><span>&rsaquo;</span></button>
+        <button class="qa" type="button" data-act="Search Knowledge Base"><span>Search Knowledge Base</span><span>&rsaquo;</span></button>
+      </div>
+      <div class="panel" data-tabs="overview">
+        <h3>Useful Links</h3>
+        <ul class="links">
+          <li><button type="button" data-link="Service Catalog">Service Catalog</button><span>Browse services you can request.</span></li>
+          <li><button type="button" data-link="Knowledge">Knowledge</button><span>Find answers and how-to guides.</span></li>
+          <li><button type="button" data-link="CMDB">CMDB</button><span>Configuration items for services.</span></li>
+          <li><button type="button" data-link="Workflows">Workflows</button><span>Service workflows and approvals.</span></li>
+        </ul>
+      </div>
+      <div class="panel" data-tabs="incidents">
+        <h3>Incidents</h3>
+        <p class="empty">1 open incident ticket in demo: INC-52941, Test, Normal, SLA 8h 00m. No other incidents in demo.</p>
+      </div>
+      <div class="panel" data-tabs="requests">
+        <h3>Requests</h3>
+        <p class="empty">No open requests in demo.</p>
+      </div>
+      <div class="panel" data-tabs="changes">
+        <h3>Changes</h3>
+        <p class="empty">No changes in demo. No scheduled, pending, or completed changes to show.</p>
+      </div>
+      <div class="panel" data-tabs="analytics">
+        <h3>Analytics</h3>
+        <p class="empty">Analytics are not available yet. NULL Service has no analytics backend in this preview, so there is nothing to show here.</p>
+      </div>
+      <div class="panel" data-tabs="overview">
+        <h3>Service Modules &mdash; 16 Areas</h3>
+        <p class="note" style="margin-top:0">Core processes: Incident Management; Major Incident Management; On-Call Management; Problem Management; Change Management; Request Management and Service Catalog; Service Level Management.</p>
+        <p class="note">Self-service and AI: Employee Center; Knowledge Center; Virtual Agent; AI Assistant.</p>
+        <p class="note">Data and platform: CMDB; Asset Management; Platform Analytics; Workflow Automation; Mobile.</p>
+        <p class="note">Each area is a separate Service module, outside this home preview. This home page covers the Workspace Overview only.</p>
+      </div>
+    </div>
+
+    <p class="foot">Preview only, not live. Demo data only: 1 open ticket, INC-52941 Test, assigned to the signed-in user. No Service data is shared with NULL Endpoint on this page. NULL Service is an independent platform. Primary accent Sakura #DDB2BC. Layout follows the Operations Workspace pattern and the approved login layout, NULL branding only. Black global header, collapsible module navigation, workspace tabs, and the home landing with assigned work, approvals, announcements, and upcoming tasks. The Enterprise Suite is a bundled commercial subscription only, not a third platform; shared sign-on, synchronized assets, automated ticket creation, and cross-platform remediation are optional integrations, not part of this home page.</p>
+  </main>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+  var toastEl=document.getElementById('toast'), timer=null;
+  function toast(msg){ toastEl.textContent=msg; toastEl.style.display='block'; clearTimeout(timer); timer=setTimeout(function(){ toastEl.style.display='none'; }, 2600); }
+  var TABS=['overview','incidents','requests','changes','analytics'];
+  function setTab(name){
+    if(TABS.indexOf(name)<0) name='overview';
+    document.querySelectorAll('.tabs [data-tab]').forEach(function(b){ var on=b.getAttribute('data-tab')===name; b.classList.toggle('on',on); b.setAttribute('aria-selected', on?'true':'false'); });
+    document.querySelectorAll('[data-tabs]').forEach(function(p){ var tags=(p.getAttribute('data-tabs')||'').split(/\s+/); p.style.display=tags.indexOf(name)>=0?'':'none'; });
+  }
+  document.querySelectorAll('.tabs [data-tab]').forEach(function(b){ b.addEventListener('click', function(){ setTab(b.getAttribute('data-tab')); }); });
+  document.querySelectorAll('#lnav .ln-item').forEach(function(b){ b.addEventListener('click', function(){
+    document.querySelectorAll('#lnav .ln-item').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on');
+    var n=b.getAttribute('data-nav');
+    if(n==='Incidents') setTab('incidents');
+    else if(n==='Requests') setTab('requests');
+    else if(n==='Changes') setTab('changes');
+    else if(n==='Home') setTab('overview');
+    else if(n!=='Approvals') toast(n + ' is a separate Service module, outside this home preview.');
+    else toast('Nothing waiting for your approval. Approvals live on the ticketing workspace.');
+  }); });
+  document.getElementById('navToggle').addEventListener('click', function(){ document.getElementById('lnav').classList.toggle('collapsed'); });
+  document.getElementById('goTickets').addEventListener('click', function(){ window.location.href='null-service-tickets-sow.html'; });
+  document.getElementById('wtabTickets').addEventListener('click', function(){ window.location.href='null-service-tickets-sow.html'; });
+  document.querySelectorAll('[data-link]').forEach(function(b){ b.addEventListener('click', function(){ toast(b.getAttribute('data-link') + ' is a separate Service module, outside this home preview.'); }); });
+  document.querySelectorAll('[data-act]').forEach(function(b){ b.addEventListener('click', function(){ toast(b.getAttribute('data-act') + ' is outside this home preview.'); }); });
+  document.querySelectorAll('[data-goto]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); toast('That list is a separate Service module, outside this home preview.'); }); });
+  document.getElementById('login-form').addEventListener('submit', function(e){
+    e.preventDefault();
+    var name=document.getElementById('u').value.trim() || 'Jamiah McQuiller';
+    document.getElementById('who').textContent=name;
+    document.getElementById('login-view').classList.add('hidden');
+    document.getElementById('app-view').classList.remove('hidden');
+    setTab('overview'); toast('Welcome back, ' + name.split(' ')[0] + '.');
+  });
+  document.getElementById('signout').addEventListener('click', function(){
+    document.getElementById('app-view').classList.add('hidden');
+    document.getElementById('login-view').classList.remove('hidden');
+  });
+  setTab('overview');
+})();
+</script>
+</body>
+</html>
