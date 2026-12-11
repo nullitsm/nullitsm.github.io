@@ -528,11 +528,15 @@
       });
     }
 
-    /* Help button: no invented destination; pages listen for the event. */
+    /* Help button: opens the Knowledge Base, the Service Desk
+       documentation home. Pages may still listen for the event. */
     var help = document.getElementById('null-shell-help');
     if (help) {
       help.addEventListener('click', function () {
         document.dispatchEvent(new CustomEvent('null-shell:help'));
+        if (!/null-itsm-knowledge-base\.html$/.test(window.location.pathname)) {
+          window.location.href = 'null-itsm-knowledge-base.html';
+        }
       });
     }
 

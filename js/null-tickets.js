@@ -151,6 +151,17 @@
       _me = d || {};
       _me.permissions = _me.permissions || [];
       _me.modules = _me.modules || [];
+      if (_me.user_id && _me.full_name) {
+        rememberPeople([{ user_id: _me.user_id, full_name: _me.full_name }]);
+      }
+      applyShellIdentity();
+      // The shared shell may render after identity resolves; re-apply so
+      // the real org/role replace the seeded placeholders either way.
+      setTimeout(applyShellIdentity, 400);
+      setTimeout(applyShellIdentity, 1500);
+      // Pages call applyNavGating() before me() resolves, where it is a
+      // no-op; run it here so module gating actually happens in API mode.
+      applyNavGating();
       return _me;
     });
   }
@@ -159,6 +170,31 @@
   }
   function hasModule(key) {
     return !!(_me && _me.modules.indexOf(key) !== -1);
+  }
+  // Replace the shell's seeded name/org/role with the real signed-in
+  // identity once /me/permissions resolves. Demo mode never calls me(),
+  // so the demo identity is untouched.
+  function applyShellIdentity() {
+    if (!_me || !_me.full_name) return;
+    var role = (_me.roles && _me.roles[0]) || "";
+    document.querySelectorAll("[data-session-user]").forEach(function (el) {
+      el.textContent = _me.full_name;
+    });
+    document.querySelectorAll("[data-session-avatar]").forEach(function (el) {
+      el.textContent = initialsOf(_me.full_name);
+    });
+    if (role) {
+      document.querySelectorAll(".who .role").forEach(function (el) { el.textContent = role; });
+    }
+    if (_me.organization_name) {
+      document.querySelectorAll(".org-name").forEach(function (el) {
+        el.textContent = _me.organization_name;
+      });
+    }
+    var head = document.querySelector(".um-head span");
+    if (head && (role || _me.organization_name)) {
+      head.textContent = [role, _me.organization_name].filter(Boolean).join(" · ");
+    }
   }
 
   var _ctx = null; // intake context: {user_id, full_name, email, department, team, organization_id, organization_name, location, devices:[]}
@@ -409,6 +445,90 @@
     return req(API + "/changes/" + encodeURIComponent(id) + "/tasks/" + encodeURIComponent(taskId), { method: "DELETE" });
   }
 
+  /* ---------------- record notes / attachments / links ----------------
+     Problems and changes share the generic record endpoints; tickets
+     keep their dedicated comment/attachment endpoints above. */
+  function listRecordNotes(kind, id) {
+    return req(API + "/" + kind + "s/" + encodeURIComponent(id) + "/notes");
+  }
+  function createRecordNote(kind, id, body, isInternal) {
+    return req(API + "/" + kind + "s/" + encodeURIComponent(id) + "/notes", {
+      method: "POST", body: { body: body, is_internal: !!isInternal },
+    });
+  }
+  function listRecordAttachments(kind, id) {
+    return req(API + "/" + kind + "s/" + encodeURIComponent(id) + "/attachments");
+  }
+  function createRecordAttachment(kind, id, body) {
+    return req(API + "/" + kind + "s/" + encodeURIComponent(id) + "/attachments", {
+      method: "POST", body: body,
+    });
+  }
+  function linkGraph(entityType, entityId) {
+    return req(q(API + "/links/graph", { entity_type: entityType, entity_id: entityId }));
+  }
+  function createLink(sourceType, sourceId, targetType, targetId, linkType) {
+    return req(API + "/links", {
+      method: "POST",
+      body: {
+        source_type: sourceType, source_id: sourceId,
+        target_type: targetType, target_id: targetId,
+        link_type: linkType || "relates_to",
+      },
+    });
+  }
+  function deleteLink(linkId) {
+    return req(API + "/links/" + encodeURIComponent(linkId), { method: "DELETE" });
+  }
+
+  /* ---------------- knowledge base ---------------- */
+  function listArticles() {
+    return req(API + "/knowledge/articles");
+  }
+  function getArticle(id) {
+    return req(API + "/knowledge/articles/" + encodeURIComponent(id));
+  }
+  function createArticle(body) {
+    return req(API + "/knowledge/articles", { method: "POST", body: body });
+  }
+  function updateArticle(id, body) {
+    return req(API + "/knowledge/articles/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function publishArticle(id) {
+    return req(API + "/knowledge/articles/" + encodeURIComponent(id) + "/publish", { method: "POST", body: {} });
+  }
+  function articleFeedback(id, helpful, comment) {
+    return req(API + "/knowledge/articles/" + encodeURIComponent(id) + "/feedback", {
+      method: "POST", body: { helpful: !!helpful, comment: comment || "" },
+    });
+  }
+
+  /* ---------------- CMDB ---------------- */
+  function listCmdbItems() {
+    return req(API + "/cmdb/items");
+  }
+  function createCmdbItem(body) {
+    return req(API + "/cmdb/items", { method: "POST", body: body });
+  }
+  function updateCmdbItem(id, body) {
+    return req(API + "/cmdb/items/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteCmdbItem(id) {
+    return req(API + "/cmdb/items/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function cmdbRelationships(id) {
+    return req(API + "/cmdb/items/" + encodeURIComponent(id) + "/relationships");
+  }
+  function createCmdbRelationship(id, body) {
+    return req(API + "/cmdb/items/" + encodeURIComponent(id) + "/relationships", { method: "POST", body: body });
+  }
+  function deleteCmdbRelationship(relId) {
+    return req(API + "/cmdb/relationships/" + encodeURIComponent(relId), { method: "DELETE" });
+  }
+  function cmdbGraph(id) {
+    return req(API + "/cmdb/items/" + encodeURIComponent(id) + "/graph");
+  }
+
   /* ---------------- assignment groups ---------------- */
   function createGroup(body) {
     return req(API + "/assignment-groups", { method: "POST", body: body });
@@ -512,6 +632,8 @@
       urgency: t.urgency || "",
       affectedService: t.affected_service || "",
       desc: t.description || "",
+      req: (t.requester_id ? displayName(t.requester_id) : "Requester unknown") +
+        " · " + sourceLabel(t.source),
       created: t.created_at,
       updated: relTime(t.updated_at),
       updatedSort: -Date.parse(t.updated_at || t.created_at || 0),
@@ -1283,11 +1405,18 @@
       var note = (($("aNote") || {}).value || "").trim();
       var priEl = $("aPriority");
       var newPri = priEl ? priEl.value : "";
+      var priChanged = !!(newPri && newPri !== String(t.priority || "").toLowerCase() &&
+        (hasPerm("tickets.update") || hasPerm("tickets.update_assigned")));
+      var groupChanged = !!(groupId && String(groupId) !== String(t.assignment_group_id || ""));
+      if (!priChanged && !groupChanged && !techId && !note) {
+        toast("Nothing changed: choose a group, technician, priority, or add a note first.");
+        return;
+      }
       var chain = Promise.resolve();
-      if (newPri && newPri !== String(t.priority || "").toLowerCase() && (hasPerm("tickets.update") || hasPerm("tickets.update_assigned"))) {
+      if (priChanged) {
         chain = chain.then(function () { return updateTicket(t.id, { priority: newPri }); });
       }
-      if (groupId && String(groupId) !== String(t.assignment_group_id || "")) {
+      if (groupChanged) {
         chain = chain.then(function () { return assignGroup(t.id, groupId, "Assigned from the central queue"); });
       }
       if (techId) {
@@ -1317,6 +1446,16 @@
         });
       }
       bind("qSearch", "search", false);
+      // The shell top search dispatches null-shell:search; forward it
+      // into the queue search so the top bar is not a dead control.
+      document.addEventListener("null-shell:search", function (e) {
+        var q = (e.detail && e.detail.query) || "";
+        state.search = q;
+        state.offset = 0;
+        var el = $("qSearch");
+        if (el) el.value = q;
+        loadQueue().catch(function (err) { toast("Could not load the queue: " + errMessage(err)); });
+      });
       bind("qPriority", "priority", true);
       bind("qCategory", "category", true);
       bind("qSource", "source", true);
@@ -1443,6 +1582,7 @@
       toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3200);
     }
     var list = [];
+    var searchText = "";
     var selectedId = null;
     var editingId = null;
     var pendingDelete = null; /* group awaiting delete confirmation */
@@ -1487,7 +1627,17 @@
       }
       var e2 = $("gEmpty");
       if (e2) e2.hidden = true;
-      body.innerHTML = list.map(function (g) {
+      var visible = searchText
+        ? list.filter(function (g) {
+            return (g.name + " " + (g.description || "")).toLowerCase()
+              .indexOf(searchText.toLowerCase()) !== -1;
+          })
+        : list;
+      if (!visible.length) {
+        body.innerHTML = '<tr><td colspan="5">No assignment groups match "' + esc(searchText) + '".</td></tr>';
+        return;
+      }
+      body.innerHTML = visible.map(function (g) {
         return '<tr data-gid="' + esc(g.id) + '" class="' + (selectedId === g.id ? "selected" : "") + '">' +
           '<td class="title"><b>' + esc(g.name) + '</b><span class="req">' + esc(g.description || "") + "</span></td>" +
           "<td>" + esc(g.manager_id ? displayName(g.manager_id) : "—") + "</td>" +
@@ -1711,6 +1861,10 @@
 
     whenReady(function (st) {
       demoMode = st !== "api";
+      document.addEventListener("null-shell:search", function (e) {
+        searchText = (e.detail && e.detail.query) || "";
+        renderTable();
+      });
       var demo = $("gDemoNote");
       /* Handlers are registered in both modes, so a failed API load or
          demo mode never leaves a visible button that does nothing. The
@@ -1861,6 +2015,27 @@
   NS.createChangeTask = createChangeTask;
   NS.updateChangeTask = updateChangeTask;
   NS.deleteChangeTask = deleteChangeTask;
+  NS.listRecordNotes = listRecordNotes;
+  NS.createRecordNote = createRecordNote;
+  NS.listRecordAttachments = listRecordAttachments;
+  NS.createRecordAttachment = createRecordAttachment;
+  NS.linkGraph = linkGraph;
+  NS.createLink = createLink;
+  NS.deleteLink = deleteLink;
+  NS.listArticles = listArticles;
+  NS.getArticle = getArticle;
+  NS.createArticle = createArticle;
+  NS.updateArticle = updateArticle;
+  NS.publishArticle = publishArticle;
+  NS.articleFeedback = articleFeedback;
+  NS.listCmdbItems = listCmdbItems;
+  NS.createCmdbItem = createCmdbItem;
+  NS.updateCmdbItem = updateCmdbItem;
+  NS.deleteCmdbItem = deleteCmdbItem;
+  NS.cmdbRelationships = cmdbRelationships;
+  NS.createCmdbRelationship = createCmdbRelationship;
+  NS.deleteCmdbRelationship = deleteCmdbRelationship;
+  NS.cmdbGraph = cmdbGraph;
   NS.createGroup = createGroup;
   NS.updateGroup = updateGroup;
   NS.deleteGroup = deleteGroup;
