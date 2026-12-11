@@ -1106,7 +1106,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       ? "Files are stored with this record. Download returns the stored file. Delete removes the file and its record permanently; the audit entry remains."
       : "Files are recorded by name only. On this static demo site there is no server to store file content, so the file itself is not uploaded or kept and there is nothing to download.";
     if(attachHint) attachHint.textContent = apiMode
-      ? "Up to 1 MB. Upload fails honestly when storage is not configured."
+      ? "Up to 1 MB per file; the server enforces the same limit. Upload fails honestly when storage is not configured."
       : "Recording an attachment saves its name, size, type and time, not the file content.";
     var al = $("attachList");
     if(!rec.attachments.length){
