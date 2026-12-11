@@ -412,6 +412,9 @@
   function listChanges() {
     return req(API + "/changes");
   }
+  function listServiceRequests() {
+    return req(API + "/requests");
+  }
   function listChangeApprovers() {
     return req(API + "/changes/approvers").then(function (rows) {
       rememberPeople((rows || []).map(function (u) {
@@ -664,6 +667,63 @@
       method: "POST", body: body,
     });
   }
+
+  /* ---------------- workflows + automation ---------------- */
+  function listWorkflows() {
+    return req(q(API + "/workflows", { limit: 500 }));
+  }
+  function createWorkflow(body) {
+    return req(API + "/workflows", { method: "POST", body: body });
+  }
+  function updateWorkflow(id, body) {
+    return req(API + "/workflows/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteWorkflow(id) {
+    return req(API + "/workflows/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function publishWorkflow(id) {
+    return req(API + "/workflows/" + encodeURIComponent(id) + "/publish", { method: "POST", body: {} });
+  }
+  function archiveWorkflow(id) {
+    return req(API + "/workflows/" + encodeURIComponent(id) + "/archive", { method: "POST", body: {} });
+  }
+  function listWorkflowVersions(id) {
+    return req(q(API + "/workflows/" + encodeURIComponent(id) + "/versions", { limit: 500 }));
+  }
+  function runWorkflow(id, entityType, entityId) {
+    return req(API + "/workflows/" + encodeURIComponent(id) + "/run", {
+      method: "POST", body: { entity_type: entityType, entity_id: entityId },
+    });
+  }
+  function listWorkflowRuns(id) {
+    return req(q(API + "/workflows/" + encodeURIComponent(id) + "/runs", { limit: 200 }));
+  }
+  function retryWorkflowRun(runId) {
+    return req(API + "/workflows/runs/" + encodeURIComponent(runId) + "/retry", { method: "POST", body: {} });
+  }
+  function listAutomationRules() {
+    return req(q(API + "/workflows/automation-rules", { limit: 500 }));
+  }
+  function createAutomationRule(body) {
+    return req(API + "/workflows/automation-rules", { method: "POST", body: body });
+  }
+  function updateAutomationRule(id, body) {
+    return req(API + "/workflows/automation-rules/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteAutomationRule(id) {
+    return req(API + "/workflows/automation-rules/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function listAutomationRuleRuns(id) {
+    return req(q(API + "/workflows/automation-rules/" + encodeURIComponent(id) + "/runs", { limit: 200 }));
+  }
+  function listAutomationRuns() {
+    return req(q(API + "/workflows/automation-runs", { limit: 200 }));
+  }
+  function evaluateAutomationRules(trigger, entityId) {
+    return req(API + "/workflows/automation-rules/evaluate", {
+      method: "POST", body: { trigger: trigger, entity_type: "ticket", entity_id: entityId },
+    });
+  }
   function unreadCount() {
     return req(API + "/notifications/unread-count").then(function (d) {
       if (d && typeof d.unread === "number") return d.unread;
@@ -876,6 +936,7 @@
     "null-itsm-analytics.html": "reports",
     "null-itsm-sla.html": "sla",
     "null-itsm-major-incidents.html": "incidents",
+    "null-itsm-workflows.html": "workflows",
     "null-itsm-platform-settings.html": "organizations",
     "null-itsm-assignment-groups.html": "assignment_groups",
     "null-itsm-organization-users.html": "users",
@@ -886,6 +947,7 @@
     vulnerabilities: "Vulnerabilities", assets: "CMDB", changes: "Changes",
     problems: "Problem Management", reports: "Reports & Analytics",
     sla: "Service Level Management", incidents: "Major Incidents",
+    workflows: "Workflows",
     organizations: "Platform Settings", assignment_groups: "Assignment Groups",
     users: "Organization Users",
   };
@@ -2211,6 +2273,24 @@
   NS.createMajorIncidentNote = createMajorIncidentNote;
   NS.listMajorIncidentAttachments = listMajorIncidentAttachments;
   NS.createMajorIncidentAttachment = createMajorIncidentAttachment;
+  NS.listWorkflows = listWorkflows;
+  NS.createWorkflow = createWorkflow;
+  NS.updateWorkflow = updateWorkflow;
+  NS.deleteWorkflow = deleteWorkflow;
+  NS.publishWorkflow = publishWorkflow;
+  NS.archiveWorkflow = archiveWorkflow;
+  NS.listWorkflowVersions = listWorkflowVersions;
+  NS.runWorkflow = runWorkflow;
+  NS.listWorkflowRuns = listWorkflowRuns;
+  NS.retryWorkflowRun = retryWorkflowRun;
+  NS.listAutomationRules = listAutomationRules;
+  NS.createAutomationRule = createAutomationRule;
+  NS.updateAutomationRule = updateAutomationRule;
+  NS.deleteAutomationRule = deleteAutomationRule;
+  NS.listAutomationRuleRuns = listAutomationRuleRuns;
+  NS.listAutomationRuns = listAutomationRuns;
+  NS.evaluateAutomationRules = evaluateAutomationRules;
+  NS.listServiceRequests = listServiceRequests;
   NS.unreadCount = unreadCount;
   NS.listNotifications = listNotifications;
   NS.markRead = markRead;

@@ -81,7 +81,8 @@
       { label: 'Service Catalog', href: 'null-itsm-service-catalog.html' },
       { label: 'Problem Management', href: 'null-itsm-problem-management.html' },
       { label: 'Service Levels', href: 'null-itsm-sla.html' },
-      { label: 'Major Incidents', href: 'null-itsm-major-incidents.html' }
+      { label: 'Major Incidents', href: 'null-itsm-major-incidents.html' },
+      { label: 'Workflows', href: 'null-itsm-workflows.html' }
     ] }],
     endpoints: [{ section: 'IT Operations', items: [
       { label: 'Endpoints', href: 'null-itsm-endpoints.html' },
