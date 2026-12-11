@@ -679,6 +679,14 @@
   function listEscalationEvents(ruleId) {
     return req(API + "/sla/escalation-rules/" + encodeURIComponent(ruleId) + "/events");
   }
+  function getPriorityMatrix(orgId) {
+    return req(API + "/organizations/" + encodeURIComponent(orgId) + "/priority-matrix");
+  }
+  function setPriorityMatrix(orgId, matrix) {
+    return req(API + "/organizations/" + encodeURIComponent(orgId) + "/priority-matrix", {
+      method: "PUT", body: { matrix: matrix },
+    });
+  }
 
   /* ---------------- major incidents ---------------- */
   function listMajorIncidents() {
@@ -810,6 +818,9 @@
       encodeURIComponent(ticketId) + "/values", {
       method: "POST", body: { values: values },
     });
+  }
+  function listTicketForms(ticketId) {
+    return req(API + "/forms/tickets/" + encodeURIComponent(ticketId) + "/values");
   }
   /* ---------------- reporting: dashboards, reports, schedules ---------------- */
   function listDashboards() {
@@ -2513,6 +2524,8 @@
   NS.updateEscalationRule = updateEscalationRule;
   NS.deleteEscalationRule = deleteEscalationRule;
   NS.listEscalationEvents = listEscalationEvents;
+  NS.getPriorityMatrix = getPriorityMatrix;
+  NS.setPriorityMatrix = setPriorityMatrix;
   NS.listMajorIncidents = listMajorIncidents;
   NS.getMajorIncident = getMajorIncident;
   NS.declareMajorIncident = declareMajorIncident;
@@ -2549,6 +2562,7 @@
   NS.deleteFormField = deleteFormField;
   NS.listFormTicketValues = listFormTicketValues;
   NS.submitFormTicketValues = submitFormTicketValues;
+  NS.listTicketForms = listTicketForms;
   NS.listServiceRequests = listServiceRequests;
   NS.listDashboards = listDashboards;
   NS.createDashboard = createDashboard;
