@@ -3,163 +3,660 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>NULL Endpoint Console Home - NULL Endpoint (Preview)</title>
+<title>NULL Endpoint Console Home</title>
 <style>
-:root{--black:#080808;--pearl:#F3EFE3;--jade:#A0BA9F;--jade-deep:#3d5a43;--jade-soft:#dce8dc;--jade-pale:#eef3ee;--gold:#CEB04E;--verm:#AA393D;--ink:#1a1a1a;--ink2:#555;--muted:#667085;--line:#d9d9d9;--line2:#c9c9c9;--card:#fff;--paper:#F3EFE3}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--paper);font-size:14px;line-height:1.45}
+:root{--black:#080808;--pearl:#F3EFE3;--jade:#A0BA9F;--jade-deep:#3d5a43;--jade-soft:#dce8dc;--jade-pale:#eef3ee;--gold:#CEB04E;--gold-deep:#6b5510;--verm:#AA393D;--ink:#1a1a1a;--ink2:#444;--muted:#667085;--line:#d9d9d9;--line2:#c9c9c9;--card:#fff;--paper:#f7f7f5;--greybg:#ececea}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--paper);font-size:13px;line-height:1.45}
 a{color:var(--jade-deep)}
-.topbar{display:flex;align-items:center;gap:16px;background:var(--black);color:#fff;padding:10px 20px;flex-wrap:wrap}
-.wordmark{font-weight:800;letter-spacing:.02em;font-size:18px}.wordmark span{color:var(--jade);font-weight:600;font-size:12px;letter-spacing:.08em;margin-left:8px}
-.topbar .sp{flex:1}.userchip{font-size:13px;color:#ddd}.userchip b{color:#fff}
-.topbar a{color:#ddd;font-size:13px;text-decoration:none}.topbar a:hover{color:#fff}
-button.signout{background:none;border:1px solid #555;color:#fff;border-radius:4px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
-nav.global{background:var(--black);border-top:1px solid #2a2a2a;display:flex;gap:2px;overflow-x:auto;padding:0 12px}
-nav.global a{color:#ccc;text-decoration:none;padding:11px 13px;font-size:13px;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
-nav.global a:hover{color:#fff}nav.global a.on{color:#fff;border-bottom-color:var(--jade)}
-.shell{display:grid;grid-template-columns:220px 1fr;gap:0;max-width:1280px;margin:0 auto;min-height:60vh}
-aside{border-right:1px solid var(--line);padding:16px 12px;background:#faf8f1}
-aside h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:4px 8px 10px}
-aside ul{list-style:none;margin:0;padding:0}
-aside li button,aside li a{display:block;width:100%;text-align:left;background:none;border:none;border-left:3px solid transparent;padding:8px 10px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;border-radius:0 4px 4px 0}
-aside li button:hover,aside li a:hover{background:#eee9d8}
-aside li button.on,aside li a.on{background:var(--jade-pale);border-left-color:var(--jade);font-weight:700}
-main{padding:20px 22px 40px;min-width:0}
-.eyebrow{font-size:11px;letter-spacing:.08em;font-weight:700;color:var(--jade-deep);text-transform:uppercase}
-h1{font-size:26px;margin:6px 0 4px}.sub{color:var(--ink2);font-size:14px;margin:0 0 4px}
-.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line2);margin-top:16px}
-.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:9px 13px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit;min-height:40px}
-.tabs button:hover{color:var(--ink)}.tabs button.on{color:var(--ink);border-bottom-color:var(--jade)}
-.banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:16px}
-.banner{background:var(--jade-pale);border:1px solid var(--jade-soft);border-radius:6px;padding:14px 16px}
-.banner .lab{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--jade-deep)}
-.banner .big{font-size:24px;font-weight:700;margin-top:6px}.banner .big span{font-size:15px;font-weight:600}
-.banner .note{font-size:12px;color:var(--muted);margin-top:6px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-.grid.one{grid-template-columns:1fr}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-top:14px}
-.panel h3{font-size:16px;margin:0 0 10px}.panel .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap}.panel .head h3{margin:0}
-.empty{padding:18px 8px;color:var(--muted);font-size:13px;margin:0}.note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6}
-.bar-row{padding:6px 0;font-size:13px}.bar-top{display:flex;justify-content:space-between;gap:10px}.bar-val{font-weight:700}
-.bar-track{height:10px;background:#eee;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:4px}.bar-fill{display:block;height:100%;background:var(--jade)}.bar-fill.gold{background:var(--gold)}.bar-fill.verm{background:var(--verm)}
-table{width:100%;border-collapse:collapse}th,td{font-size:13px;text-align:left;padding:7px 6px;border-bottom:1px solid #ececea;vertical-align:top}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;white-space:nowrap}th.num,td.num{text-align:right;font-weight:700}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
-.toolbar input[type=text],.toolbar input[type=search],.toolbar select{font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line2);border-radius:4px;background:#fff}
-.btn{background:var(--jade-deep);color:#fff;border:none;border-radius:4px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;font-size:13px}
+/* ---- Login, IMG_3817 layout ---- */
+.login-page{background:#14161a;color:#fff;min-height:100vh}
+.login-top{display:flex;align-items:center;justify-content:space-between;padding:18px 20px}
+.login-brand{font-weight:800;letter-spacing:.02em;font-size:18px}.login-brand span{color:var(--jade);font-weight:600;font-size:12px;letter-spacing:.08em;margin-left:8px}
+.login-help{font-size:13px;color:#bbb;text-decoration:none}
+.login-band{background:#3d414d;padding:44px 20px 52px}
+.login-band-inner{max-width:980px;margin:0 auto;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:start}
+.login-headline{font-size:22px;font-weight:600;margin:6px 0 26px;color:#fff;line-height:1.35}
+.login-diagram{width:100%;max-width:420px;height:auto;display:block}
+.login-card{background:#1d1f26;border:1px solid #2c2f38;border-radius:3px;padding:24px 22px}
+.login-field{display:flex;align-items:center;gap:10px;border-bottom:1px solid #3a3d47;padding:10px 2px;margin-bottom:12px}
+.login-field svg{flex:none}
+.login-field input,.login-field select{flex:1;background:none;border:none;color:#fff;font:inherit;font-size:14px;outline:none;width:100%}
+.login-field select option{color:#14161a}
+.login-field input::placeholder{color:#9aa0ad}
+.login-row{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:12px}
+.login-signin{background:var(--jade-deep);color:#fff;border:none;border-radius:3px;padding:10px 26px;font:inherit;font-weight:700;cursor:pointer}
+.login-signin:disabled{opacity:.6;cursor:not-allowed}
+.login-forgot{font-size:13px;color:#c8ccd6;text-decoration:none}
+.login-demo{font-size:12px;color:#9aa0ad;margin:14px 0 0;line-height:1.5}
+.login-note{font-size:13px;color:#c8ccd6;margin:16px 0 0;line-height:1.6}
+.login-error{font-size:13px;color:#f0b4b8;margin:12px 0 0}
+.login-foot{padding:18px 20px;text-align:center;font-size:13px;color:#9aa0ad}
+.login-foot b{color:#d7dae0}
+/* ---- Console header, one compact integrated header ---- */
+.console-head{background:var(--black);color:#fff}
+.console-head-row{display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:wrap}
+.wordmark{font-weight:800;letter-spacing:.02em;font-size:16px;white-space:nowrap}.wordmark span{color:var(--jade);font-weight:600;font-size:11px;letter-spacing:.08em;margin-left:6px}
+.hsearch{flex:1;min-width:160px;max-width:340px;display:flex;align-items:center;gap:6px;background:#22252c;border:1px solid #3a3d47;border-radius:3px;padding:5px 8px}
+.hsearch input{flex:1;background:none;border:none;color:#fff;font:inherit;font-size:13px;outline:none;min-width:0}
+.hsearch input::placeholder{color:#9aa0ad}
+.hselect{background:#22252c;color:#ddd;border:1px solid #3a3d47;border-radius:3px;font:inherit;font-size:12px;padding:6px 6px;max-width:170px}
+.hselect option{color:#14161a}
+.hbtn{background:none;border:1px solid #3a3d47;color:#ddd;border-radius:3px;padding:6px 9px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;position:relative}
+.hbtn:hover{color:#fff;border-color:#666}
+.hbtn .dot{position:absolute;top:-4px;right:-4px;background:var(--verm);color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 5px}
+.agent-pill{font-size:12px;font-weight:700;padding:5px 9px;border-radius:3px;background:#2a2a2a;color:#bbb;border:1px solid #3a3d47;cursor:pointer}
+.agent-pill.unknown{color:var(--gold)}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:3px;min-width:220px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:60;padding:6px;display:none}
+.menu.open{display:block}
+.menu h4{margin:6px 8px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.menu a,.menu button{display:block;width:100%;text-align:left;background:none;border:none;padding:8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;border-radius:2px}
+.menu a:hover,.menu button:hover{background:var(--jade-pale)}
+.menu .mnote{padding:6px 8px;font-size:12px;color:var(--muted);line-height:1.5}
+nav.global{display:flex;gap:2px;overflow-x:auto;padding:0 8px;border-top:1px solid #2a2a2a}
+nav.global a,nav.global button{background:none;border:none;color:#ccc;text-decoration:none;padding:9px 11px;font-size:13px;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent;cursor:pointer;font-family:inherit}
+nav.global a:hover,nav.global button:hover{color:#fff}
+nav.global a.on{color:#fff;border-bottom-color:var(--jade)}
+/* ---- Tabs and main ---- */
+.tabsbar{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:2px;flex-wrap:wrap;padding:0 12px}
+.tabsbar button{background:none;border:none;border-bottom:3px solid transparent;padding:9px 12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit;min-height:38px}
+.tabsbar button:hover{color:var(--ink)}.tabsbar button.on{color:var(--ink);border-bottom-color:var(--jade)}
+main{padding:10px 12px 30px;min-width:0}
+.statusbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:2px;padding:8px 10px;font-size:12px;color:var(--ink2);margin-bottom:10px}
+.statusbar.loading{border-left-color:var(--jade)}
+.statusbar.error{border-left-color:var(--verm)}
+.statusbar .sp{flex:1}
+.banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.banner{background:#fff;border:1px solid var(--line);border-radius:2px;padding:10px 12px}
+.banner .lab{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.banner .big{font-size:22px;font-weight:700;margin-top:4px}
+.banner .big span{font-size:13px;font-weight:600}
+.banner .note{font-size:12px;color:var(--muted);margin-top:4px}
+.banner a{font-size:12px}
+.val-unknown{color:var(--muted)}.val-gold{color:var(--gold-deep)}.val-verm{color:var(--verm)}.val-jade{color:var(--jade-deep)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:2px;padding:10px 12px}
+.panel h3{font-size:14px;margin:0 0 8px}.panel .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap}.panel .head h3{margin:0}
+.panel .head a{font-size:12px}
+.empty{padding:14px 6px;color:var(--muted);font-size:13px;margin:0}.note{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.55}
+table{width:100%;border-collapse:collapse}th,td{font-size:13px;text-align:left;padding:6px 4px;border-bottom:1px solid #ececea;vertical-align:top}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;white-space:nowrap}th.num,td.num{text-align:right;font-weight:700}
+td .sub2{display:block;font-size:12px;color:var(--muted)}
+/* column chart */
+.cols{display:flex;align-items:flex-end;gap:10px;height:110px;padding:8px 4px 0;border-bottom:1px solid var(--line)}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.col .cval{font-size:12px;font-weight:700;margin-bottom:4px}
+.col .cbar{width:70%;background:var(--jade);min-height:2px}
+.col .cbar.gold{background:var(--gold)}.col .cbar.verm{background:var(--verm)}.col .cbar.grey{background:#bbb}
+.col .clab{font-size:11px;color:var(--muted);margin-top:4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.health-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #ececea;font-size:13px}
+.health-row:last-child{border-bottom:none}
+.health-row .hval{font-weight:700}
+.dotk{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.dot-jade{background:var(--jade)}.dot-gold{background:var(--gold)}.dot-verm{background:var(--verm)}.dot-grey{background:#bbb}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.toolbar input[type=search],.toolbar select{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line2);border-radius:2px;background:#fff}
+.btn{background:var(--jade-deep);color:#fff;border:none;border-radius:2px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;font-size:13px}
 .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line2)}
-.btn.gold{background:var(--gold);color:#1a1a1a}.btn.verm{background:var(--verm)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
-input[type=text],input[type=url],input[type=number],select,textarea{font:inherit;font-size:13px;padding:9px 10px;border:1px solid var(--line2);border-radius:4px;background:#fff;width:100%}
-textarea{min-height:80px}
-.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
-.steps li{font-size:12px;font-weight:700;padding:7px 12px;border:1px solid var(--line2);border-radius:20px;color:var(--muted);background:#fff}
-.steps li.on{background:var(--jade-deep);color:#fff;border-color:var(--jade-deep)}
-.steps li.done{background:var(--jade-pale);color:var(--jade-deep);border-color:var(--jade)}
-.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px;background:var(--jade-pale);color:var(--jade-deep);border:1px solid var(--jade-soft)}
-.badge.gold{background:#fdf6dd;color:#6b5510;border-color:#e8d48a}.badge.verm{background:#fbe9ea;color:var(--verm);border-color:#e8b7ba}.badge.grey{background:#eee;color:var(--muted);border-color:var(--line)}
-.foot{margin-top:18px;font-size:12px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);padding-top:12px}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:11px 20px;border-radius:4px;font-size:13px;font-weight:600;z-index:80;display:none;max-width:90vw}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--jade-pale);color:var(--jade-deep);border:1px solid var(--jade-soft)}
+.badge.gold{background:#fdf6dd;color:var(--gold-deep);border-color:#e8d48a}.badge.verm{background:#fbe9ea;color:var(--verm);border-color:#e8b7ba}.badge.grey{background:#eee;color:var(--muted);border-color:var(--line)}
+.foot{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);padding-top:10px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:11px 20px;border-radius:3px;font-size:13px;font-weight:600;z-index:80;display:none;max-width:90vw}
+#notif-panel{position:absolute;right:12px;top:52px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:3px;min-width:300px;max-width:92vw;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:70;padding:10px 12px;display:none}
+#notif-panel.open{display:block}
+#notif-panel h4{margin:0 0 8px;font-size:13px}
+#notif-panel ul{margin:0;padding:0;list-style:none}
+#notif-panel li{padding:7px 0;border-bottom:1px solid #ececea;font-size:13px}
+#notif-panel li:last-child{border-bottom:none}
 .hidden{display:none!important}
-@media(max-width:820px){.shell{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}.grid,.formgrid{grid-template-columns:1fr}h1{font-size:22px}main{padding:14px 14px 30px}}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.login-band-inner{grid-template-columns:1fr;gap:28px}.login-band{padding:28px 16px 36px}}
 </style>
 </head>
 <body>
-<header class="topbar">
-<div class="wordmark">NULL&reg;<span>ENDPOINT</span></div>
-<div class="sp"></div>
-<div class="userchip">Signed in as <b>Jamiah McQuiller</b></div>
-<a href="null-endpoint-home-me.html">Back to Home</a>
-<button class="signout" id="signout" type="button">Sign out</button>
-</header>
-<nav class="global" aria-label="Endpoint console"><a href="null-endpoint-home-me.html" class="on">Home</a><a href="null-endpoint-configurations.html">Configurations</a><a href="null-endpoint-threats-patches.html">Threats and Patches</a><a href="null-endpoint-software-deployment.html">Software Deployment</a><a href="null-endpoint-inventory.html">Inventory</a><a href="null-endpoint-mdm.html">MDM</a><a href="null-endpoint-admin.html">Admin</a><a href="null-endpoint-remote.html">Tools</a><a href="null-endpoint-agent.html">Agent</a><a href="null-endpoint-browser-security.html">Browsers</a><a href="null-endpoint-application-control.html">Application Control</a><a href="null-endpoint-dlp.html">Endpoint DLP</a><a href="null-endpoint-bitlocker.html">BitLocker</a><a href="null-endpoint-edr.html">EDR</a><a href="null-endpoint-ztna.html">ZTNA</a><a href="null-endpoint-reports.html">Reports</a></nav>
-<div class="shell">
-<aside><h2>Home views</h2><ul><li><button type="button" class="on" data-side="summary">Summary</button></li><li><button type="button" class="" data-side="security">Security Dashboard</button></li><li><button type="button" class="" data-side="analytics">Analytics</button></li><li><button type="button" class="" data-side="links">Useful Links</button></li></ul></aside>
-<main>
-<div class="eyebrow">NULL Endpoint - Unified Endpoint Management</div>
-<h1>Endpoint Console</h1>
-<p class="sub">Device intelligence - Patch compliance - Endpoint protection</p>
-<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="summary" aria-selected="true">Summary</button><button type="button" class="" role="tab" data-tab="security" aria-selected="false">Security Dashboard</button><button type="button" class="" role="tab" data-tab="analytics" aria-selected="false">Analytics</button><button type="button" class="" role="tab" data-tab="links" aria-selected="false">Useful Links</button></div>
 
-<div class="banners" data-tabs="summary">
-<div class="banner"><div class="lab">NULL Endpoint - Managed endpoints</div><div class="big">2 <span>Managed endpoints</span></div><div class="note">macOS 26.6.2 - 1 &nbsp; iOS 27.3 - 1 &nbsp; Enrolled devices</div></div>
-<div class="banner"><div class="lab">NULL Endpoint - System health</div><div class="big">2 <span>Compliant endpoints</span></div><div class="note">2 of 2 endpoints compliant. No vulnerability data in demo.</div></div>
-<div class="banner"><div class="lab">NULL Endpoint - Patch status</div><div class="big">0 <span>Missing patches known</span></div><div class="note">No patch data in demo. Patch scan has not reported results yet.</div></div>
-<div class="banner"><div class="lab">NULL Endpoint - Open vulnerabilities</div><div class="big">0 <span>Known open vulnerabilities</span></div><div class="note">No vulnerability data in demo.</div></div>
-</div>
-<div class="grid">
-<div class="panel" data-tabs="summary"><h3>Configuration Summary</h3>
-<div class="bar-row"><div class="bar-top"><span>Draft</span><span class="bar-val">0</span></div><div class="bar-track"><span class="bar-fill" style="width:0%"></span></div></div>
-<div class="bar-row"><div class="bar-top"><span>Approved</span><span class="bar-val">0</span></div><div class="bar-track"><span class="bar-fill" style="width:0%"></span></div></div>
-<div class="bar-row"><div class="bar-top"><span>Applied</span><span class="bar-val">0</span></div><div class="bar-track"><span class="bar-fill" style="width:0%"></span></div></div>
-<div class="bar-row"><div class="bar-top"><span>Failed</span><span class="bar-val">0</span></div><div class="bar-track"><span class="bar-fill verm" style="width:0%"></span></div></div>
-<p class="note">No configurations yet. Counts are 0 because no Endpoint configurations exist in demo.</p></div>
-<div class="panel" data-tabs="summary"><h3>Computers by Operating System</h3>
-<div class="bar-row"><div class="bar-top"><span>macOS 26.6.2</span><span class="bar-val">1</span></div><div class="bar-track"><span class="bar-fill" style="width:100%"></span></div></div>
-<div class="bar-row"><div class="bar-top"><span>iOS 27.3</span><span class="bar-val">1</span></div><div class="bar-track"><span class="bar-fill" style="width:100%"></span></div></div>
-<p class="note">2 managed endpoints in demo: 1 macOS, 1 iOS.</p></div>
-<div class="panel" data-tabs="summary security"><h3>System Health</h3><div class="bar-row"><div class="bar-top"><span>Compliant</span><span class="bar-val">2</span></div><div class="bar-track"><span class="bar-fill" style="width:100%"></span></div></div><p class="note">System Health Graph: 2 of 2 endpoints compliant.</p></div>
-<div class="panel" data-tabs="summary security"><h3>Network Patch Status</h3><p class="empty">No patch data yet.</p><p class="note">Missing patches: No patch data in demo.</p><p class="note"><a href="null-endpoint-threats-patches.html">Open Threats and Patches</a></p></div>
-<div class="panel" data-tabs="security"><h3>Open Vulnerabilities</h3><p class="empty">No vulnerability data yet.</p><p class="note">Open vulnerabilities: No vulnerability data in demo.</p><p class="note"><a href="null-endpoint-vulnerabilities.html">Open Vulnerabilities</a></p></div>
-<div class="panel" data-tabs="security"><h3>Software Summary</h3><table><tbody><tr><td>Total Software</td><td class="num">No software inventory yet.</td></tr><tr><td>Software Licenses</td><td class="num">Not available yet</td></tr><tr><td>License Coverage</td><td class="num">Not available yet</td></tr></tbody></table><p class="note">NULL Endpoint has no license data yet, so license rows cannot be counted.</p></div>
-<div class="panel" data-tabs="analytics"><h3>Analytics</h3><p class="empty">Insights are not available yet. NULL Endpoint has no analytics backend for insights, so there is nothing to show here.</p></div>
-<div class="panel" data-tabs="links"><h3>Useful Links</h3><ul style="list-style:none;margin:0;padding:0">
-<li style="padding:8px 0;border-bottom:1px solid #ececea"><a href="null-endpoint-configurations.html">Configurations</a><br><span style="color:var(--muted);font-size:12px">Deploy and review endpoint configurations.</span></li>
-<li style="padding:8px 0;border-bottom:1px solid #ececea"><a href="null-endpoint-threats-patches.html">Threats and Patches</a><br><span style="color:var(--muted);font-size:12px">Review patch findings and threats.</span></li>
-<li style="padding:8px 0;border-bottom:1px solid #ececea"><a href="null-endpoint-software-deployment.html">Software Deployment</a><br><span style="color:var(--muted);font-size:12px">Deploy software to managed endpoints.</span></li>
-<li style="padding:8px 0;border-bottom:1px solid #ececea"><a href="null-endpoint-inventory.html">Inventory</a><br><span style="color:var(--muted);font-size:12px">See enrolled devices and their status.</span></li>
-<li style="padding:8px 0"><a href="null-endpoint-mdm.html">MDM</a><br><span style="color:var(--muted);font-size:12px">Manage mobile devices.</span></li>
-</ul></div>
-<div class="panel" data-tabs="links"><h3>Endpoint Modules - 16 Areas</h3><p class="note" style="margin-top:0">Security: Patch and update management; Endpoint detection and response; Vulnerability remediation; Next-generation antivirus; Browser security; Application control and privilege management; Data security (DLP, device control, encryption); Zero Trust Network Access.</p><p class="note">Management: Asset management; Application distribution; Digital employee experience; Remote access and troubleshooting; Mobile device management; OS imaging and deployment; Configuration management; Reporting and auditing.</p><p class="note">Each module below is a separate preview file in this set.</p></div>
+<!-- ============ Login view, IMG_3817 layout ============ -->
+<div id="login-view" class="login-page">
+  <header class="login-top"><div class="login-brand">NULL<span>ENDPOINT</span></div><a class="login-help" href="#" id="login-help">Help</a></header>
+  <div class="login-band"><div class="login-band-inner">
+    <div>
+      <h2 class="login-headline">Unified Endpoint Management &amp; Security Solution</h2>
+      <svg class="login-diagram" viewBox="0 0 420 230" role="img" aria-label="Devices connected to a central server" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#c8ccd6" stroke-width="1.5" stroke-dasharray="2 5" fill="none"><line x1="176" y1="88" x2="96" y2="102"/><line x1="244" y1="88" x2="330" y2="96"/><line x1="192" y1="128" x2="122" y2="176"/><line x1="228" y1="128" x2="300" y2="178"/></g>
+        <circle cx="210" cy="105" r="40" fill="#A0BA9F"/>
+        <g stroke="#14161a" stroke-width="2" fill="none"><rect x="196" y="80" width="28" height="50" rx="3"/><line x1="201" y1="92" x2="219" y2="92"/><line x1="201" y1="102" x2="219" y2="102"/><line x1="201" y1="112" x2="219" y2="112"/><circle cx="201" cy="122" r="1.6" fill="#14161a"/><circle cx="207" cy="122" r="1.6" fill="#14161a"/><circle cx="213" cy="122" r="1.6" fill="#14161a"/></g>
+        <g stroke="#e8eaee" stroke-width="1.8" fill="none"><rect x="42" y="84" width="54" height="36" rx="2"/><line x1="62" y1="120" x2="76" y2="120"/><line x1="58" y1="126" x2="80" y2="126"/></g>
+        <g stroke="#e8eaee" stroke-width="1.8" fill="none"><rect x="324" y="72" width="28" height="52" rx="3"/><line x1="330" y1="116" x2="346" y2="116"/></g>
+        <g stroke="#e8eaee" stroke-width="1.8" fill="none"><rect x="106" y="168" width="34" height="48" rx="3"/><line x1="114" y1="208" x2="132" y2="208"/></g>
+        <g stroke="#e8eaee" stroke-width="1.8" fill="none"><rect x="276" y="176" width="56" height="34" rx="2"/><line x1="268" y1="210" x2="340" y2="210"/></g>
+      </svg>
+      <p class="login-note">NULL Endpoint is an independent platform. This login does not require NULL Service.</p>
+    </div>
+    <div class="login-card">
+      <form id="login-form">
+        <div class="login-field"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9aa0ad" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2.5 14c.8-2.6 3-4 5.5-4s4.7 1.4 5.5 4"/></svg><input id="login-user" type="text" placeholder="Enter your username" autocomplete="username" aria-label="Username" required /></div>
+        <div class="login-field"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9aa0ad" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><input id="login-pass" type="password" placeholder="Enter your password" autocomplete="current-password" aria-label="Password" required /></div>
+        <div class="login-field"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9aa0ad" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c-2 2-2 10 0 12M8 2c2 2 2 10 0 12"/></svg><select id="login-org" aria-label="Organization"><option>NULL Release Test</option><option>Default Organization</option></select></div>
+        <div class="login-row"><button class="login-signin" id="login-submit" type="submit">Sign In</button><a class="login-forgot" href="#" id="login-forgot">Forgot password?</a></div>
+        <p class="login-error hidden" id="login-error" role="alert"></p>
+      </form>
+      <p class="login-demo" id="login-demo-note">Demo sign-in: the live Endpoint API is not hosted yet, so any username and password signs you in to the demo console. No real authentication happens here. When the API is live, this form will authenticate against it.</p>
+    </div>
+  </div></div>
+  <footer class="login-foot"><b>NULL Endpoint</b> &middot; Control the complexity.</footer>
 </div>
 
-<p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Compliant. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout pattern follows the approved home and login references, NULL branding only. </p>
-</main>
+<!-- ============ Console view ============ -->
+<div id="app-view" class="hidden">
+  <header class="console-head">
+    <div class="console-head-row">
+      <div class="wordmark">NULL<span>ENDPOINT</span></div>
+      <label class="hsearch"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#9aa0ad" stroke-width="1.6" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><line x1="9.5" y1="9.5" x2="13" y2="13"/></svg><input id="global-search" type="search" placeholder="Search devices, patches, configurations" aria-label="Global search" /></label>
+      <select class="hselect" id="org-select" aria-label="Organization"><option>NULL Release Test</option><option>Default Organization</option></select>
+      <select class="hselect" id="group-filter" aria-label="Device group"><option value="all">All device groups</option><option value="macos">macOS devices</option><option value="ios">iOS devices</option></select>
+      <select class="hselect" id="scope-select" aria-label="Administrative scope"><option value="all">All scopes</option><option value="release-test">NULL Release Test scope</option><option value="default">Default scope</option></select>
+      <button class="agent-pill unknown" id="agent-status" type="button" title="Agent communication status">Agent: Unknown</button>
+      <button class="hbtn" id="refresh-btn" type="button">Refresh</button>
+      <button class="hbtn" id="customize-btn" type="button">Customize</button>
+      <div class="menuwrap">
+        <button class="hbtn" id="notif-btn" type="button" aria-label="Notifications">Notifications<span class="dot hidden" id="notif-count">0</span></button>
+      </div>
+      <div class="menuwrap">
+        <button class="hbtn" id="launcher-btn" type="button" aria-haspopup="true" aria-expanded="false">Apps</button>
+        <div class="menu" id="launcher-menu" role="menu">
+          <h4>NULL applications</h4>
+          <a href="null-endpoint-home-me.html">NULL Endpoint (this console)</a>
+          <a href="https://nullitsm.github.io/null-service-home.html">NULL Service (live home)</a>
+          <p class="mnote">The launcher lists the two independent NULL platforms. Service opens its own live home page.</p>
+        </div>
+      </div>
+      <div class="menuwrap">
+        <button class="hbtn" id="help-btn" type="button" aria-haspopup="true" aria-expanded="false">Help</button>
+        <div class="menu" id="help-menu" role="menu">
+          <h4>Help</h4>
+          <button type="button" data-help="docs">Documentation</button>
+          <button type="button" data-help="support">Contact support</button>
+          <button type="button" data-help="about">About NULL Endpoint</button>
+          <p class="mnote">Help articles are not wired in this preview. Documentation will open the Endpoint docs when the docs site is live.</p>
+        </div>
+      </div>
+      <div class="menuwrap">
+        <button class="hbtn" id="profile-btn" type="button" aria-haspopup="true" aria-expanded="false"><span id="profile-name">Signed in</span> &#9662;</button>
+        <div class="menu" id="profile-menu" role="menu">
+          <h4 id="profile-menu-name">Account</h4>
+          <p class="mnote" id="profile-menu-org">Organization: not set</p>
+          <button type="button" id="profile-settings">Profile settings</button>
+          <button type="button" id="signout">Sign out</button>
+          <p class="mnote">Profile settings are not wired in this preview. Sign out ends the session and returns to the Endpoint login.</p>
+        </div>
+      </div>
+    </div>
+    <nav class="global" aria-label="Endpoint console">
+      <a href="null-endpoint-home-me.html" class="on">Home</a>
+      <a href="null-endpoint-configurations.html">Configurations</a>
+      <a href="null-endpoint-threats-patches.html">Threats &amp; Patches</a>
+      <a href="null-endpoint-software-deployment.html">Software Deployment</a>
+      <a href="null-endpoint-inventory.html">Inventory</a>
+      <a href="null-endpoint-mdm.html">MDM</a>
+      <a href="null-endpoint-admin.html">Admin</a>
+      <a href="null-endpoint-remote.html">Tools</a>
+      <a href="null-endpoint-agent.html">Agent</a>
+      <a href="null-endpoint-browser-security.html">Browsers</a>
+      <button type="button" id="more-btn" aria-haspopup="true" aria-expanded="false">More &#9662;</button>
+    </nav>
+    <nav class="global hidden" id="more-nav" aria-label="More Endpoint modules">
+      <a href="null-endpoint-application-control.html">Application Control</a>
+      <a href="null-endpoint-dlp.html">Endpoint DLP</a>
+      <a href="null-endpoint-bitlocker.html">BitLocker</a>
+      <a href="null-endpoint-edr.html">EDR</a>
+      <a href="null-endpoint-ztna.html">ZTNA</a>
+      <a href="null-endpoint-reports.html">Reports</a>
+    </nav>
+  </header>
+  <div id="notif-panel" role="region" aria-label="Notifications">
+    <h4>Notifications</h4>
+    <ul id="notif-list"></ul>
+    <p class="note" id="notif-note">Notification center is preview only. When the API is live, this panel will list real alerts, patch scan results, and deployment events for this tenant.</p>
+  </div>
+
+  <div class="tabsbar" role="tablist" aria-label="Views">
+    <button type="button" class="on" role="tab" data-tab="summary" aria-selected="true">Summary</button>
+    <button type="button" role="tab" data-tab="security" aria-selected="false">Security Dashboard</button>
+    <button type="button" role="tab" data-tab="analytics" aria-selected="false">Analytics</button>
+    <button type="button" role="tab" data-tab="links" aria-selected="false">Useful Links</button>
+  </div>
+
+  <main>
+    <div class="statusbar" id="statusbar" role="status">
+      <span id="status-text">Loading Endpoint records...</span>
+      <span class="sp"></span>
+      <span id="sync-text">Last synchronized: not yet loaded</span>
+    </div>
+
+    <div id="customize-panel" class="panel hidden" style="margin-bottom:10px">
+      <div class="head"><h3>Customize dashboard</h3><button class="btn ghost" id="customize-close" type="button">Done</button></div>
+      <p class="note" style="margin-top:0">Choose which Summary panels to show. Choices are kept for this tab only, in session storage. They are not saved to the server in this preview.</p>
+      <div id="customize-list"></div>
+    </div>
+
+    <div class="banners" data-tabs="summary" data-searchable>
+      <div class="banner"><div class="lab">Managed endpoints</div><div class="big"><a href="null-endpoint-inventory.html" data-drill="inventory">2</a> <span>Managed endpoints</span></div><div class="note">macOS 26.6.2: 1, iOS 27.3: 1. Enrolled devices. Demo only until verified against the live API.</div></div>
+      <div class="banner"><div class="lab">Patch compliance</div><div class="big val-gold">Not available</div><div class="note">No patch scan has reported results. <a href="null-endpoint-threats-patches.html" data-drill="patches">Open Threats and Patches</a></div></div>
+      <div class="banner"><div class="lab">System health</div><div class="big val-unknown">Unknown</div><div class="note">2 enrolled endpoints have not had a compliance assessment. Enrollment does not mean secure or compliant.</div></div>
+      <div class="banner"><div class="lab">Open vulnerabilities</div><div class="big val-unknown">Not assessed</div><div class="note">No vulnerability assessment has run. <a href="null-endpoint-vulnerabilities.html" data-drill="vulnerabilities">Open Vulnerabilities</a></div></div>
+    </div>
+
+    <div class="grid">
+      <section class="panel" data-tabs="summary" data-panel="config-summary" data-searchable>
+        <div class="head"><h3>Configuration Summary</h3><a href="null-endpoint-configurations.html" data-drill="configurations">View all configurations</a></div>
+        <div class="cols" role="img" aria-label="Configuration counts: Draft 0, Approved 0, In Progress 0, Applied 0, Failed 0">
+          <div class="col"><span class="cval">0</span><span class="cbar grey" style="height:2px"></span><span class="clab">Draft</span></div>
+          <div class="col"><span class="cval">0</span><span class="cbar" style="height:2px"></span><span class="clab">Approved</span></div>
+          <div class="col"><span class="cval">0</span><span class="cbar gold" style="height:2px"></span><span class="clab">In Progress</span></div>
+          <div class="col"><span class="cval">0</span><span class="cbar" style="height:2px"></span><span class="clab">Applied</span></div>
+          <div class="col"><span class="cval">0</span><span class="cbar verm" style="height:2px"></span><span class="clab">Failed</span></div>
+        </div>
+        <p class="note">No configurations deployed. Counts are 0 because no Endpoint configurations exist in demo, not because a scan found none.</p>
+      </section>
+
+      <section class="panel" data-tabs="summary" data-panel="recent-configs" data-searchable>
+        <div class="head"><h3>Recently Added / Modified Configurations</h3><a href="null-endpoint-configurations.html" data-drill="configurations">View all configurations</a></div>
+        <table data-sortable><thead><tr><th>Configuration</th><th>Status</th><th>Modified</th></tr></thead>
+        <tbody><tr><td colspan="3" class="empty">No configuration records.</td></tr></tbody></table>
+        <p class="note">No configurations have been added or modified in demo. New configurations will appear here after they are created.</p>
+      </section>
+
+      <section class="panel" data-tabs="summary" data-panel="os-chart" data-searchable>
+        <div class="head"><h3>Endpoints by Operating System</h3><a href="null-endpoint-inventory.html" data-drill="inventory">View inventory</a></div>
+        <div class="cols" role="img" aria-label="Endpoints by operating system: macOS 26.6.2, 1; iOS 27.3, 1">
+          <div class="col"><span class="cval"><a href="null-endpoint-inventory.html" data-drill="inventory-macos">1</a></span><span class="cbar" style="height:64px"></span><span class="clab">macOS 26.6.2</span></div>
+          <div class="col"><span class="cval"><a href="null-endpoint-inventory.html" data-drill="inventory-ios">1</a></span><span class="cbar" style="height:64px"></span><span class="clab">iOS 27.3</span></div>
+        </div>
+        <p class="note" id="os-note">2 managed endpoints in demo: 1 macOS, 1 iOS. Counts are enrolled devices only, not verified health or compliance.</p>
+      </section>
+
+      <section class="panel" data-tabs="summary" data-panel="software-summary" data-searchable>
+        <div class="head"><h3>Software Summary</h3><a href="null-endpoint-inventory.html" data-drill="inventory">View inventory</a></div>
+        <table><tbody>
+          <tr><td>Total software</td><td class="num val-unknown">Awaiting inventory</td></tr>
+          <tr><td>Commercial software</td><td class="num val-unknown">Awaiting inventory</td></tr>
+          <tr><td>Licensed software</td><td class="num val-unknown">Awaiting inventory</td></tr>
+          <tr><td>Underlicensed software</td><td class="num val-unknown">Awaiting inventory</td></tr>
+          <tr><td>Prohibited software</td><td class="num val-unknown">Awaiting inventory</td></tr>
+        </tbody></table>
+        <p class="note">No software inventory has been collected. These rows cannot be counted until the agent reports installed software.</p>
+      </section>
+
+      <section class="panel" data-tabs="summary security" data-panel="system-health" data-searchable>
+        <div class="head"><h3>System Health</h3><a href="null-endpoint-inventory.html" data-drill="inventory">View inventory</a></div>
+        <div class="health-row"><span><span class="dotk dot-jade"></span>Healthy</span><span class="hval val-unknown">Not assessed</span></div>
+        <div class="health-row"><span><span class="dotk dot-gold"></span>Vulnerable</span><span class="hval val-unknown">Not assessed</span></div>
+        <div class="health-row"><span><span class="dotk dot-verm"></span>Critical</span><span class="hval val-unknown">Not assessed</span></div>
+        <div class="health-row"><span><span class="dotk dot-grey"></span>Unknown</span><span class="hval"><a href="null-endpoint-inventory.html" data-drill="inventory">2</a></span></div>
+        <p class="note">Health is unknown for both enrolled endpoints. No compliance assessment has run, so no endpoint is shown as healthy.</p>
+      </section>
+
+      <section class="panel" data-tabs="summary security" data-panel="patch-status" data-searchable>
+        <div class="head"><h3>Network Patch Status</h3><a href="null-endpoint-threats-patches.html" data-drill="patches">Open Threats and Patches</a></div>
+        <table><tbody>
+          <tr><td>Critical patches</td><td class="num val-gold">Awaiting scan</td></tr>
+          <tr><td>Important patches</td><td class="num val-gold">Awaiting scan</td></tr>
+          <tr><td>Moderate patches</td><td class="num val-gold">Awaiting scan</td></tr>
+          <tr><td>Failed deployments</td><td class="num val-gold">Awaiting scan</td></tr>
+        </tbody></table>
+        <p class="note">Awaiting patch scan results. Last synchronized: Not available. No patch data has been received from the agent or the API.</p>
+      </section>
+
+      <section class="panel" data-tabs="security" data-panel="open-vulns" data-searchable>
+        <div class="head"><h3>Open Vulnerabilities</h3><a href="null-endpoint-vulnerabilities.html" data-drill="vulnerabilities">Open Vulnerabilities</a></div>
+        <p class="empty">Not assessed. No vulnerability assessment has run, so open vulnerabilities cannot be counted.</p>
+      </section>
+
+      <section class="panel" data-tabs="security" data-panel="edr-alerts" data-searchable>
+        <div class="head"><h3>EDR Alerts</h3><a href="null-endpoint-edr.html" data-drill="edr">Open EDR</a></div>
+        <p class="empty">No alert data. No endpoint detection data has been received.</p>
+      </section>
+
+      <section class="panel" data-tabs="analytics" data-panel="analytics" data-searchable>
+        <h3>Analytics</h3>
+        <p class="empty">Insights are not available yet. NULL Endpoint has no analytics backend for insights, so there is nothing to show here.</p>
+        <p class="note">Analytics will be computed from actual Endpoint records once the API and agent telemetry are live.</p>
+      </section>
+
+      <section class="panel" data-tabs="links" data-panel="useful-links" data-searchable>
+        <h3>Useful Links</h3>
+        <table><tbody>
+          <tr><td><a href="null-endpoint-configurations.html">Configurations</a><span class="sub2">Deploy and review endpoint configurations.</span></td></tr>
+          <tr><td><a href="null-endpoint-threats-patches.html">Threats and Patches</a><span class="sub2">Review patch findings and threats.</span></td></tr>
+          <tr><td><a href="null-endpoint-software-deployment.html">Software Deployment</a><span class="sub2">Deploy software to managed endpoints.</span></td></tr>
+          <tr><td><a href="null-endpoint-inventory.html">Inventory</a><span class="sub2">See enrolled devices and their status.</span></td></tr>
+          <tr><td><a href="null-endpoint-mdm.html">MDM</a><span class="sub2">Manage mobile devices.</span></td></tr>
+          <tr><td><a href="null-endpoint-agent.html">Agent</a><span class="sub2">Endpoint agent status and enrollment.</span></td></tr>
+        </tbody></table>
+      </section>
+
+      <section class="panel" data-tabs="links" data-panel="modules" data-searchable>
+        <h3>Endpoint Modules: 16 Areas</h3>
+        <p class="note" style="margin-top:0">Security: Patch and update management; Endpoint detection and response; Vulnerability remediation; Next-generation antivirus; Browser security; Application control and privilege management; Data security (DLP, device control, encryption); Zero Trust Network Access.</p>
+        <p class="note">Management: Asset management; Application distribution; Digital employee experience; Remote access and troubleshooting; Mobile device management; OS imaging and deployment; Configuration management; Reporting and auditing.</p>
+        <p class="note">Each area is a separate Endpoint module preview file in this set. Module pages are preview only until they are connected to authenticated application routes.</p>
+      </section>
+    </div>
+
+    <p class="foot">Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, enrolled, compliance unassessed. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout follows the approved home and login references, NULL branding only.</p>
+  </main>
 </div>
+
 <div id="toast" role="status"></div>
 
 <script>
 (function(){
+"use strict";
 var toastEl=document.getElementById('toast'),timer=null;
 function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3000);}
-window.__toast=toast;
-document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var name=b.getAttribute('data-tab');
-  document.querySelectorAll('.tabs [data-tab]').forEach(function(x){var on=x.getAttribute('data-tab')===name;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});
-  document.querySelectorAll('[data-tabs]').forEach(function(p){var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);p.style.display=tags.indexOf(name)>=0?'':'none';});
-});});
-document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-  var name=b.getAttribute('data-side');
-  document.querySelectorAll('[data-side-panel]').forEach(function(p){p.style.display=p.getAttribute('data-side-panel')===name?'':'none';});
-});});
+var SESSION_KEY='null-endpoint-session';
+var USER_KEY='null-endpoint-user';
+var CUSTOM_KEY='null-endpoint-custom-panels';
+
+/* ---------- API client: real API when configured, honest demo fallback ---------- */
+/* Configure with window.NULL_ENDPOINT_API_BASE before this script runs, or set it
+   in the page hosting this console. No API base is configured in this preview,
+   because the live Endpoint API is not hosted yet. */
+var apiClient={
+  base:(window.NULL_ENDPOINT_API_BASE||'').replace(/\/+$/,''),
+  token:null,
+  status:'loading',
+  fetchJson:function(path,opts){
+    var url=this.base+path;
+    var headers={'Content-Type':'application/json'};
+    var tenant=document.getElementById('org-select')?document.getElementById('org-select').value:null;
+    if(tenant)headers['X-NULL-Tenant']=tenant;
+    if(this.token)headers['Authorization']='Bearer '+this.token;
+    var ctrl=new AbortController();
+    var to=setTimeout(function(){ctrl.abort();},5000);
+    return fetch(url,{headers:headers,signal:ctrl.signal,method:(opts&&opts.method)||'GET',body:(opts&&opts.body)||undefined})
+      .then(function(r){clearTimeout(to);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .catch(function(e){clearTimeout(to);throw e;});
+  },
+  signIn:function(username,password,org){
+    var self=this;
+    if(!self.base){
+      return Promise.resolve({demo:true,user:username,org:org});
+    }
+    return self.fetchJson('/v1/auth/login',{method:'POST',body:JSON.stringify({username:username,password:password,organization:org})})
+      .then(function(d){self.token=d.token||d.session_token||null;return {demo:false,user:(d.user&&d.user.name)||username,org:org,token:self.token};})
+      .catch(function(){return {demo:true,user:username,org:org,apiError:true};});
+  },
+  signOutRemote:function(){
+    if(!this.base||!this.token)return Promise.resolve();
+    var self=this;
+    return self.fetchJson('/v1/auth/logout',{method:'POST',body:'{}'}).catch(function(){});
+  },
+  load:function(){
+    var self=this;
+    setApiStatus('loading','Loading Endpoint records...');
+    if(!self.base){
+      return new Promise(function(resolve){setTimeout(function(){self.status='unavailable';setApiStatus('unavailable','API unavailable: showing demo data. The live Endpoint API is not hosted yet.');resolve({demo:true});},400);});
+    }
+    return Promise.all([
+      self.fetchJson('/v1/endpoints').catch(function(){return null;}),
+      self.fetchJson('/v1/patches/missing').catch(function(){return null;}),
+      self.fetchJson('/v1/vulnerabilities').catch(function(){return null;})
+    ]).then(function(results){
+      var any=results.some(function(r){return r!==null;});
+      if(!any){self.status='unavailable';setApiStatus('unavailable','API unavailable: showing demo data. The API did not return Endpoint records.');return {demo:true};}
+      self.status='connected';setApiStatus('connected','Connected to the Endpoint API. Showing live tenant records.');return {live:true,data:results};
+    }).catch(function(){self.status='unavailable';setApiStatus('unavailable','API unavailable: showing demo data. The request to the Endpoint API failed.');return {demo:true};});
+  }
+};
+
+function setApiStatus(kind,text){
+  var bar=document.getElementById('statusbar');
+  bar.classList.remove('loading','error');
+  if(kind==='loading')bar.classList.add('loading');
+  if(kind==='unavailable')bar.classList.add('error');
+  document.getElementById('status-text').textContent=text;
+  var sync=document.getElementById('sync-text');
+  if(kind==='loading'){sync.textContent='Last synchronized: loading...';}
+  else if(kind==='connected'){sync.textContent='Last synchronized: '+new Date().toLocaleString();}
+  else{sync.textContent='Last synchronized: Not available (API unavailable, demo data)';}
+}
+
+/* ---------- Tabs: Summary is initialized on load, inactive panels hidden ---------- */
+var TABS=['summary','security','analytics','links'];
+function setTab(name){
+  if(TABS.indexOf(name)<0)name='summary';
+  document.querySelectorAll('.tabsbar [data-tab]').forEach(function(b){var on=b.getAttribute('data-tab')===name;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('[data-tabs]').forEach(function(p){
+    var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);
+    p.classList.toggle('hidden',tags.indexOf(name)<0);
+  });
+  applyCustomPanels();
+  applySearch();
+}
+document.querySelectorAll('.tabsbar [data-tab]').forEach(function(b){b.addEventListener('click',function(){setTab(b.getAttribute('data-tab'));});});
+
+/* ---------- Session: identity comes from the session, never hardcoded ---------- */
+function getSession(){
+  try{return JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}
+}
+function showLogin(){
+  document.getElementById('app-view').classList.add('hidden');
+  document.getElementById('login-view').classList.remove('hidden');
+  document.getElementById('login-pass').value='';
+}
+function showApp(session){
+  var name=(session&&session.user)||'Signed in';
+  var org=(session&&session.org)||'';
+  document.getElementById('profile-name').textContent=name;
+  document.getElementById('profile-menu-name').textContent=name;
+  document.getElementById('profile-menu-org').textContent='Organization: '+(org||'not set');
+  document.getElementById('login-view').classList.add('hidden');
+  document.getElementById('app-view').classList.remove('hidden');
+  setTab('summary');
+  apiClient.load();
+}
+document.getElementById('login-form').addEventListener('submit',function(e){
+  e.preventDefault();
+  var btn=document.getElementById('login-submit');
+  var err=document.getElementById('login-error');
+  err.classList.add('hidden');
+  btn.disabled=true;btn.textContent='Signing in...';
+  var user=document.getElementById('login-user').value.trim();
+  var pass=document.getElementById('login-pass').value;
+  var org=document.getElementById('login-org').value;
+  apiClient.signIn(user,pass,org).then(function(session){
+    btn.disabled=false;btn.textContent='Sign In';
+    if(session.apiError){err.textContent='The API did not accept the sign-in, so this is a demo sign-in. No real authentication happened.';err.classList.remove('hidden');}
+    try{sessionStorage.setItem(SESSION_KEY,JSON.stringify(session));sessionStorage.setItem(USER_KEY,session.user);}catch(e){}
+    showApp(session);
+    toast(session.demo?'Demo sign-in: API unavailable, showing demo data.':'Welcome back, '+session.user.split(' ')[0]+'.');
+  });
+});
+document.getElementById('login-forgot').addEventListener('click',function(e){e.preventDefault();toast('Password reset is not wired in this preview. Contact an Endpoint administrator.');});
+document.getElementById('login-help').addEventListener('click',function(e){e.preventDefault();toast('Help is not wired in this preview.');});
+document.getElementById('signout').addEventListener('click',function(){
+  var s=getSession();
+  apiClient.signOutRemote().then(function(){
+    try{sessionStorage.removeItem(SESSION_KEY);sessionStorage.removeItem(USER_KEY);}catch(e){}
+    apiClient.token=null;
+    showLogin();
+    toast('Signed out. Session ended.');
+  });
+});
+document.getElementById('profile-settings').addEventListener('click',function(){toast('Profile settings are not wired in this preview.');});
+
+/* ---------- Header menus ---------- */
+function bindMenu(btnId,menuId){
+  var btn=document.getElementById(btnId),menu=document.getElementById(menuId);
+  if(!btn||!menu)return;
+  btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    var open=menu.classList.contains('open');
+    closeMenus();
+    if(!open){menu.classList.add('open');btn.setAttribute('aria-expanded','true');}
+  });
+}
+function closeMenus(){
+  document.querySelectorAll('.menu.open').forEach(function(m){m.classList.remove('open');});
+  document.querySelectorAll('[aria-expanded="true"]').forEach(function(b){b.setAttribute('aria-expanded','false');});
+  document.getElementById('notif-panel').classList.remove('open');
+}
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.menuwrap')&&!e.target.closest('#notif-panel')&&!e.target.closest('#notif-btn'))closeMenus();
+});
+bindMenu('launcher-btn','launcher-menu');
+bindMenu('help-btn','help-menu');
+bindMenu('profile-btn','profile-menu');
+/* More is a second nav row, not a dropdown, so the scrolling nav cannot clip it. */
+document.getElementById('more-btn').addEventListener('click',function(e){
+  e.stopPropagation();
+  var row=document.getElementById('more-nav');
+  var open=row.classList.contains('hidden');
+  row.classList.toggle('hidden',!open);
+  this.setAttribute('aria-expanded',open?'true':'false');
+});
+document.querySelectorAll('[data-help]').forEach(function(b){b.addEventListener('click',function(){closeMenus();toast('Help is not wired in this preview.');});});
+
+/* ---------- Notifications: real demo state, not invented alerts ---------- */
+var NOTIFS=[
+  {text:'No new notifications.',sub:'Patch scan has not reported results, so there is nothing to alert on.'},
+  {text:'Agent telemetry: not reporting.',sub:'No agent has reported a check-in in demo. Agent status is Unknown.'}
+];
+function renderNotifs(){
+  var list=document.getElementById('notif-list');
+  list.innerHTML='';
+  NOTIFS.forEach(function(n){
+    var li=document.createElement('li');
+    li.innerHTML='<strong></strong><br><span style="color:var(--muted);font-size:12px"></span>';
+    li.querySelector('strong').textContent=n.text;
+    li.querySelector('span').textContent=n.sub;
+    list.appendChild(li);
+  });
+  document.getElementById('notif-count').classList.add('hidden');
+}
+document.getElementById('notif-btn').addEventListener('click',function(e){
+  e.stopPropagation();
+  var p=document.getElementById('notif-panel');
+  var open=p.classList.contains('open');
+  closeMenus();
+  if(!open){renderNotifs();p.classList.add('open');}
+});
+
+/* ---------- Agent status ---------- */
+document.getElementById('agent-status').addEventListener('click',function(){
+  toast('Agent status: Unknown. No agent telemetry has been reported in demo.');
+});
+
+/* ---------- Refresh: re-fetches and updates the sync timestamp ---------- */
+document.getElementById('refresh-btn').addEventListener('click',function(){
+  var btn=this;btn.disabled=true;btn.textContent='Refreshing...';
+  apiClient.load().then(function(){btn.disabled=false;btn.textContent='Refresh';toast('Refreshed. API is unavailable, so demo data is still shown.');});
+});
+
+/* ---------- Org, group, scope filters: filter the visible records ---------- */
+function applyFilters(){
+  var group=document.getElementById('group-filter').value;
+  var scope=document.getElementById('scope-select').value;
+  var org=document.getElementById('org-select').value;
+  var osNote=document.getElementById('os-note');
+  if(group==='macos'){osNote.textContent='Filtered to macOS devices: 1 managed endpoint in demo. iOS devices are hidden by this filter.';}
+  else if(group==='ios'){osNote.textContent='Filtered to iOS devices: 1 managed endpoint in demo. macOS devices are hidden by this filter.';}
+  else{osNote.textContent='2 managed endpoints in demo: 1 macOS, 1 iOS. Counts are enrolled devices only, not verified health or compliance.';}
+  document.querySelectorAll('#os-chart .col, [data-panel="os-chart"] .col').forEach(function(c){
+    var lab=c.querySelector('.clab');
+    if(!lab)return;
+    var isMac=lab.textContent.indexOf('macOS')===0;
+    c.style.display=(group==='all'||(group==='macos'&&isMac)||(group==='ios'&&!isMac))?'':'none';
+  });
+  setApiStatus(apiClient.status==='connected'?'connected':(apiClient.status==='loading'?'loading':'unavailable'),
+    apiClient.status==='connected'?'Connected to the Endpoint API. Showing live tenant records.':
+    'API unavailable: showing demo data for ' + org + ', scope ' + scope + '. The live Endpoint API is not hosted yet.');
+}
+document.getElementById('group-filter').addEventListener('change',applyFilters);
+document.getElementById('scope-select').addEventListener('change',applyFilters);
+document.getElementById('org-select').addEventListener('change',function(){
+  document.getElementById('login-org').value=this.value;
+  applyFilters();
+  apiClient.load();
+});
+
+/* ---------- Global search: filters dashboard records, shows empty state ---------- */
+function applySearch(){
+  var q=(document.getElementById('global-search').value||'').toLowerCase().trim();
+  var visible=0;
+  document.querySelectorAll('[data-searchable]').forEach(function(el){
+    if(el.classList.contains('hidden'))return;
+    var match=!q||el.textContent.toLowerCase().indexOf(q)>=0;
+    el.style.display=match?'':'none';
+    if(match)visible++;
+  });
+  var bar=document.getElementById('status-text');
+  if(q&&visible===0){bar.textContent='No matching records for "'+q+'". Clear the search to show all panels.';}
+}
+document.getElementById('global-search').addEventListener('input',applySearch);
+
+/* ---------- Dashboard customization: show or hide Summary panels ---------- */
+function panelList(){
+  return Array.prototype.slice.call(document.querySelectorAll('[data-panel]')).map(function(p){return p.getAttribute('data-panel');});
+}
+function getCustom(){
+  try{return JSON.parse(sessionStorage.getItem(CUSTOM_KEY)||'{}');}catch(e){return {};}
+}
+function applyCustomPanels(){
+  var custom=getCustom();
+  document.querySelectorAll('[data-panel]').forEach(function(p){
+    var name=p.getAttribute('data-panel');
+    if(custom[name]===false){p.style.display='none';}
+    else if(!p.classList.contains('hidden')){p.style.display='';}
+  });
+}
+function renderCustomize(){
+  var list=document.getElementById('customize-list');
+  list.innerHTML='';
+  var custom=getCustom();
+  panelList().forEach(function(name){
+    var label=document.createElement('label');
+    label.style.cssText='display:block;font-weight:400;margin:6px 0';
+    var cb=document.createElement('input');
+    cb.type='checkbox';cb.checked=custom[name]!==false;
+    cb.addEventListener('change',function(){
+      var c=getCustom();c[name]=cb.checked;
+      try{sessionStorage.setItem(CUSTOM_KEY,JSON.stringify(c));}catch(e){}
+      applyCustomPanels();
+    });
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(' '+name));
+    list.appendChild(label);
+  });
+}
+document.getElementById('customize-btn').addEventListener('click',function(){
+  renderCustomize();
+  document.getElementById('customize-panel').classList.remove('hidden');
+});
+document.getElementById('customize-close').addEventListener('click',function(){
+  document.getElementById('customize-panel').classList.add('hidden');
+});
+
+/* ---------- Sortable tables (used by the configurations table) ---------- */
 document.querySelectorAll('table[data-sortable]').forEach(function(t){
   var ths=t.querySelectorAll('thead th');var asc=true,last=-1;
   ths.forEach(function(th,idx){th.addEventListener('click',function(){
-    var tb=t.querySelector('tbody');var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
+    var tb=t.querySelector('tbody');if(!tb)return;
+    var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
     asc=(last===idx)?!asc:true;last=idx;
     rows.sort(function(a,b){var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();var nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny))return asc?nx-ny:ny-nx;return asc?x.localeCompare(y):y.localeCompare(x);});
     rows.forEach(function(r){tb.appendChild(r);});
   });});
 });
-document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-  inp.addEventListener('input',function(){
-    var q=inp.value.toLowerCase();var tb=document.getElementById(inp.getAttribute('data-filter-for'));if(!tb)return;
-    tb.querySelectorAll('tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none';});
-  });
-});
-document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
-document.querySelectorAll('.wizard').forEach(function(w){
-  var steps=w.querySelectorAll('.wstep');var i=0;
-  function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
-  w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
-  w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
-  w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast('Demo only: no deployment was started. Nothing was changed on any device.');show(0);});});
-  show(0);
-});
-var so=document.getElementById('signout');if(so)so.addEventListener('click',function(){toast('Demo only: sign out returns to the Endpoint login in the live home page.');});
+
+/* ---------- Init: restore a session if one exists, otherwise show login ---------- */
+(function init(){
+  renderNotifs();
+  var s=getSession();
+  if(s&&s.user){showApp(s);}
+  else{showLogin();setTab('summary');}
+})();
 })();
 </script>
-
 </body>
 </html>
