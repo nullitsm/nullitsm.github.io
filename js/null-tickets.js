@@ -970,6 +970,38 @@
     return req(API + "/feature-flags/" + encodeURIComponent(key) + "/evaluate");
   }
 
+  /* ---------------- on-call schedules ---------------- */
+  function listOnCallSchedules() {
+    return req(q(API + "/on-call/schedules", { limit: 500 }));
+  }
+  function getOnCallSchedule(id) {
+    return req(API + "/on-call/schedules/" + encodeURIComponent(id));
+  }
+  function createOnCallSchedule(body) {
+    return req(API + "/on-call/schedules", { method: "POST", body: body });
+  }
+  function updateOnCallSchedule(id, body) {
+    return req(API + "/on-call/schedules/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteOnCallSchedule(id) {
+    return req(API + "/on-call/schedules/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function currentOnCall() {
+    return req(API + "/on-call/current");
+  }
+  function createOnCallOverride(scheduleId, body) {
+    return req(API + "/on-call/schedules/" + encodeURIComponent(scheduleId) + "/overrides",
+      { method: "POST", body: body });
+  }
+  function updateOnCallOverride(scheduleId, overrideId, body) {
+    return req(API + "/on-call/schedules/" + encodeURIComponent(scheduleId) +
+      "/overrides/" + encodeURIComponent(overrideId), { method: "PATCH", body: body });
+  }
+  function deleteOnCallOverride(scheduleId, overrideId) {
+    return req(API + "/on-call/schedules/" + encodeURIComponent(scheduleId) +
+      "/overrides/" + encodeURIComponent(overrideId), { method: "DELETE" });
+  }
+
   function unreadCount() {
     return req(API + "/notifications/unread-count").then(function (d) {
       if (d && typeof d.unread === "number") return d.unread;
@@ -1187,6 +1219,7 @@
     "null-itsm-reporting.html": "reports",
     "null-itsm-templates.html": "templates",
     "null-itsm-releases.html": "releases",
+    "null-itsm-on-call.html": "oncall",
     "null-itsm-platform-settings.html": "organizations",
     "null-itsm-assignment-groups.html": "assignment_groups",
     "null-itsm-organization-users.html": "users",
@@ -1199,7 +1232,7 @@
     sla: "Service Level Management", incidents: "Major Incidents",
     workflows: "Workflows", forms: "Forms", reporting: "Reporting",
     templates: "Templates",
-    releases: "Releases",
+    releases: "Releases", oncall: "On-Call",
     organizations: "Platform Settings", assignment_groups: "Assignment Groups",
     users: "Organization Users",
   };
@@ -2607,6 +2640,15 @@
   NS.updateFeatureFlag = updateFeatureFlag;
   NS.deleteFeatureFlag = deleteFeatureFlag;
   NS.evaluateFeatureFlag = evaluateFeatureFlag;
+  NS.listOnCallSchedules = listOnCallSchedules;
+  NS.getOnCallSchedule = getOnCallSchedule;
+  NS.createOnCallSchedule = createOnCallSchedule;
+  NS.updateOnCallSchedule = updateOnCallSchedule;
+  NS.deleteOnCallSchedule = deleteOnCallSchedule;
+  NS.currentOnCall = currentOnCall;
+  NS.createOnCallOverride = createOnCallOverride;
+  NS.updateOnCallOverride = updateOnCallOverride;
+  NS.deleteOnCallOverride = deleteOnCallOverride;
   NS.unreadCount = unreadCount;
   NS.listNotifications = listNotifications;
   NS.markRead = markRead;
