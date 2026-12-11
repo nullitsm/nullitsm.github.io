@@ -23,20 +23,20 @@ alerts, or keys were invented. No Service data appears on any page.
 | # | Interface from Miah's Dec 10, 19:29 EST message | NULL file | Status |
 |---|--------------------------------------------------|-----------|--------|
 | 1 | Home dashboard: config status, OS distribution, software inventory, system health, patch compliance, managed device statistics | `preview/null-endpoint-home-me.html` | Built |
-| 2 | Threats and Patches, Missing patches: patch identifiers, severity, affected applications, approval status, missing systems, deployment actions, filtering | `preview/null-endpoint-threats-patches.html` | Built |
-| 3 | Vulnerability management dashboard: exposure, zero-day, severity distribution, remediation | `preview/null-endpoint-vulnerabilities.html` | Built |
+| 2 | Threats and Patches: missing, installed, applicable, approved, declined, supported, superseded, failed patches, central patch repository, reliability score design, user-centric policies, third-party patching (preview UI only, see depth cycle 3) | `preview/null-endpoint-threats-patches.html` | Built |
+| 3 | Vulnerability management: exposure, zero-day mitigation workflow, high-risk and end-of-life audit, security hardening, CIS auditing, system quarantine and NAC (preview UI only, see depth cycle 3) | `preview/null-endpoint-vulnerabilities.html` | Built |
 | 4 | Vulnerability investigation: exploit status, patch availability, CVSS, affected devices, plus CISA KEV and EPSS | `preview/null-endpoint-vulnerabilities.html` (Investigate, KEV and EPSS tabs) | Built |
-| 5 | Software deployment: templates, package creation, install/uninstall, scheduling, repositories | `preview/null-endpoint-software-deployment.html` | Built |
-| 6 | Configuration management: registry, custom scripts, firewall, drive mapping, USB restrictions, security baselines | `preview/null-endpoint-configurations.html` | Built |
-| 7 | Hardware and software inventory: device records, hardware specs, installed applications, licenses, OS, ownership | `preview/null-endpoint-inventory.html` | Built |
-| 8 | Remote access and troubleshooting: remote desktop, diagnostics, system tools, connection history, session management | `preview/null-endpoint-remote.html` | Built |
+| 5 | Software deployment: template catalog, package creation, install/uninstall, scheduling, repositories, self-service portal, mobile app distribution (preview UI only, see depth cycle 3) | `preview/null-endpoint-software-deployment.html` | Built |
+| 6 | Configuration management: registry, custom scripts, firewall, drive mapping, USB restrictions, security baselines, kiosk management, user vs computer scope, scheduling and automation (preview UI only, see depth cycle 3) | `preview/null-endpoint-configurations.html` | Built |
+| 7 | Hardware and software inventory: device records, hardware specs, installed applications, licence compliance, warranty, software metering, prohibited software, certificates, power management, asset discovery (preview UI only, see depth cycle 3) | `preview/null-endpoint-inventory.html` | Built |
+| 8 | Remote access and troubleshooting: remote desktop, session protections, chat and announcements, mobile troubleshooting, admin mobile app design, system tools, connection history (preview UI only, see depth cycle 3) | `preview/null-endpoint-remote.html` | Built |
 | 9 | Application control: allowlisting, blocklisting, groups, execution policies, privilege management, discovery and categorisation, Strict Mode, child-process control, just-in-time access, conditional access (preview UI only, see depth cycle 1) | `preview/null-endpoint-application-control.html` | Built |
 | 10 | Endpoint privilege management: local admin accounts, elevation, exceptions, least-privilege | `preview/null-endpoint-privilege.html` | Built |
 | 11 | Device control: removable storage, device classes, trusted devices, blocked peripherals, policies, temporary access (preview UI only, see depth cycle 2) | `preview/null-endpoint-device-control.html` | Built |
 | 12 | Endpoint DLP: discovery and classification, DLP policies, file activity, shadowing and file tracing, BYOD containerization, quarantine and recovery (preview UI only, see depth cycle 2) | `preview/null-endpoint-dlp.html` | Built |
 | 13 | BitLocker management: encryption status and coverage, policies, recovery keys, key rotation and recovery (preview UI only, see depth cycle 2) | `preview/null-endpoint-bitlocker.html` | Built |
 | 14 | MDM: lifecycle stages, enrollment workflow, profiles, app management, content, geofencing, conditional access and email, security, kiosk and shared, rugged, remote actions (preview UI only, see depth cycle 2) | `preview/null-endpoint-mdm.html` | Built |
-| 15 | OS imaging and deployment: image repositories, templates, driver management, monitoring | `preview/null-endpoint-os-deployment.html` | Built |
+| 15 | OS imaging and deployment: image repositories, online and offline imaging, zero-touch deployment, hardware independence, user profile migration, post-deployment activities, templates, monitoring (preview UI only, see depth cycle 3) | `preview/null-endpoint-os-deployment.html` | Built |
 | 16 | EDR: alerts, behavioral detections, incident timelines, process relationships, response actions, engine status and design, telemetry schema and explorer, 30-day retention and threat hunting, insights, threat intel, playbooks, ransomware recovery, patch-driven remediation (preview UI only, see depth cycle 1) | `preview/null-endpoint-edr.html` | Built |
 
 ## References - what was viewed, what was not
@@ -323,3 +323,63 @@ rule: a dedicated tab, section, table, or form on the area page.
   interactions (tabs, sidebar sync, search and select filters, add-row forms,
   enrollment wizard, geofence preview, ZTNA evaluator, DLP classifier, DEX
   root-cause picker) passing 139 of 139. No live browser check yet.
+
+## Endpoint depth cycle 3 (Dec 11, 2026, local copy)
+
+Preview UI deepening for the remaining no-trace and named-only areas, built
+locally in a copy of the depth cycle 2 preview set. Nothing pushed or merged
+in this cycle. Functional status is unchanged in the traceability matrix:
+EP-001 to EP-010, EP-020 to EP-027, EP-063 to EP-077, EP-084 to EP-090, and
+EP-101 to EP-118 keep their partial or missing status. This cycle adds
+preview surface only, with demo-labeled rows, honest empty or Not reported
+states, and backend actions labeled unavailable. Coverage counts are preview
+UI only, using the gap report rule: a dedicated tab, section, table, or form
+on the area page. Targeted total: 36 of 58 sub-capabilities with preview UI
+before, 58 of 58 after.
+
+- Patch Management (preview UI 7 of 10 to 10 of 10):
+  `preview/null-endpoint-threats-patches.html` adds Patch Repository (sources,
+  sync state Not synchronized, verification), Reliability Score (inputs and a
+  rule-based band preview, no score shown in demo), User-Centric Policies
+  (deferral, restart choice, prompt schedule, deadline), and Third-Party
+  Patching (category catalog and approval rules), and deepens Declined
+  Patches with decline scope and review rules. The filter select blur fix is
+  preserved.
+- Vulnerability Management (preview UI 7 of 8 to 8 of 8):
+  `preview/null-endpoint-vulnerabilities.html` adds Security Hardening (every
+  check Not reported), CIS Compliance Auditing (no audit results, no
+  compliance claimed), and System Quarantine and NAC (triggers, release
+  rules, rule-based decision preview, nothing quarantined), and deepens
+  Zero-Day Threats with a mitigation workflow and High-Risk Software with an
+  end-of-life audit. The demo sign-in role default fix is preserved.
+- Asset Management (preview UI 5 of 9 to 9 of 9):
+  `preview/null-endpoint-inventory.html` adds Software Metering (usage Not
+  reported), Prohibited Software rules, Certificates, Power Management, and
+  Asset Discovery, and deepens Licenses with licence compliance checks and
+  Ownership with warranty management (Not recorded for both demo endpoints).
+- Application Distribution (preview UI 4 of 6 to 6 of 6):
+  `preview/null-endpoint-software-deployment.html` deepens Templates with a
+  template catalog and adds Self-Service Portal and Mobile App Distribution.
+- Remote Access (preview UI 3 of 7 to 7 of 7):
+  `preview/null-endpoint-remote.html` adds Session Protections, Chat and
+  Announcements, Mobile Troubleshooting, and Admin Mobile App design.
+- OS Deployment (preview UI 2 of 6 to 6 of 6):
+  `preview/null-endpoint-os-deployment.html` adds Online and Offline Imaging,
+  Zero-Touch Deployment, Hardware Independence, User Profile Migration, and
+  Post-Deployment Activities.
+- Configuration Management (preview UI 3 of 6 to 6 of 6):
+  `preview/null-endpoint-configurations.html` adds Kiosk Management, User vs
+  Computer scope with a precedence rule preview, and Scheduling and
+  Automation.
+- Reporting and Auditing (preview UI 5 of 6 to 6 of 6):
+  `preview/null-endpoint-reports.html` adds Security Reports and Compliance
+  Report Templates (no compliance claimed) and deepens Custom Queries with a
+  query builder that composes query text locally and runs nowhere.
+- All eight pages keep the single-file standalone format, inlined CSS, Jade
+  accent, black navigation, and working tabs, sidebar sync, search and select
+  filters, sortable tables, add-row demo forms, rule-based evaluators labeled
+  not enforced, and toasts. Verified locally: node-check clean on all 25
+  pages (29 scripts), 693 internal links with 0 broken and all 25 pages
+  reachable, no vendor names or em dashes on the eight changed pages, and
+  headless Chromium smoke tests of the new interactions passing 114 of 114.
+  No live or headed browser check yet.

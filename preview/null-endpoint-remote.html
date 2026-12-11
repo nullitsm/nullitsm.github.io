@@ -74,14 +74,14 @@ textarea{min-height:80px}
 </header>
 <nav class="global" aria-label="Endpoint console"><a href="null-endpoint-home-me.html">Home</a><a href="null-endpoint-configurations.html">Configurations</a><a href="null-endpoint-threats-patches.html">Threats and Patches</a><a href="null-endpoint-vulnerabilities.html">Vulnerabilities</a><a href="null-endpoint-deployment-policies.html">Deployment Policies</a><a href="null-endpoint-software-deployment.html">Software Deployment</a><a href="null-endpoint-os-deployment.html">OS Deployment</a><a href="null-endpoint-inventory.html">Inventory</a><a href="null-endpoint-dex.html">DEX</a><a href="null-endpoint-mdm.html">MDM</a><a href="null-endpoint-admin.html">Admin</a><a href="null-endpoint-role-admin.html">Role Admin</a><a href="null-endpoint-remote.html" class="on">Tools</a><a href="null-endpoint-agent.html">Agent</a><a href="null-endpoint-browser-security.html">Browsers</a><a href="null-endpoint-application-control.html">Application Control</a><a href="null-endpoint-privilege.html">Privilege</a><a href="null-endpoint-device-control.html">Device Control</a><a href="null-endpoint-dlp.html">Endpoint DLP</a><a href="null-endpoint-bitlocker.html">BitLocker</a><a href="null-endpoint-edr.html">EDR</a><a href="null-endpoint-ngav.html">NGAV</a><a href="null-endpoint-ztna.html">ZTNA</a><a href="null-endpoint-reports.html">Reports</a></nav>
 <div class="shell">
-<aside><h2>Remote</h2><ul><li><button type="button" class="on" data-side="sessions">Remote Sessions</button></li><li><button type="button" class="" data-side="tools">System Tools</button></li><li><button type="button" class="" data-side="history">Connection History</button></li></ul></aside>
+<aside><h2>Remote</h2><ul><li><button type="button" class="on" data-side="sessions">Remote Sessions</button></li><li><button type="button" class="" data-side="tools">System Tools</button></li><li><button type="button" class="" data-side="history">Connection History</button></li><li><button type="button" class="" data-side="protections">Session Protections</button></li><li><button type="button" class="" data-side="chat">Chat and Announcements</button></li><li><button type="button" class="" data-side="mobile">Mobile Troubleshooting</button></li><li><button type="button" class="" data-side="adminmobile">Admin Mobile App</button></li></ul></aside>
 <main>
 <div class="eyebrow">NULL Endpoint - Tools</div>
 <h1>Remote Access and Troubleshooting</h1>
-<p class="sub">Authorized remote desktop, device diagnostics, system tools, and session history.</p>
-<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="sessions" aria-selected="true">Remote Sessions</button><button type="button" class="" role="tab" data-tab="tools" aria-selected="false">System Tools</button><button type="button" class="" role="tab" data-tab="history" aria-selected="false">Connection History</button></div>
+<p class="sub">Authorized remote desktop, session protections, chat and announcements, mobile troubleshooting, admin mobile access, system tools, and session history.</p>
+<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="sessions" aria-selected="true">Remote Sessions</button><button type="button" class="" role="tab" data-tab="tools" aria-selected="false">System Tools</button><button type="button" class="" role="tab" data-tab="history" aria-selected="false">Connection History</button><button type="button" class="" role="tab" data-tab="protections" aria-selected="false">Session Protections</button><button type="button" class="" role="tab" data-tab="chat" aria-selected="false">Chat and Announcements</button><button type="button" class="" role="tab" data-tab="mobile" aria-selected="false">Mobile Troubleshooting</button><button type="button" class="" role="tab" data-tab="adminmobile" aria-selected="false">Admin Mobile App</button></div>
 
-<div class="banners" data-tabs="sessions tools history">
+<div class="banners" data-tabs="sessions tools history protections chat mobile adminmobile">
 <div class="banner"><div class="lab">Devices available</div><div class="big">2</div><div class="note">Both demo endpoints are enrolled.</div></div>
 <div class="banner"><div class="lab">Active sessions</div><div class="big">0</div><div class="note">No active remote sessions.</div></div>
 <div class="banner"><div class="lab">Sessions recorded</div><div class="big">0</div><div class="note">No recorded sessions in demo.</div></div>
@@ -111,6 +111,10 @@ textarea{min-height:80px}
 <p class="empty">No remote sessions in demo. History will list each session with the technician, device, start and end time, and a link to the recording.</p>
 </div>
 
+<div class="panel" data-tabs="protections"><div class="head"><h3>Session Protections</h3><span class="badge">Design only, no session exists</span></div><p class="note">Every remote session is gated by consent, identity, and recording rules set here. No session can start from this preview, so these controls are shown as design defaults and are not enforced.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="rm-prot" aria-label="Search"><select data-filter-select="rm-prot" data-filter-attr="data-ctl" aria-label="control type"><option value="">All</option><option value="consent">Consent</option><option value="privacy">Privacy</option><option value="audit">Audit</option><option value="identity">Identity</option></select><span class="note" data-count-for="rm-prot"></span></div><table id="rm-prot" data-sortable><thead><tr><th>Control</th><th>Rule</th><th>Applies to</th><th>State</th></tr></thead><tbody><tr data-ctl="consent"><td>User consent prompt</td><td>User accepts before control starts</td><td>All sessions</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-ctl="consent"><td>Unattended access</td><td>Off by default, per-device opt-in only</td><td>Managed devices</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-ctl="privacy"><td>Screen blackout</td><td>Blank the local display during control</td><td>Desktop sessions</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-ctl="privacy"><td>Keyboard and mouse lock</td><td>Lock local input during control</td><td>Desktop sessions</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-ctl="audit"><td>Session recording</td><td>Record and retain per policy</td><td>All sessions</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-ctl="audit"><td>File transfer log</td><td>Log every transferred file name and direction</td><td>Desktop sessions</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-ctl="identity"><td>Technician re-authentication</td><td>Step-up sign-in before connect</td><td>All sessions</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><div class="formgrid"><div><label>Session type preview</label><select data-d3-eval-for="rm-prot-out"><option value="Rule preview: consent prompt first, recording on, blackout and input lock available. Deterministic rules, not enforced. No session was started.">Attended desktop session</option><option value="Rule preview: blocked unless the device has an unattended opt-in and the technician re-authenticates. Deterministic rules, not enforced. No session was started.">Unattended device</option><option value="Rule preview: view and diagnostics only where the platform allows, consent prompt first, no input lock. Deterministic rules, not enforced. No session was started.">Mobile device</option></select></div></div><p class="note" id="rm-prot-out" role="status"></p><form data-add-to="rm-prot"><div class="formgrid"><div><label>Control</label><input type="text" placeholder="Example: Clipboard sharing" data-cell></div><div><label>Rule</label><input type="text" placeholder="Example: Off during control" data-cell></div><div><label>Applies to</label><select data-cell><option>All sessions</option><option>Desktop sessions</option><option>Mobile sessions</option></select></div></div><p><button class="btn" type="submit">Add Control (demo)</button></p></form></div>
+<div class="panel" data-tabs="chat"><div class="head"><h3>Chat and Announcements</h3><span class="badge">Design only, nothing sent</span></div><p class="note">Technicians can chat with the signed-in user during a session and send announcements to users or devices, immediately or scheduled. Nothing is sent from this preview.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="rm-chat" aria-label="Search"><select data-filter-select="rm-chat" data-filter-attr="data-mt" aria-label="message type"><option value="">All</option><option value="chat">Chat</option><option value="announce">Announcement</option></select><span class="note" data-count-for="rm-chat"></span></div><table id="rm-chat" data-sortable><thead><tr><th>Message type</th><th>Audience</th><th>Timing</th><th>State</th></tr></thead><tbody><tr data-mt="chat"><td>In-session chat</td><td>Signed-in user</td><td>During session only</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-mt="announce"><td>Urgent announcement</td><td>Selected devices</td><td>Immediate, full-screen</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-mt="announce"><td>Scheduled notice</td><td>Device group</td><td>Scheduled window</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-mt="announce"><td>Restart reminder</td><td>Devices with pending restart</td><td>Before deadline</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><div class="head"><h3>Compose Announcement</h3><span class="badge grey">Demo form</span></div><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="rm-sent" aria-label="Search"><span class="note" data-count-for="rm-sent"></span></div><table id="rm-sent" data-sortable><thead><tr><th>Audience</th><th>Message</th><th>Timing</th><th>Status</th></tr></thead><tbody><tr data-empty-row><td colspan="4">No records in demo.</td></tr></tbody></table><form data-add-to="rm-sent"><div class="formgrid"><div><label>Audience</label><select data-cell><option>All managed endpoints (2)</option><option>Mac workstation</option><option>iPhone</option></select></div><div><label>Message</label><input type="text" placeholder="Example: Restart tonight at 10 pm" data-cell></div><div><label>Timing</label><select data-cell><option>Immediate</option><option>Scheduled</option></select></div></div><p><button class="btn" type="submit">Queue Announcement (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: announcements need the backend messaging service. Nothing was sent.">Send Announcement (demo)</button></p></div>
+<div class="panel" data-tabs="mobile"><div class="head"><h3>Mobile Troubleshooting</h3><span class="badge">Diagnostics Not reported</span></div><p class="note">Mobile troubleshooting collects device diagnostics, checks profile and app state, and guides the user through fixes the platform does not allow remotely. The demo iPhone reports no diagnostics, so every check reads Not reported.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="rm-mob" aria-label="Search"><span class="note" data-count-for="rm-mob"></span></div><table id="rm-mob" data-sortable><thead><tr><th>Check</th><th>Device</th><th>Result</th><th>Guidance</th></tr></thead><tbody><tr><td>Profile installed</td><td>iPhone</td><td>Not reported</td><td>Re-push profile if missing</td></tr><tr><td>Managed apps present</td><td>iPhone</td><td>Not reported</td><td>Reinstall missing managed apps</td></tr><tr><td>OS version current</td><td>iPhone</td><td>iOS 27.3 reported at enrollment</td><td>Prompt update if behind policy</td></tr><tr><td>Storage headroom</td><td>iPhone</td><td>Not reported</td><td>Guide user to free space</td></tr><tr><td>Network reachability</td><td>iPhone</td><td>Not reported</td><td>Check Wi-Fi and cellular path</td></tr></tbody></table><form data-add-to="rm-mob"><div class="formgrid"><div><label>Check</label><input type="text" placeholder="Example: Battery health" data-cell></div><div><label>Device</label><select data-cell><option>iPhone</option><option>Mac workstation</option></select></div><div><label>Result</label><select data-cell><option>Not reported</option><option>Pass</option><option>Fail</option></select></div></div><p><button class="btn" type="submit">Add Check (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: diagnostics need the agent and backend. Nothing was collected.">Collect Diagnostics (demo)</button></p></div>
+<div class="panel" data-tabs="adminmobile"><div class="head"><h3>Admin Mobile App</h3><span class="badge">Design only, no app exists</span></div><p class="note">A companion admin app would let technicians approve requests, check device state, and start consented sessions from a phone. No admin app exists in this preview and no device is enrolled for admin access.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="rm-admin" aria-label="Search"><select data-filter-select="rm-admin" data-filter-attr="data-cap" aria-label="capability"><option value="">All</option><option value="view">View</option><option value="approve">Approve</option><option value="session">Session</option><option value="announce">Announce</option></select><span class="note" data-count-for="rm-admin"></span></div><table id="rm-admin" data-sortable><thead><tr><th>Capability</th><th>Access rule</th><th>State</th></tr></thead><tbody><tr data-cap="view"><td>Device and alert view</td><td>Read-only by default</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-cap="approve"><td>Approve deployment and elevation requests</td><td>Step-up sign-in per approval</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-cap="session"><td>Start consented remote session</td><td>Same consent and recording rules as desktop</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-cap="announce"><td>Send announcement</td><td>Role-gated, audited</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="rm-admin-dev" aria-label="Search"><span class="note" data-count-for="rm-admin-dev"></span></div><table id="rm-admin-dev" data-sortable><thead><tr><th>Admin device</th><th>Platform</th><th>Enrolled</th><th>Last sign-in</th></tr></thead><tbody><tr data-empty-row><td colspan="4">No records in demo.</td></tr></tbody></table><form data-add-to="rm-admin-dev"><div class="formgrid"><div><label>Admin device</label><input type="text" placeholder="Example: Technician phone" data-cell></div><div><label>Platform</label><select data-cell><option>iOS</option><option>Android</option></select></div><div><label>Enrolled</label><select data-cell><option>Not enrolled</option><option>Pending</option></select></div></div><p><button class="btn" type="submit">Add Admin Device (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: admin app enrollment needs the backend identity service. Nothing was enrolled.">Enroll Admin Device (demo)</button></p></div>
 <p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Compliant. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout pattern follows the approved home and login references, NULL branding only. </p>
 </main>
 </div>
@@ -121,41 +125,71 @@ textarea{min-height:80px}
 var toastEl=document.getElementById('toast'),timer=null;
 function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3000);}
 window.__toast=toast;
-document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var name=b.getAttribute('data-tab');
+function showTab(name){
   document.querySelectorAll('.tabs [data-tab]').forEach(function(x){var on=x.getAttribute('data-tab')===name;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-side')===name);});
   document.querySelectorAll('[data-tabs]').forEach(function(p){var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);p.style.display=tags.indexOf(name)>=0?'':'none';});
-});});
-document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-  var name=b.getAttribute('data-side');
-  document.querySelectorAll('[data-side-panel]').forEach(function(p){p.style.display=p.getAttribute('data-side-panel')===name?'':'none';});
-});});
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
+document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-side'));});});
+document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-goto'));});});
+function applyFilters(table){
+  var q='',sel=null,attr=null;
+  document.querySelectorAll('[data-filter-for="'+table.id+'"]').forEach(function(i){q=i.value.toLowerCase();});
+  document.querySelectorAll('[data-filter-select="'+table.id+'"]').forEach(function(s){sel=s.value;attr=s.getAttribute('data-filter-attr');});
+  var rows=Array.prototype.slice.call(table.querySelectorAll('tbody tr:not([data-empty-row])'));
+  var shown=0;
+  rows.forEach(function(r){
+    var ok=(!q||r.textContent.toLowerCase().indexOf(q)>=0)&&(!sel||r.getAttribute(attr)===sel);
+    r.style.display=ok?'':'none';if(ok)shown++;
+  });
+  document.querySelectorAll('[data-count-for="'+table.id+'"]').forEach(function(c){
+    c.textContent=rows.length?('Showing '+shown+' of '+rows.length+' demo rows'):'';
+  });
+  var empty=table.querySelector('[data-empty-row]');
+  if(empty)empty.style.display=rows.length?'none':'';
+  return shown;
+}
+document.querySelectorAll('[data-filter-for]').forEach(function(inp){
+  inp.addEventListener('input',function(){var t=document.getElementById(inp.getAttribute('data-filter-for'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('[data-filter-select]').forEach(function(s){
+  s.addEventListener('change',function(){var t=document.getElementById(s.getAttribute('data-filter-select'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('table[id]').forEach(applyFilters);
 document.querySelectorAll('table[data-sortable]').forEach(function(t){
-  var ths=t.querySelectorAll('thead th');var asc=true,last=-1;
-  ths.forEach(function(th,idx){th.addEventListener('click',function(){
-    var tb=t.querySelector('tbody');var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
+  var asc=true,last=-1;
+  t.querySelectorAll('thead th').forEach(function(th,idx){th.addEventListener('click',function(){
+    var tb=t.querySelector('tbody');
+    var rows=Array.prototype.slice.call(tb.querySelectorAll('tr:not([data-empty-row])'));
     asc=(last===idx)?!asc:true;last=idx;
     rows.sort(function(a,b){var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();var nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny))return asc?nx-ny:ny-nx;return asc?x.localeCompare(y):y.localeCompare(x);});
     rows.forEach(function(r){tb.appendChild(r);});
   });});
 });
-document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-  inp.addEventListener('input',function(){
-    var q=inp.value.toLowerCase();var tb=document.getElementById(inp.getAttribute('data-filter-for'));if(!tb)return;
-    tb.querySelectorAll('tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none';});
-  });
-});
 document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
-document.querySelectorAll('.wizard').forEach(function(w){
-  var steps=w.querySelectorAll('.wstep');var i=0;
-  function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
-  w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
-  w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
-  w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast('Demo only: no deployment was started. Nothing was changed on any device.');show(0);});});
-  show(0);
-});
+document.querySelectorAll('[data-demo-form]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();toast(f.getAttribute('data-demo-form'));});});
 var so=document.getElementById('signout');if(so)so.addEventListener('click',function(){toast('Demo only: sign out returns to the Endpoint login in the live home page.');});
+showTab('sessions');
+
+document.querySelectorAll('[data-add-to]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+ var t=document.getElementById(f.getAttribute('data-add-to'));if(!t)return;
+ var vals=[];f.querySelectorAll('[data-cell]').forEach(function(i){vals.push(i.value.trim()||'Not set');});
+ var tr=document.createElement('tr');
+ vals.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+ var td=document.createElement('td');td.innerHTML='<span class="badge gold">Demo, not saved</span>';tr.appendChild(td);
+ var empty=t.querySelector('[data-empty-row]');if(empty)empty.remove();
+ t.querySelector('tbody').appendChild(tr);f.reset();
+ toast('Demo only: row added in this page only. Nothing was saved or deployed.');});});
+document.querySelectorAll('.wizard').forEach(function(w){var steps=w.querySelectorAll('.wstep');var i=0;
+ function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});
+  w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
+ w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
+ w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
+ w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-finish'));show(0);});});
+ show(0);});
+
+document.querySelectorAll('[data-d3-eval-for]').forEach(function(s){function upd(){var o=document.getElementById(s.getAttribute('data-d3-eval-for'));if(o)o.textContent=s.value;}s.addEventListener('change',upd);upd();});
 })();
 </script>
 
