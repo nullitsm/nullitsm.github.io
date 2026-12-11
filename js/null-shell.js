@@ -85,7 +85,8 @@
       { label: 'Workflows', href: 'null-itsm-workflows.html' },
       { label: 'Forms', href: 'null-itsm-forms.html' },
       { label: 'Reporting', href: 'null-itsm-reporting.html' },
-      { label: 'Templates', href: 'null-itsm-templates.html' }
+      { label: 'Templates', href: 'null-itsm-templates.html' },
+      { label: 'Releases', href: 'null-itsm-releases.html' }
     ] }],
     endpoints: [{ section: 'IT Operations', items: [
       { label: 'Endpoints', href: 'null-itsm-endpoints.html' },

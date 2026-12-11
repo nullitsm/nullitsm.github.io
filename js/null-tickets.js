@@ -930,6 +930,35 @@
       { method: "POST", body: body });
   }
 
+  /* ---------------- releases and feature flags (internal) ---------------- */
+  function listReleases() {
+    return req(q(API + "/releases", { limit: 500 }));
+  }
+  function createRelease(body) {
+    return req(API + "/releases", { method: "POST", body: body });
+  }
+  function updateRelease(id, body) {
+    return req(API + "/releases/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteRelease(id) {
+    return req(API + "/releases/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function listFeatureFlags() {
+    return req(q(API + "/feature-flags", { limit: 500 }));
+  }
+  function createFeatureFlag(body) {
+    return req(API + "/feature-flags", { method: "POST", body: body });
+  }
+  function updateFeatureFlag(key, body) {
+    return req(API + "/feature-flags/" + encodeURIComponent(key), { method: "PATCH", body: body });
+  }
+  function deleteFeatureFlag(key) {
+    return req(API + "/feature-flags/" + encodeURIComponent(key), { method: "DELETE" });
+  }
+  function evaluateFeatureFlag(key) {
+    return req(API + "/feature-flags/" + encodeURIComponent(key) + "/evaluate");
+  }
+
   function unreadCount() {
     return req(API + "/notifications/unread-count").then(function (d) {
       if (d && typeof d.unread === "number") return d.unread;
@@ -1146,6 +1175,7 @@
     "null-itsm-forms.html": "forms",
     "null-itsm-reporting.html": "reports",
     "null-itsm-templates.html": "templates",
+    "null-itsm-releases.html": "releases",
     "null-itsm-platform-settings.html": "organizations",
     "null-itsm-assignment-groups.html": "assignment_groups",
     "null-itsm-organization-users.html": "users",
@@ -1158,6 +1188,7 @@
     sla: "Service Level Management", incidents: "Major Incidents",
     workflows: "Workflows", forms: "Forms", reporting: "Reporting",
     templates: "Templates",
+    releases: "Releases",
     organizations: "Platform Settings", assignment_groups: "Assignment Groups",
     users: "Organization Users",
   };
@@ -2553,6 +2584,15 @@
   NS.deleteSurvey = deleteSurvey;
   NS.listSurveyResponses = listSurveyResponses;
   NS.submitSurveyResponse = submitSurveyResponse;
+  NS.listReleases = listReleases;
+  NS.createRelease = createRelease;
+  NS.updateRelease = updateRelease;
+  NS.deleteRelease = deleteRelease;
+  NS.listFeatureFlags = listFeatureFlags;
+  NS.createFeatureFlag = createFeatureFlag;
+  NS.updateFeatureFlag = updateFeatureFlag;
+  NS.deleteFeatureFlag = deleteFeatureFlag;
+  NS.evaluateFeatureFlag = evaluateFeatureFlag;
   NS.unreadCount = unreadCount;
   NS.listNotifications = listNotifications;
   NS.markRead = markRead;
