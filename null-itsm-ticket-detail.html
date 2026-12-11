@@ -271,7 +271,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
 .composer .cmode button.on{background:var(--purple);border-color:var(--purple);color:#fff;font-weight:600}
 .composer .cfoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .composer .cfoot .hint{font-size:12px;color:var(--muted)}
-.d-menu{position:absolute;z-index:60;background:#fff;border:1px solid var(--line2);border-radius:9px;box-shadow:0 8px 24px rgba(23,26,31,.18);padding:6px;min-width:210px}
+.d-menu{position:absolute;z-index:60;background:var(--card);border:1px solid var(--line2);border-radius:9px;box-shadow:0 8px 24px rgba(23,26,31,.18);padding:6px;min-width:210px}
 .d-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:6px 10px;font-size:13.5px;border-radius:6px;cursor:pointer;color:var(--ink)}
 .d-menu button:hover{background:var(--paper2)}
 .d-menu .sep{height:1px;background:var(--line);margin:5px 4px}
@@ -1072,7 +1072,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
          same as the backend: it stays there until it is submitted
          again. */
       rec.status = "draft";
-      addActivity("CAB approval rejected by " + me() + ". Change back to Draft for rework.", "approval");
+      addActivity("CAB approval rejected by " + me() + ". Change back to Draft for rework." + (c ? " Comment: " + c : ""), "approval");
       render(); toast("Change rejected. It is back to draft.");
     });
   }
@@ -1159,7 +1159,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       }
       rec.approvals.push({ decision:"rejected", by:me(), at:"Just now", comment:c });
       rec.status = "draft";
-      addActivity("CAB approval rejected by " + me() + ". Change back to Draft for rework.", "approval");
+      addActivity("CAB approval rejected by " + me() + ". Change back to Draft for rework." + (c ? " Comment: " + c : ""), "approval");
       wrap.remove(); rejectModal = null;
       render(); toast("Change " + id + " rejected. It is back to draft.");
     });
@@ -1418,6 +1418,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var pad = function(n){ return String(n).padStart(2,"0"); };
     return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
   }
+  /* Demo-mode display string for the implementation window, mirroring
+     apiChangeWindow above: a set window range wins, then the scheduled
+     start, then a lone window start. */
+  function demoChangeWhen(r){
+    var fmt = (window.NULLTickets && window.NULLTickets.fmtDateTime) ? window.NULLTickets.fmtDateTime : null;
+    if(!fmt) return r.when || "—";
+    if(r.windowStart && r.windowEnd) return fmt(r.windowStart) + " to " + fmt(r.windowEnd);
+    if(r.scheduledAt) return fmt(r.scheduledAt);
+    if(r.windowStart) return fmt(r.windowStart);
+    return r.when || "—";
+  }
   function openEditChangeDialog(){
     if(editChangeModal){ editChangeModal.remove(); editChangeModal = null; }
     var isApi = apiMode && !!apiChange;
@@ -1431,6 +1442,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var typeKey = String(isApi ? (src.type || "normal") : (src.type || "Normal")).toLowerCase();
     var typeLabel = isApi ? ({ normal:"Normal", standard:"Standard", emergency:"Emergency" }[typeKey] || "Normal") : (src.type || "Normal");
     var whenVal = toLocalInput(isApi ? (src.scheduled_at || "") : (src.scheduledAt || ""));
+    var winStartVal = toLocalInput(isApi ? (src.implementation_window_start || "") : (src.windowStart || ""));
+    var winEndVal = toLocalInput(isApi ? (src.implementation_window_end || "") : (src.windowEnd || ""));
     var plan = isApi ? (src.rollback_plan || "") : (src.rollbackPlan || "");
     var riskOpts = (isApi ? ["Low","Medium","High"] : ["Low","Normal","Medium","High"]).map(function(r){
       return '<option value="' + r.toLowerCase() + '"' + (r === riskLabel ? ' selected' : '') + '>' + r + '</option>';
@@ -1445,7 +1458,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     wrap.className = "modal-wrap";
     wrap.style.display = "flex";
     wrap.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Edit change">' +
-      '<h2>Edit change</h2><p class="msub">Update the title, description, risk, priority, type, schedule, or rollback plan. Status changes stay on the Update menu.</p>' +
+      '<h2>Edit change</h2><p class="msub">Update the title, description, risk, priority, type, schedule, implementation window, or rollback plan. Status changes stay on the Update menu.</p>' +
       '<div class="field"><label for="ecTitle">Title</label><input id="ecTitle" value="' + esc(title) + '" /></div>' +
       '<p class="form-err" id="ecError" hidden>Give the change a title first.</p>' +
       '<div class="field"><label for="ecDesc">Description</label><textarea id="ecDesc">' + esc(desc) + '</textarea></div>' +
@@ -1453,6 +1466,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       '<div class="field"><label for="ecPri">Priority</label><select id="ecPri">' + priOpts + '</select></div></div>' +
       '<div class="field"><label for="ecType">Type</label><select id="ecType">' + typeOpts + '</select></div>' +
       '<div class="field"><label for="ecWhen">Scheduled start</label><input id="ecWhen" type="datetime-local" value="' + esc(whenVal) + '" /></div>' +
+      '<div class="form-row"><div class="field"><label for="ecWinStart">Implementation window start</label><input id="ecWinStart" type="datetime-local" value="' + esc(winStartVal) + '" /></div>' +
+      '<div class="field"><label for="ecWinEnd">Implementation window end</label><input id="ecWinEnd" type="datetime-local" value="' + esc(winEndVal) + '" /></div></div>' +
       '<div class="field"><label for="ecPlan">Rollback plan</label><textarea id="ecPlan">' + esc(plan) + '</textarea></div>' +
       '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn-ghost" id="ecCancel">Cancel</button>' +
       '<button type="button" class="btn-primary" id="ecSave">Save Changes</button></div></div>';
@@ -1468,11 +1483,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var p = wrap.querySelector("#ecPri").value;
       var ty = wrap.querySelector("#ecType").value;
       var w = wrap.querySelector("#ecWhen").value;
+      var ws = wrap.querySelector("#ecWinStart").value;
+      var we = wrap.querySelector("#ecWinEnd").value;
       var planVal = wrap.querySelector("#ecPlan").value.trim();
       if(isApi){
         var saveBtn = wrap.querySelector("#ecSave");
         saveBtn.disabled = true;
-        window.NULLTickets.updateChange(apiRecordUuid, { title:t, description:d || null, risk:r, priority:p, type:ty, scheduled_at:w ? new Date(w).toISOString() : null, rollback_plan:planVal || null }).then(function(){
+        window.NULLTickets.updateChange(apiRecordUuid, { title:t, description:d || null, risk:r, priority:p, type:ty, scheduled_at:w ? new Date(w).toISOString() : null, implementation_window_start:ws ? new Date(ws).toISOString() : null, implementation_window_end:we ? new Date(we).toISOString() : null, rollback_plan:planVal || null }).then(function(){
           wrap.remove(); editChangeModal = null;
           return apiReloadChange();
         }).then(function(){ toast("Change " + apiChange.number + " updated."); })
@@ -1484,10 +1501,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rec.priority = { low:"Low", medium:"Medium", high:"High", critical:"Critical" }[p] || "Medium";
       rec.type = { normal:"Normal", standard:"Standard", emergency:"Emergency", major:"Major" }[ty] || "Normal";
       rec.rollbackPlan = planVal;
-      if(w){
-        rec.scheduledAt = new Date(w).toISOString();
-        if(window.NULLTickets && window.NULLTickets.fmtDateTime) rec.when = window.NULLTickets.fmtDateTime(rec.scheduledAt);
-      }
+      if(w) rec.scheduledAt = new Date(w).toISOString();
+      if(ws) rec.windowStart = new Date(ws).toISOString();
+      if(we) rec.windowEnd = new Date(we).toISOString();
+      if(w || ws || we) rec.when = demoChangeWhen(rec);
       addActivity("Details updated by " + me() + ".", "update");
       wrap.remove(); editChangeModal=null;
       render(); toast("Change " + id + " updated.");
@@ -1940,6 +1957,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(meta.status){
         var st = apiRecordKind === "problem" ? window.NULLTickets.problemStatusLabel(meta.status) : window.NULLTickets.changeStatusLabel(meta.status);
         text = text.replace(/\.$/, "") + ": status " + st + ".";
+      }
+      if(e.action === "change.rejected" && meta.comment){
+        text = text.replace(/\.$/, "") + ". Comment: " + String(meta.comment);
       }
       return [text, window.NULLTickets.displayName(e.actor_id), window.NULLTickets.relTime(e.created_at), inferKind(text)];
     });

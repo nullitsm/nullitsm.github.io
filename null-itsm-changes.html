@@ -587,9 +587,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
      decision is pending (demo pending + CAB, or pending_approval), roll
      back only from a state the backend can roll back (implementing,
      implemented, failed; the demo equivalents are in progress and
-     completed). */
+     completed), and cancel only from a state the backend PATCH
+     transition map allows (draft, pending, pending_approval, approved,
+     scheduled; the demo "pending" state is the pending_approval
+     equivalent). */
   function canReject(c){ return c.status === "pending_approval" || (c.status === "pending" && !!c.cab); }
   function canRollback(c){ return ["implementing","implemented","failed","in_progress","completed"].indexOf(c.status) !== -1; }
+  function canCancel(c){ return ["draft","pending","pending_approval","approved","scheduled"].indexOf(c.status) !== -1; }
   function meName(){ try{ var raw = sessionStorage.getItem("null-itsm-session"); if(raw){ var s = JSON.parse(raw); return s.user || s.username || s.name || "Jamiah McQuiller"; } }catch(e){} return "Jamiah McQuiller"; }
 
   var activeTab = "all";
@@ -645,6 +649,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           if(next) acts += '<button type="button" class="row-action" data-advance="'+esc(c.ref)+'">'+next.label+' →</button>';
           if(canReject(c)) acts += ' <button type="button" class="row-action" data-reject="'+esc(c.ref)+'">Reject</button>';
           if(canRollback(c)) acts += ' <button type="button" class="row-action" data-rollback="'+esc(c.ref)+'">Roll Back</button>';
+          if(canCancel(c)) acts += ' <button type="button" class="row-action" data-cancel="'+esc(c.ref)+'">Cancel</button>';
           return '<tr>'+
             '<td data-label="#"><span class="ref">'+esc(c.ref)+'</span></td>'+
             '<td data-label="Title" class="title-cell">'+esc(c.title)+'</td>'+
@@ -739,7 +744,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(!c.approvals) c.approvals = [];
       c.approvals.push({decision:"rejected", by:meName(), at:"Just now", comment:comment});
       if(!c.activity) c.activity = [];
-      c.activity.push(["CAB approval rejected by " + meName() + ". Change back to Draft for rework.", meName(), "Just now", "approval"]);
+      c.activity.push(["CAB approval rejected by " + meName() + ". Change back to Draft for rework." + (comment ? " Comment: " + comment : ""), meName(), "Just now", "approval"]);
       c.status = "draft";
       save(); closeModal(); render();
       toast(ref + " rejected. It is back to draft.");
@@ -763,6 +768,29 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     save(); render();
     toast(ref + " rolled back.");
   }
+  /* Row-level cancel: no confirmation dialog, matching the detail-page
+     Update menu, which applies Cancel immediately. API mode PATCHes the
+     status (the backend transition map allows cancelled from draft,
+     pending_approval, approved, and scheduled); demo mode writes it to
+     localStorage with an activity entry. */
+  function doCancel(ref){
+    var c = changes.filter(function(x){ return x.ref===ref; })[0];
+    if(!c) return;
+    if(apiMode){
+      var T = window.NULLTickets;
+      var raw = findRaw(ref);
+      if(!raw){ toast("Could not find " + ref + " on the backend."); return; }
+      T.updateChange(raw.id, {status:"cancelled"}).then(function(){ return apiLoad(); }).then(function(){
+        toast(ref + " cancelled.");
+      }).catch(function(err){ toast("Could not cancel " + ref + ": " + T.errMessage(err)); });
+      return;
+    }
+    c.status = "cancelled";
+    if(!c.activity) c.activity = [];
+    c.activity.push(["Change cancelled by " + meName() + ".", meName(), "Just now", "update"]);
+    save(); render();
+    toast(ref + " cancelled.");
+  }
   document.getElementById("table-region").addEventListener("click", function(e){
     var b = e.target.closest("[data-reject]"); if(!b) return;
     openRejectDialog(b.getAttribute("data-reject"));
@@ -772,7 +800,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     doRollback(b.getAttribute("data-rollback"));
   });
   document.getElementById("table-region").addEventListener("click", function(e){
-    if(e.target.closest("[data-advance]") || e.target.closest("[data-reject]") || e.target.closest("[data-rollback]")) return;
+    var b = e.target.closest("[data-cancel]"); if(!b) return;
+    doCancel(b.getAttribute("data-cancel"));
+  });
+  document.getElementById("table-region").addEventListener("click", function(e){
+    if(e.target.closest("[data-advance]") || e.target.closest("[data-reject]") || e.target.closest("[data-rollback]") || e.target.closest("[data-cancel]")) return;
     var row = e.target.closest("tr"); if(!row) return;
     var refEl = row.querySelector(".ref"); if(!refEl) return;
     var ref = refEl.textContent.trim(); if(!ref) return;
