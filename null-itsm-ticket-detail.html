@@ -267,7 +267,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
 .composer{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:16px}
 .composer textarea{width:100%;min-height:84px;border:1px solid var(--line2);border-radius:6px;padding:10px 12px;font:inherit;font-size:13.5px;background:#fff;resize:vertical;box-sizing:border-box}
 .composer .cmode{display:flex;gap:8px;margin:10px 0}
-.composer .cmode button{border:1px solid var(--line2);background:#fff;border-radius:20px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:var(--ink2)}
+.composer .cmode button{border:1px solid var(--line2);background:var(--card);border-radius:20px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:var(--ink2)}
 .composer .cmode button.on{background:var(--purple);border-color:var(--purple);color:#fff;font-weight:600}
 .composer .cfoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .composer .cfoot .hint{font-size:12px;color:var(--muted)}
@@ -419,6 +419,8 @@ html[data-theme="dark"] input[type="radio"] { accent-color: var(--purple); }
 /* ---------- 4. Buttons, tables, menus, toasts (literal leftovers) ---------- */
 html[data-theme="dark"] .btn-ghost { background: var(--card); color: var(--ink); }
 html[data-theme="dark"] .pager button { background: var(--card); color: var(--ink); border-color: var(--border); }
+html[data-theme="dark"] tbody tr:hover { background: var(--card2); }
+html[data-theme="dark"] .composer .cmode button.on { color: #1d2b20; }
 html[data-theme="dark"] .toast,
 html[data-theme="dark"] .demo-toast { background: var(--card); color: var(--ink); border-color: var(--border); }
 html[data-theme="dark"] [style*="color:#b92d38"] { color: #E0785F !important; }
