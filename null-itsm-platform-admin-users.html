@@ -913,13 +913,37 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         '<span class="pa-badge amber">Invited</span></div>';
     }).join("") + '<p class="d-note" style="margin-top:10px">Invites are recorded in this browser only — no email is sent from this static site.</p>';
   }
+  function placeMenu(btn, panel){
+    /* The menus live inside table.u-table, a horizontal-scroll container
+       (overflow-x:auto forces overflow-y to auto too), so an absolutely
+       positioned menu is clipped at the table edge. Pin it to the
+       viewport instead, aligned to the button, flipping up when there
+       is no room below. Only positioning changes; the background stays
+       var(--card), so the dark-mode contrast fix is untouched. */
+    panel.style.position = "fixed";
+    panel.style.zIndex = "90";
+    panel.style.right = "auto";
+    var r = btn.getBoundingClientRect();
+    var h = panel.offsetHeight;
+    var w = panel.offsetWidth;
+    var top = r.bottom + 4;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+    panel.style.top = top + "px";
+    panel.style.left = Math.max(8, r.right - w) + "px";
+  }
   function closeMenus(){
-    document.querySelectorAll(".u-menu").forEach(function(m){ m.hidden = true; });
+    document.querySelectorAll(".u-menu").forEach(function(m){
+      m.hidden = true;
+      m.style.position = ""; m.style.top = ""; m.style.left = ""; m.style.right = ""; m.style.zIndex = "";
+    });
   }
   document.addEventListener("click", function(e){
     if(!e.target.closest(".u-rowmenu")) closeMenus();
   });
   document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeMenus(); });
+  /* A fixed menu would float if the page or a table scrolls under it. */
+  document.addEventListener("scroll", function(){ closeMenus(); }, true);
+  window.addEventListener("resize", function(){ closeMenus(); });
 
   function setStatus(idx, status, verb){
     var a = admins[idx];
@@ -959,6 +983,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         var wasHidden = panel.hidden;
         closeMenus();
         panel.hidden = !wasHidden;
+        if (!panel.hidden) placeMenu(b, panel);
       });
     });
     document.querySelectorAll("#adminsBody [data-view]").forEach(function(b){
@@ -1095,6 +1120,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         var wasHidden = panel.hidden;
         closeMenus();
         panel.hidden = !wasHidden;
+        if (!panel.hidden) placeMenu(b, panel);
       });
     });
     document.querySelectorAll("[data-role-config]").forEach(function(b){
