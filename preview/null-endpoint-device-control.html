@@ -74,86 +74,92 @@ textarea{min-height:80px}
 </header>
 <nav class="global" aria-label="Endpoint console"><a href="null-endpoint-home-me.html">Home</a><a href="null-endpoint-configurations.html">Configurations</a><a href="null-endpoint-threats-patches.html">Threats and Patches</a><a href="null-endpoint-vulnerabilities.html">Vulnerabilities</a><a href="null-endpoint-deployment-policies.html">Deployment Policies</a><a href="null-endpoint-software-deployment.html">Software Deployment</a><a href="null-endpoint-os-deployment.html">OS Deployment</a><a href="null-endpoint-inventory.html">Inventory</a><a href="null-endpoint-dex.html">DEX</a><a href="null-endpoint-mdm.html">MDM</a><a href="null-endpoint-admin.html">Admin</a><a href="null-endpoint-role-admin.html">Role Admin</a><a href="null-endpoint-remote.html">Tools</a><a href="null-endpoint-agent.html">Agent</a><a href="null-endpoint-browser-security.html">Browsers</a><a href="null-endpoint-application-control.html">Application Control</a><a href="null-endpoint-privilege.html">Privilege</a><a href="null-endpoint-device-control.html" class="on">Device Control</a><a href="null-endpoint-dlp.html">Endpoint DLP</a><a href="null-endpoint-bitlocker.html">BitLocker</a><a href="null-endpoint-edr.html">EDR</a><a href="null-endpoint-ngav.html">NGAV</a><a href="null-endpoint-ztna.html">ZTNA</a><a href="null-endpoint-reports.html">Reports</a></nav>
 <div class="shell">
-<aside><h2>Device Control</h2><ul><li><button type="button" class="on" data-side="devices">Peripherals</button></li><li><button type="button" class="" data-side="trusted">Trusted Devices</button></li><li><button type="button" class="" data-side="policies">Policies</button></li></ul></aside>
+<aside><h2>Device Control</h2><ul><li><button type="button" class="on" data-side="devices">Peripherals</button></li><li><button type="button" class="" data-side="classes">Device Classes</button></li><li><button type="button" class="" data-side="trusted">Trusted Devices</button></li><li><button type="button" class="" data-side="policies">Policies</button></li><li><button type="button" class="" data-side="temporary">Temporary Access</button></li></ul><h2>Related</h2><ul><li><a href="null-endpoint-dlp.html">Endpoint DLP</a></li><li><a href="null-endpoint-bitlocker.html">Encryption Management</a></li></ul></aside>
 <main>
 <div class="eyebrow">NULL Endpoint - Security</div>
 <h1>Device Control</h1>
-<p class="sub">Removable storage, trusted devices, blocked peripherals, and temporary access.</p>
-<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="devices" aria-selected="true">Peripherals</button><button type="button" class="" role="tab" data-tab="trusted" aria-selected="false">Trusted Devices</button><button type="button" class="" role="tab" data-tab="policies" aria-selected="false">Policies</button></div>
-
-<div class="banners" data-tabs="devices trusted policies">
-<div class="banner"><div class="lab">Trusted devices</div><div class="big">0</div><div class="note">No trusted devices in demo.</div></div>
-<div class="banner"><div class="lab">Blocked peripherals</div><div class="big">0</div><div class="note">No blocked peripherals in demo.</div></div>
-<div class="banner"><div class="lab">Temporary access grants</div><div class="big">0</div><div class="note">No temporary access in demo.</div></div>
-<div class="banner"><div class="lab">Policies</div><div class="big">0</div><div class="note">No device control policies in demo.</div></div>
-</div>
-<div class="panel" data-tabs="devices">
-<div class="head"><h3>Peripheral Devices</h3><span class="badge grey">No data in demo</span></div>
-<p class="empty">No peripheral records in demo. Connected USB and other peripherals are detected by the inventory scan and listed here with their status.</p>
-</div>
-<div class="panel" data-tabs="trusted">
-<div class="head"><h3>Trusted Devices</h3><span class="badge grey">No data in demo</span></div>
-<p class="empty">No trusted devices in demo. A trusted device is approved for use, with the approval, the approver, and an expiry recorded.</p>
-<button class="btn" type="button" data-demo-action="Demo only: device trust is not connected in this preview.">Add Trusted Device</button>
-</div>
-<div class="panel" data-tabs="policies">
-<div class="head"><h3>Device Control Policies</h3></div>
-<div class="formgrid">
-<div><label>Policy name</label><input type="text" placeholder="Example: Block unknown USB storage"></div>
-<div><label>Removable storage</label><select><option>Block</option><option>Read only</option><option>Allow trusted only</option><option>Allow</option></select></div>
-<div><label>Temporary access</label><select><option>Not allowed</option><option>Up to 1 hour</option><option>Up to 8 hours</option><option>Up to 24 hours</option></select></div>
-<div><label>Target</label><select><option>All managed endpoints (2)</option><option>macOS 26.6.2 (1)</option><option>iOS 27.3 (1)</option></select></div>
-</div>
-<button class="btn" type="button" data-demo-action="Demo only: the policy was not saved in this preview.">Save Policy</button>
-</div>
-
+<p class="sub">Removable storage, device classes, trusted devices, blocked peripherals, policies, and temporary access.</p>
+<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="devices" aria-selected="true">Peripherals</button><button type="button" class="" role="tab" data-tab="classes" aria-selected="false">Device Classes</button><button type="button" class="" role="tab" data-tab="trusted" aria-selected="false">Trusted Devices</button><button type="button" class="" role="tab" data-tab="policies" aria-selected="false">Policies</button><button type="button" class="" role="tab" data-tab="temporary" aria-selected="false">Temporary Access</button></div>
+<div class="banners" data-tabs="devices classes trusted policies temporary"><div class="banner"><div class="lab">Trusted devices</div><div class="big">0</div><div class="note">No trusted devices in demo.</div></div><div class="banner"><div class="lab">Blocked peripherals</div><div class="big">0</div><div class="note">No peripheral records in demo.</div></div><div class="banner"><div class="lab">Temporary access grants</div><div class="big">0</div><div class="note">No requests in demo.</div></div><div class="banner"><div class="lab">Policies enforced</div><div class="big">0</div><div class="note">Demo defaults only.</div></div></div>
+<div class="panel" data-tabs="devices"><div class="head"><h3>Peripheral Devices</h3><span class="badge ">No data in demo</span></div><p class="empty">No peripheral records in demo. Connected USB and other peripherals are detected by the inventory scan and listed here with their status.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dc-devices" aria-label="Search"><span class="note" data-count-for="dc-devices"></span></div><table id="dc-devices" data-sortable><thead><tr><th>Device</th><th>Class</th><th>Connected to</th><th>Status</th></tr></thead><tbody><tr data-empty-row><td colspan="4">No peripheral records in demo.</td></tr></tbody></table></div>
+<div class="panel" data-tabs="classes"><div class="head"><h3>Device Classes</h3><span class="badge ">Demo defaults only</span></div><p class="note">Policy is set per device class, then trusted-device exceptions apply on top. Shadowing of files copied to removable storage is configured on the DLP page.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dc-classes" aria-label="Search"><select data-filter-select="dc-classes" data-filter-attr="data-kind" aria-label="kinds"><option value="">All kinds</option><option value="storage">Storage</option><option value="peripheral">Peripherals</option></select><span class="note" data-count-for="dc-classes"></span></div><table id="dc-classes" data-sortable><thead><tr><th>Device class</th><th>Default rule</th><th>File tracing</th><th>State</th></tr></thead><tbody><tr data-kind="storage"><td>USB storage</td><td>Allow trusted only</td><td>Shadow copies of labeled files</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-kind="storage"><td>External drives</td><td>Read only</td><td>Shadow copies of labeled files</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-kind="peripheral"><td>Printers</td><td>Allow</td><td>Not applicable</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-kind="storage"><td>Phones and tablets (storage mode)</td><td>Block</td><td>Not applicable</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-kind="peripheral"><td>Input devices</td><td>Allow</td><td>Not applicable</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-kind="peripheral"><td>Bluetooth peripherals</td><td>Allow paired, block file transfer</td><td>Not applicable</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-add-to="dc-classes"><div class="formgrid"><div><label>Device class</label><input type="text" placeholder="Example: Card readers" data-cell></div><div><label>Default rule</label><select data-cell><option>Block</option><option>Read only</option><option>Allow trusted only</option><option>Allow</option></select></div><div><label>File tracing</label><select data-cell><option>Shadow labeled copies</option><option>Audit only</option><option>Not applicable</option></select></div></div><p><button class="btn" type="submit">Add Class Rule (demo)</button></p></form><p><a href="null-endpoint-dlp.html">Open DLP shadowing and file tracing</a></p></div>
+<div class="panel" data-tabs="trusted"><div class="head"><h3>Trusted Devices</h3><span class="badge ">No data in demo</span></div><p class="empty">No trusted devices in demo. A trusted device is approved for use, with the approval, the approver, and an expiry recorded.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dc-trusted" aria-label="Search"><span class="note" data-count-for="dc-trusted"></span></div><table id="dc-trusted" data-sortable><thead><tr><th>Device</th><th>Class</th><th>Approved for</th><th>Expiry</th><th>State</th></tr></thead><tbody><tr data-empty-row><td colspan="5">No trusted devices in demo.</td></tr></tbody></table><form data-add-to="dc-trusted"><div class="formgrid"><div><label>Device name</label><input type="text" placeholder="Example: Finance backup drive" data-cell></div><div><label>Class</label><select data-cell><option>USB storage</option><option>External drive</option><option>Printer</option><option>Other peripheral</option></select></div><div><label>Approved for</label><select data-cell><option>All managed endpoints (2)</option><option>macOS 26.6.2 (1)</option><option>iOS 27.3 (1)</option></select></div><div><label>Expiry</label><select data-cell><option>30 days</option><option>90 days</option><option>No expiry, review yearly</option></select></div></div><p><button class="btn" type="submit">Add Trusted Device (demo)</button></p></form></div>
+<div class="panel" data-tabs="policies"><div class="head"><h3>Device Control Policies</h3><span class="badge ">Demo defaults only</span></div><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dc-policies" aria-label="Search"><span class="note" data-count-for="dc-policies"></span></div><table id="dc-policies" data-sortable><thead><tr><th>Policy</th><th>Removable storage</th><th>Temporary access</th><th>Target</th><th>State</th></tr></thead><tbody><tr><td>Block unknown USB storage</td><td>Allow trusted only</td><td>Up to 8 hours with approval</td><td>All managed endpoints (2)</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Read-only external drives</td><td>Read only</td><td>Not allowed</td><td>All managed endpoints (2)</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-add-to="dc-policies"><div class="formgrid"><div><label>Policy name</label><input type="text" placeholder="Example: Block unknown USB storage" data-cell></div><div><label>Removable storage</label><select data-cell><option>Block</option><option>Read only</option><option>Allow trusted only</option><option>Allow</option></select></div><div><label>Temporary access</label><select data-cell><option>Not allowed</option><option>Up to 1 hour</option><option>Up to 8 hours</option><option>Up to 24 hours</option></select></div><div><label>Target</label><select data-cell><option>All managed endpoints (2)</option><option>macOS 26.6.2 (1)</option><option>iOS 27.3 (1)</option></select></div></div><p><button class="btn" type="submit">Add Policy (demo)</button></p></form></div>
+<div class="panel" data-tabs="temporary"><div class="head"><h3>Temporary Access</h3><span class="badge ">No grants in demo</span></div><p class="note">Temporary access lets a user request time-boxed use of a blocked device. Grants expire automatically and every request, approval, and use is logged.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dc-temp" aria-label="Search"><span class="note" data-count-for="dc-temp"></span></div><table id="dc-temp" data-sortable><thead><tr><th>Requester</th><th>Device</th><th>Duration</th><th>Status</th></tr></thead><tbody><tr data-empty-row><td colspan="4">No temporary access requests in demo.</td></tr></tbody></table><form data-add-to="dc-temp"><div class="formgrid"><div><label>Requester</label><input type="text" placeholder="Your name" data-cell></div><div><label>Device</label><input type="text" placeholder="Example: USB storage drive" data-cell></div><div><label>Duration</label><select data-cell><option>1 hour</option><option>8 hours</option><option>24 hours</option></select></div><div><label>Reason</label><input type="text" placeholder="Business reason" data-cell></div></div><p><button class="btn" type="submit">Request Access (demo)</button></p></form></div>
+<div class="panel"><div class="head"><h3>Backend Status</h3><span class="badge grey">Preview only, not wired</span></div><p class="note">Device control enforcement needs the agent on each endpoint. No peripheral is blocked, trusted, or granted access by this preview.</p></div>
 <p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Compliant. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout pattern follows the approved home and login references, NULL branding only. </p>
 </main>
 </div>
 <div id="toast" role="status"></div>
-
 <script>
 (function(){
 var toastEl=document.getElementById('toast'),timer=null;
 function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3000);}
 window.__toast=toast;
-document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var name=b.getAttribute('data-tab');
+function showTab(name){
   document.querySelectorAll('.tabs [data-tab]').forEach(function(x){var on=x.getAttribute('data-tab')===name;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-side')===name);});
   document.querySelectorAll('[data-tabs]').forEach(function(p){var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);p.style.display=tags.indexOf(name)>=0?'':'none';});
-});});
-document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-  var name=b.getAttribute('data-side');
-  document.querySelectorAll('[data-side-panel]').forEach(function(p){p.style.display=p.getAttribute('data-side-panel')===name?'':'none';});
-});});
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
+document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-side'));});});
+document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-goto'));});});
+function applyFilters(table){
+  var q='',sel=null,attr=null;
+  document.querySelectorAll('[data-filter-for="'+table.id+'"]').forEach(function(i){q=i.value.toLowerCase();});
+  document.querySelectorAll('[data-filter-select="'+table.id+'"]').forEach(function(s){sel=s.value;attr=s.getAttribute('data-filter-attr');});
+  var rows=Array.prototype.slice.call(table.querySelectorAll('tbody tr:not([data-empty-row])'));
+  var shown=0;
+  rows.forEach(function(r){
+    var ok=(!q||r.textContent.toLowerCase().indexOf(q)>=0)&&(!sel||r.getAttribute(attr)===sel);
+    r.style.display=ok?'':'none';if(ok)shown++;
+  });
+  document.querySelectorAll('[data-count-for="'+table.id+'"]').forEach(function(c){
+    c.textContent=rows.length?('Showing '+shown+' of '+rows.length+' demo rows'):'';
+  });
+  var empty=table.querySelector('[data-empty-row]');
+  if(empty)empty.style.display=rows.length?'none':'';
+  return shown;
+}
+document.querySelectorAll('[data-filter-for]').forEach(function(inp){
+  inp.addEventListener('input',function(){var t=document.getElementById(inp.getAttribute('data-filter-for'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('[data-filter-select]').forEach(function(s){
+  s.addEventListener('change',function(){var t=document.getElementById(s.getAttribute('data-filter-select'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('table[id]').forEach(applyFilters);
 document.querySelectorAll('table[data-sortable]').forEach(function(t){
-  var ths=t.querySelectorAll('thead th');var asc=true,last=-1;
-  ths.forEach(function(th,idx){th.addEventListener('click',function(){
-    var tb=t.querySelector('tbody');var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
+  var asc=true,last=-1;
+  t.querySelectorAll('thead th').forEach(function(th,idx){th.addEventListener('click',function(){
+    var tb=t.querySelector('tbody');
+    var rows=Array.prototype.slice.call(tb.querySelectorAll('tr:not([data-empty-row])'));
     asc=(last===idx)?!asc:true;last=idx;
     rows.sort(function(a,b){var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();var nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny))return asc?nx-ny:ny-nx;return asc?x.localeCompare(y):y.localeCompare(x);});
     rows.forEach(function(r){tb.appendChild(r);});
   });});
 });
-document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-  inp.addEventListener('input',function(){
-    var q=inp.value.toLowerCase();var tb=document.getElementById(inp.getAttribute('data-filter-for'));if(!tb)return;
-    tb.querySelectorAll('tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none';});
-  });
-});
 document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
-document.querySelectorAll('.wizard').forEach(function(w){
-  var steps=w.querySelectorAll('.wstep');var i=0;
-  function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
-  w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
-  w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
-  w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast('Demo only: no deployment was started. Nothing was changed on any device.');show(0);});});
-  show(0);
-});
+document.querySelectorAll('[data-demo-form]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();toast(f.getAttribute('data-demo-form'));});});
 var so=document.getElementById('signout');if(so)so.addEventListener('click',function(){toast('Demo only: sign out returns to the Endpoint login in the live home page.');});
+showTab('devices');
+
+document.querySelectorAll('[data-add-to]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+ var t=document.getElementById(f.getAttribute('data-add-to'));if(!t)return;
+ var vals=[];f.querySelectorAll('[data-cell]').forEach(function(i){vals.push(i.value.trim()||'Not set');});
+ var tr=document.createElement('tr');
+ vals.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+ var td=document.createElement('td');td.innerHTML='<span class="badge gold">Demo, not saved</span>';tr.appendChild(td);
+ var empty=t.querySelector('[data-empty-row]');if(empty)empty.remove();
+ t.querySelector('tbody').appendChild(tr);f.reset();
+ toast('Demo only: row added in this page only. Nothing was saved or deployed.');});});
+document.querySelectorAll('.wizard').forEach(function(w){var steps=w.querySelectorAll('.wstep');var i=0;
+ function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});
+  w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
+ w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
+ w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
+ w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-finish'));show(0);});});
+ show(0);});
 })();
 </script>
-
 </body>
 </html>

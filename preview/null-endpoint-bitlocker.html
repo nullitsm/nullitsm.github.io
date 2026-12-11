@@ -74,86 +74,92 @@ textarea{min-height:80px}
 </header>
 <nav class="global" aria-label="Endpoint console"><a href="null-endpoint-home-me.html">Home</a><a href="null-endpoint-configurations.html">Configurations</a><a href="null-endpoint-threats-patches.html">Threats and Patches</a><a href="null-endpoint-vulnerabilities.html">Vulnerabilities</a><a href="null-endpoint-deployment-policies.html">Deployment Policies</a><a href="null-endpoint-software-deployment.html">Software Deployment</a><a href="null-endpoint-os-deployment.html">OS Deployment</a><a href="null-endpoint-inventory.html">Inventory</a><a href="null-endpoint-dex.html">DEX</a><a href="null-endpoint-mdm.html">MDM</a><a href="null-endpoint-admin.html">Admin</a><a href="null-endpoint-role-admin.html">Role Admin</a><a href="null-endpoint-remote.html">Tools</a><a href="null-endpoint-agent.html">Agent</a><a href="null-endpoint-browser-security.html">Browsers</a><a href="null-endpoint-application-control.html">Application Control</a><a href="null-endpoint-privilege.html">Privilege</a><a href="null-endpoint-device-control.html">Device Control</a><a href="null-endpoint-dlp.html">Endpoint DLP</a><a href="null-endpoint-bitlocker.html" class="on">BitLocker</a><a href="null-endpoint-edr.html">EDR</a><a href="null-endpoint-ngav.html">NGAV</a><a href="null-endpoint-ztna.html">ZTNA</a><a href="null-endpoint-reports.html">Reports</a></nav>
 <div class="shell">
-<aside><h2>BitLocker</h2><ul><li><button type="button" class="on" data-side="status">Encryption Status</button></li><li><button type="button" class="" data-side="policies">Policies</button></li><li><button type="button" class="" data-side="keys">Recovery Keys</button></li></ul></aside>
+<aside><h2>BitLocker</h2><ul><li><button type="button" class="on" data-side="status">Encryption Status</button></li><li><button type="button" class="" data-side="coverage">Encryption Coverage</button></li><li><button type="button" class="" data-side="policies">Policies</button></li><li><button type="button" class="" data-side="keys">Recovery Keys</button></li><li><button type="button" class="" data-side="rotation">Key Rotation and Recovery</button></li></ul><h2>Related</h2><ul><li><a href="null-endpoint-dlp.html">Endpoint DLP</a></li><li><a href="null-endpoint-device-control.html">Device Control</a></li></ul></aside>
 <main>
 <div class="eyebrow">NULL Endpoint - Security</div>
 <h1>BitLocker Management</h1>
-<p class="sub">Encryption status, policies, and recovery key administration for Windows devices.</p>
-<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="status" aria-selected="true">Encryption Status</button><button type="button" class="" role="tab" data-tab="policies" aria-selected="false">Policies</button><button type="button" class="" role="tab" data-tab="keys" aria-selected="false">Recovery Keys</button></div>
-
-<div class="banners" data-tabs="status policies keys">
-<div class="banner"><div class="lab">Windows devices</div><div class="big">0</div><div class="note">No Windows devices in demo. Both demo endpoints are macOS and iOS.</div></div>
-<div class="banner"><div class="lab">Encrypted</div><div class="big">0</div><div class="note">No encryption data in demo.</div></div>
-<div class="banner"><div class="lab">Not encrypted</div><div class="big">0</div><div class="note">No encryption data in demo.</div></div>
-<div class="banner"><div class="lab">Recovery keys stored</div><div class="big">0</div><div class="note">No recovery keys in demo.</div></div>
-</div>
-<div class="panel" data-tabs="status">
-<div class="head"><h3>Encryption Status</h3><span class="badge">Windows only</span></div>
-<p class="empty">No Windows devices are enrolled in demo, so there is no BitLocker status to show. When Windows devices enroll, this table lists each drive, its encryption status, and its authentication method.</p>
-</div>
-<div class="panel" data-tabs="policies">
-<div class="head"><h3>BitLocker Policies</h3><span class="badge">Centralized policy</span></div>
-<div class="formgrid">
-<div><label>Policy name</label><input type="text" placeholder="Example: Require encryption on all drives"></div>
-<div><label>Authentication</label><select><option>TPM only</option><option>TPM plus PIN</option><option>Password</option><option>Smart card</option></select></div>
-<div><label>Automatic encryption</label><select><option>On</option><option>Off</option></select></div>
-<div><label>Target</label><select><option>All Windows devices (0 in demo)</option></select></div>
-</div>
-<button class="btn" type="button" data-demo-action="Demo only: the policy was not saved in this preview.">Save Policy</button>
-<p class="note">Policies deploy through the agent, with key rotation and compliance reporting.</p>
-</div>
-<div class="panel" data-tabs="keys">
-<div class="head"><h3>Recovery Keys</h3><span class="badge verm">Restricted access</span></div>
-<p class="empty">No recovery keys in demo. Recovery keys are stored securely, access is audited, and a key is shown only to an authorized administrator for a specific device.</p>
-</div>
-
+<p class="sub">Encryption management: status, coverage, policies, recovery keys, and key rotation for Windows devices, with honest not-reported states elsewhere.</p>
+<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="status" aria-selected="true">Encryption Status</button><button type="button" class="" role="tab" data-tab="coverage" aria-selected="false">Encryption Coverage</button><button type="button" class="" role="tab" data-tab="policies" aria-selected="false">Policies</button><button type="button" class="" role="tab" data-tab="keys" aria-selected="false">Recovery Keys</button><button type="button" class="" role="tab" data-tab="rotation" aria-selected="false">Key Rotation and Recovery</button></div>
+<div class="banners" data-tabs="status coverage policies keys rotation"><div class="banner"><div class="lab">Windows devices</div><div class="big">0</div><div class="note">No Windows devices in demo.</div></div><div class="banner"><div class="lab">Encrypted (reported)</div><div class="big">0</div><div class="note">No encryption data in demo.</div></div><div class="banner"><div class="lab">Not reported</div><div class="big">2</div><div class="note">Both demo endpoints, macOS and iOS.</div></div><div class="banner"><div class="lab">Recovery keys stored</div><div class="big">0</div><div class="note">No recovery keys in demo.</div></div></div>
+<div class="panel" data-tabs="status"><div class="head"><h3>Encryption Status</h3><span class="badge ">Windows only</span></div><p class="empty">No Windows devices are enrolled in demo, so there is no BitLocker status to show. When Windows devices enroll, this table lists each drive, its encryption status, and its authentication method.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="enc-status" aria-label="Search"><span class="note" data-count-for="enc-status"></span></div><table id="enc-status" data-sortable><thead><tr><th>Device</th><th>Drive</th><th>Encryption</th><th>Authentication</th></tr></thead><tbody><tr data-empty-row><td colspan="4">No Windows devices in demo. Both demo endpoints are macOS and iOS.</td></tr></tbody></table></div>
+<div class="panel" data-tabs="coverage"><div class="head"><h3>Encryption Coverage</h3><span class="badge ">Not reported in demo</span></div><p class="note">Coverage across every platform, not only Windows. The two demo endpoints have not reported encryption state to this preview, so they read Not reported, never Encrypted.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="enc-coverage" aria-label="Search"><span class="note" data-count-for="enc-coverage"></span></div><table id="enc-coverage" data-sortable><thead><tr><th>Device</th><th>Platform</th><th>Disk encryption</th><th>Removable media</th><th>State</th></tr></thead><tbody><tr><td>Mac workstation</td><td>macOS 26.6.2</td><td>Not reported</td><td>Not reported</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>iPhone</td><td>iOS 27.3</td><td>Not reported</td><td>Not applicable</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="enc-rules" aria-label="Search"><span class="note" data-count-for="enc-rules"></span></div><table id="enc-rules" data-sortable><thead><tr><th>Coverage rule</th><th>Requirement (demo default)</th><th>On failure</th><th>State</th></tr></thead><tbody><tr><td>System drive</td><td>Encrypted before work data syncs</td><td>Block sync, notify admin</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Removable media</td><td>Encrypted or read only</td><td>Block write</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Recovery key escrow</td><td>Key stored before enforcement</td><td>Hold enforcement, alert</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table></div>
+<div class="panel" data-tabs="policies"><div class="head"><h3>BitLocker Policies</h3><span class="badge ">Demo defaults only</span></div><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="enc-policies" aria-label="Search"><span class="note" data-count-for="enc-policies"></span></div><table id="enc-policies" data-sortable><thead><tr><th>Policy</th><th>Authentication</th><th>Automatic encryption</th><th>Target</th><th>State</th></tr></thead><tbody><tr><td>Require encryption on all drives</td><td>TPM plus PIN</td><td>On</td><td>All Windows devices (0 in demo)</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Removable drives encrypted</td><td>Password</td><td>On</td><td>All Windows devices (0 in demo)</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-add-to="enc-policies"><div class="formgrid"><div><label>Policy name</label><input type="text" placeholder="Example: Require encryption on all drives" data-cell></div><div><label>Authentication</label><select data-cell><option>TPM only</option><option>TPM plus PIN</option><option>Password</option><option>Smart card</option></select></div><div><label>Automatic encryption</label><select data-cell><option>On</option><option>Off</option></select></div><div><label>Target</label><select data-cell><option>All Windows devices (0 in demo)</option></select></div></div><p><button class="btn" type="submit">Add Policy (demo)</button></p></form><p class="note">Policies deploy through the agent, with key rotation and compliance reporting.</p></div>
+<div class="panel" data-tabs="keys"><div class="head"><h3>Recovery Keys</h3><span class="badge verm">Restricted access</span></div><p class="empty">No recovery keys in demo. Recovery keys are stored securely, access is audited, and a key is shown only to an authorized administrator for a specific device.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="enc-keys" aria-label="Search"><span class="note" data-count-for="enc-keys"></span></div><table id="enc-keys" data-sortable><thead><tr><th>Device</th><th>Drive</th><th>Key stored</th><th>Last accessed</th></tr></thead><tbody><tr data-empty-row><td colspan="4">No recovery keys in demo.</td></tr></tbody></table><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: no recovery keys exist in demo and key access is audited in the backend.">Reveal Key (demo)</button></div>
+<div class="panel" data-tabs="rotation"><div class="head"><h3>Key Rotation and Recovery Workflow</h3><span class="badge ">Design only</span></div><p class="note">Keys rotate on a schedule and after any recovery use. Recovery is a logged, approved workflow, never a silent key reveal.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="enc-rotation" aria-label="Search"><span class="note" data-count-for="enc-rotation"></span></div><table id="enc-rotation" data-sortable><thead><tr><th>Step</th><th>Action</th><th>Guardrail</th><th>State</th></tr></thead><tbody><tr><td>1. Request</td><td>Admin requests recovery for a named device</td><td>Reason required</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>2. Approve</td><td>Second admin approves</td><td>No self-approval</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>3. Reveal</td><td>Key shown once, time-boxed</td><td>Access logged</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>4. Rotate</td><td>New key generated after use</td><td>Old key retired</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Scheduled rotation</td><td>Keys rotate on policy schedule</td><td>Escrow verified before retiring old key</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-demo-form="Demo only: the rotation policy was not saved and no key was rotated."><div class="formgrid"><div><label>Rotation schedule</label><select data-cell><option>Every 90 days</option><option>Every 180 days</option><option>Yearly</option></select></div><div><label>After recovery use</label><select data-cell><option>Rotate immediately</option><option>Rotate within 7 days</option></select></div><div><label>Approval</label><select data-cell><option>Second admin required</option><option>Admin plus ticket</option></select></div></div><p><button class="btn" type="submit">Save Rotation Policy (demo)</button></p></form></div>
+<div class="panel"><div class="head"><h3>Backend Status</h3><span class="badge grey">Preview only, not wired</span></div><p class="note">Encryption enforcement and key escrow need the agent and backend. No drive is encrypted, no key is stored or revealed, and no rotation runs from this preview.</p></div>
 <p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Compliant. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout pattern follows the approved home and login references, NULL branding only. </p>
 </main>
 </div>
 <div id="toast" role="status"></div>
-
 <script>
 (function(){
 var toastEl=document.getElementById('toast'),timer=null;
 function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3000);}
 window.__toast=toast;
-document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var name=b.getAttribute('data-tab');
+function showTab(name){
   document.querySelectorAll('.tabs [data-tab]').forEach(function(x){var on=x.getAttribute('data-tab')===name;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-side')===name);});
   document.querySelectorAll('[data-tabs]').forEach(function(p){var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);p.style.display=tags.indexOf(name)>=0?'':'none';});
-});});
-document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-  var name=b.getAttribute('data-side');
-  document.querySelectorAll('[data-side-panel]').forEach(function(p){p.style.display=p.getAttribute('data-side-panel')===name?'':'none';});
-});});
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
+document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-side'));});});
+document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-goto'));});});
+function applyFilters(table){
+  var q='',sel=null,attr=null;
+  document.querySelectorAll('[data-filter-for="'+table.id+'"]').forEach(function(i){q=i.value.toLowerCase();});
+  document.querySelectorAll('[data-filter-select="'+table.id+'"]').forEach(function(s){sel=s.value;attr=s.getAttribute('data-filter-attr');});
+  var rows=Array.prototype.slice.call(table.querySelectorAll('tbody tr:not([data-empty-row])'));
+  var shown=0;
+  rows.forEach(function(r){
+    var ok=(!q||r.textContent.toLowerCase().indexOf(q)>=0)&&(!sel||r.getAttribute(attr)===sel);
+    r.style.display=ok?'':'none';if(ok)shown++;
+  });
+  document.querySelectorAll('[data-count-for="'+table.id+'"]').forEach(function(c){
+    c.textContent=rows.length?('Showing '+shown+' of '+rows.length+' demo rows'):'';
+  });
+  var empty=table.querySelector('[data-empty-row]');
+  if(empty)empty.style.display=rows.length?'none':'';
+  return shown;
+}
+document.querySelectorAll('[data-filter-for]').forEach(function(inp){
+  inp.addEventListener('input',function(){var t=document.getElementById(inp.getAttribute('data-filter-for'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('[data-filter-select]').forEach(function(s){
+  s.addEventListener('change',function(){var t=document.getElementById(s.getAttribute('data-filter-select'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('table[id]').forEach(applyFilters);
 document.querySelectorAll('table[data-sortable]').forEach(function(t){
-  var ths=t.querySelectorAll('thead th');var asc=true,last=-1;
-  ths.forEach(function(th,idx){th.addEventListener('click',function(){
-    var tb=t.querySelector('tbody');var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
+  var asc=true,last=-1;
+  t.querySelectorAll('thead th').forEach(function(th,idx){th.addEventListener('click',function(){
+    var tb=t.querySelector('tbody');
+    var rows=Array.prototype.slice.call(tb.querySelectorAll('tr:not([data-empty-row])'));
     asc=(last===idx)?!asc:true;last=idx;
     rows.sort(function(a,b){var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();var nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny))return asc?nx-ny:ny-nx;return asc?x.localeCompare(y):y.localeCompare(x);});
     rows.forEach(function(r){tb.appendChild(r);});
   });});
 });
-document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-  inp.addEventListener('input',function(){
-    var q=inp.value.toLowerCase();var tb=document.getElementById(inp.getAttribute('data-filter-for'));if(!tb)return;
-    tb.querySelectorAll('tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none';});
-  });
-});
 document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
-document.querySelectorAll('.wizard').forEach(function(w){
-  var steps=w.querySelectorAll('.wstep');var i=0;
-  function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
-  w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
-  w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
-  w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast('Demo only: no deployment was started. Nothing was changed on any device.');show(0);});});
-  show(0);
-});
+document.querySelectorAll('[data-demo-form]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();toast(f.getAttribute('data-demo-form'));});});
 var so=document.getElementById('signout');if(so)so.addEventListener('click',function(){toast('Demo only: sign out returns to the Endpoint login in the live home page.');});
+showTab('status');
+
+document.querySelectorAll('[data-add-to]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+ var t=document.getElementById(f.getAttribute('data-add-to'));if(!t)return;
+ var vals=[];f.querySelectorAll('[data-cell]').forEach(function(i){vals.push(i.value.trim()||'Not set');});
+ var tr=document.createElement('tr');
+ vals.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+ var td=document.createElement('td');td.innerHTML='<span class="badge gold">Demo, not saved</span>';tr.appendChild(td);
+ var empty=t.querySelector('[data-empty-row]');if(empty)empty.remove();
+ t.querySelector('tbody').appendChild(tr);f.reset();
+ toast('Demo only: row added in this page only. Nothing was saved or deployed.');});});
+document.querySelectorAll('.wizard').forEach(function(w){var steps=w.querySelectorAll('.wstep');var i=0;
+ function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});
+  w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
+ w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
+ w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
+ w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-finish'));show(0);});});
+ show(0);});
 })();
 </script>
-
 </body>
 </html>
