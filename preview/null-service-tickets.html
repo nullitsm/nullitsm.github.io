@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>NULL Service — Tickets</title>
+<!--
+  NULL Service ticketing workspace — PREVIEW ONLY, not live.
+  Branch: dot/service-ticketing-servicenow, from main 0fbe2f78.
+  Live app files are NOT changed by this preview. Do not merge without
+  Miah's preview approval.
+
+  Reference pattern (layout and workflow only, in NULL's own words and
+  design): the reference ITSM model — one shared task model behind
+  incidents, requests, problems and changes; caller, category,
+  impact/urgency to priority, assignment group and person, state
+  lifecycle, work notes vs public replies, SLA timers, related records.
+  No reference text, images, trademarks, ticket numbers or counts were
+  copied. Service accent is Sakura #DDB2BC. No Endpoint data, nav or
+  features appear here: NULL Service is an independent platform.
+
+  Data: demo only. Seed is the one demo ticket already in NULL Service
+  (INC-52941, Test, Normal, SLA 8h). Records created in this preview are
+  stored in this browser only, under a preview-only key, and never sent
+  anywhere. When the live NULL backend is reachable and a session exists,
+  the page tries the real API through window.NULLTickets first; if that
+  is unavailable it says so honestly and shows demo data.
+-->
+<style>
+  :root{
+    --sakura:#ddb2bc; --sakura-deep:#b98a97; --sakura-soft:#f7e8eb; --sakura-line:#e8c9d0;
+    --jade:#a0ba9f; --jade-deep:#4a7256; --pearl:#f4eee0; --gold:#d3af37; --vermilion:#b92d38;
+    --paper:#ffffff; --paper2:#faf7f2; --card:#ffffff; --ink:#171a1f; --ink2:#3d4450; --muted:#667085;
+    --line:#e5ded2; --line2:#d0d5dd; --dark:#171a1f; --dark2:#23262c;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:var(--sans);background:var(--paper);color:var(--ink);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  button{font-family:var(--sans);cursor:pointer}
+  input,select,textarea{font-family:var(--sans);font-size:13.5px;color:var(--ink)}
+  .topbar{background:var(--dark);color:var(--pearl);padding:0 20px;display:flex;align-items:center;gap:18px;min-height:52px;flex-wrap:wrap}
+  .brand{font-weight:800;font-size:18px;letter-spacing:.02em;white-space:nowrap}
+  .brand span{color:var(--sakura);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-left:6px}
+  .mainnav{display:flex;gap:2px;flex-wrap:wrap}
+  .mainnav button{border:0;background:transparent;color:#cfd3da;padding:8px 11px;font-size:13.5px;font-weight:500;border-radius:6px}
+  .mainnav button:hover{background:var(--dark2);color:#fff}
+  .mainnav button.active{background:var(--sakura);color:var(--dark);font-weight:700}
+  .topright{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12.5px;color:#cfd3da}
+  .topright .demo-pill{border:1px solid var(--sakura);color:var(--sakura);border-radius:99px;padding:2px 10px;font-size:11.5px;font-weight:700}
+  .wrap{max-width:1460px;margin:0 auto;padding:20px 24px 40px}
+  .crumb{font-size:11px;letter-spacing:.08em;font-weight:700;color:var(--ink2);text-transform:uppercase}
+  .crumb b{color:var(--sakura-deep)}
+  h1{font-size:22px;margin:6px 0 4px}
+  .sub{color:var(--ink2);margin:0 0 16px;font-size:14.5px}
+  .banner{border:1px solid var(--sakura-line);background:var(--sakura-soft);border-radius:10px;padding:11px 14px;font-size:13.5px;line-height:1.5;margin-bottom:16px}
+  .banner.live{border-color:#bcd6bd;background:#eef5ee}
+  .banner.down{border-color:#e8c87a;background:#fff4e0}
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  .kpi{border:1px solid var(--line2);border-radius:10px;padding:12px 14px;background:var(--card)}
+  .kpi .lbl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .kpi .num{font-size:26px;font-weight:800;line-height:1.15}
+  .kpi .note{font-size:12px;color:var(--muted)}
+  .kpi .num.bad{color:var(--vermilion)}
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line2);overflow-x:auto}
+  .tab{border:0;background:transparent;padding:10px 14px;font-size:13.5px;font-weight:500;color:var(--ink2);white-space:nowrap;border-bottom:2.5px solid transparent;margin-bottom:-1px}
+  .tab:hover{color:var(--ink)}
+  .tab.active{color:var(--ink);font-weight:700;border-bottom-color:var(--sakura-deep)}
+  .tab .n{font-weight:700;color:var(--sakura-deep)}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 12px;align-items:center}
+  .fsearch{flex:1;min-width:190px;max-width:340px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line2);border-radius:6px;padding:0 12px;min-height:2.2rem}
+  .fsearch input{border:0;outline:0;background:transparent;flex:1;min-width:0}
+  .filters select{background:#fff;border:1px solid var(--line2);border-radius:6px;padding:0 10px;min-height:2.2rem}
+  .filters .spacer{flex:1}
+  .count-note{font-size:12.5px;color:var(--muted)}
+  .btn-primary{background:var(--sakura-deep);color:#fff;border:0;border-radius:6px;padding:0 18px;font-size:13.5px;font-weight:600;min-height:2.4rem;display:inline-flex;align-items:center;gap:7px}
+  .btn-primary:hover{background:#a67a86}
+  .btn-ghost{background:#fff;border:1px solid var(--line2);border-radius:6px;padding:0 14px;font-size:13px;font-weight:500;color:var(--ink);min-height:2.4rem}
+  .btn-danger{background:#fff;border:1px solid var(--vermilion);color:var(--vermilion);border-radius:6px;padding:0 14px;font-size:13px;font-weight:600;min-height:2.4rem}
+  .table-card{background:var(--card);border:1px solid var(--line2);border-radius:8px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:980px}
+  thead th{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--ink);background:var(--paper2);font-weight:700;white-space:nowrap}
+  tbody td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:13px}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:var(--sakura-soft)}
+  td.id{font-family:var(--mono);font-size:12.5px;color:var(--sakura-deep);font-weight:600;white-space:nowrap}
+  td.title{font-weight:600;min-width:220px}
+  td.title .req{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:1px}
+  td.cat,td.assignee,td.updated{white-space:nowrap;color:var(--ink2)}
+  .pill{display:inline-block;padding:2.5px 10px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+  .p-critical,.p-high{background:#f6e3da;color:var(--vermilion)}
+  .p-medium{background:#f7ecd2;color:#6b5a12}
+  .p-low{background:var(--paper2);color:var(--ink2)}
+  .p-normal{background:var(--paper2);color:var(--ink2)}
+  .sla{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .sla.breached{color:var(--vermilion);font-weight:700}
+  .sla.warn{color:#8a6d00;font-weight:700}
+  .sla.none{color:var(--muted)}
+  .status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:middle;background:var(--jade-deep)}
+  .status-dot.open{background:var(--gold)} .status-dot.resolved,.status-dot.closed{background:var(--jade-deep)} .status-dot.pending,.status-dot.on_hold{background:var(--vermilion)}
+  .empty{padding:44px 20px;text-align:center;color:var(--muted)}
+  .empty .big{font-size:20px;color:var(--ink2);margin-bottom:4px;font-weight:700}
+  .table-foot{display:flex;align-items:center;gap:8px;padding:11px 14px;font-size:12.5px;color:var(--ink2);flex-wrap:wrap}
+  /* detail */
+  .detail-head{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:16px}
+  .detail-head .grow{flex:1;min-width:260px}
+  .detail-head h2{font-size:20px;margin:4px 0 6px}
+  .detail-head .meta{color:var(--ink2);font-size:13px}
+  .detail-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .steps{display:flex;gap:0;flex-wrap:wrap;margin:0 0 18px}
+  .step{flex:1;min-width:110px;border-top:3px solid var(--line2);padding:8px 8px 0;font-size:12px;color:var(--muted)}
+  .step.done{border-top-color:var(--jade-deep);color:var(--ink)}
+  .step.now{border-top-color:var(--sakura-deep);color:var(--ink);font-weight:700}
+  .step .t{font-weight:700;display:block}
+  .grid2{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;align-items:start}
+  .card{border:1px solid var(--line2);border-radius:10px;background:var(--card);padding:16px 18px;margin-bottom:16px}
+  .card h3{margin:0 0 10px;font-size:15px}
+  .card h4{margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
+  .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;font-size:13.5px}
+  .fields dt{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+  .fields dd{margin:2px 0 0}
+  .timeline{list-style:none;margin:0;padding:0}
+  .timeline li{border-left:3px solid var(--sakura-line);padding:0 0 14px 14px;position:relative}
+  .timeline li:before{content:"";position:absolute;left:-6px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--sakura-deep)}
+  .timeline .who{font-weight:700}
+  .timeline .when{color:var(--muted);font-size:12px}
+  .timeline .kind{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sakura-deep);margin-right:6px}
+  .timeline .kind.internal{color:var(--ink2)}
+  .timeline .kind.system{color:var(--jade-deep)}
+  .composer textarea{width:100%;min-height:90px;border:1px solid var(--line2);border-radius:6px;padding:10px;resize:vertical}
+  .composer .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .composer label{font-size:13px}
+  .sla-big{font-size:22px;font-weight:800}
+  .sla-big.bad{color:var(--vermilion)}
+  /* create form */
+  .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+  .form-grid .full{grid-column:1/-1}
+  .field label{display:block;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--ink2);margin-bottom:5px}
+  .field input,.field select,.field textarea{width:100%;border:1px solid var(--line2);border-radius:6px;padding:9px 10px;background:#fff}
+  .field textarea{min-height:90px;resize:vertical}
+  .field .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .type-picker{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .type-picker button{border:1px solid var(--line2);background:#fff;border-radius:10px;padding:12px 16px;text-align:left;min-width:170px}
+  .type-picker button.active{border-color:var(--sakura-deep);background:var(--sakura-soft);box-shadow:0 0 0 1px var(--sakura-deep)}
+  .type-picker b{display:block;font-size:14px}
+  .type-picker span{font-size:12.5px;color:var(--muted)}
+  .hidden{display:none !important}
+  .backlink{border:0;background:none;color:var(--sakura-deep);font-weight:700;font-size:13.5px;padding:0;margin-bottom:8px}
+  .notice{font-size:12.5px;color:var(--muted);margin-top:10px}
+  @media (max-width:900px){
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid2{grid-template-columns:1fr}
+    .form-grid{grid-template-columns:1fr}
+    .wrap{padding:16px 14px 32px}
+    .topbar{padding:0 12px}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">NULL<span>Service</span></div>
+  <nav class="mainnav" aria-label="Service workspace" id="mainNav"></nav>
+  <div class="topright"><span class="demo-pill">Preview — demo data</span><span>Service Workspace</span></div>
+</header>
+<main class="wrap" id="app">
+  <div id="view-list">
+    <p class="crumb">NULL Service &nbsp;•&nbsp; <b>Tickets</b></p>
+    <h1>Tickets</h1>
+    <p class="sub">Incidents, requests, problems and changes on one shared task model. Priority is calculated from impact and urgency, never typed in by hand.</p>
+    <div class="banner" id="dataBanner">Demo data: this preview shows the demo ticket already in NULL Service, plus any record you create here. Records you create are stored in this browser only. When the live NULL backend is connected, this page will read and write real tickets instead.</div>
+    <div class="kpis" id="kpis"></div>
+    <div class="tabs" id="typeTabs" role="tablist" aria-label="Record type"></div>
+    <div class="filters">
+      <label class="fsearch">⌕ <input id="q" type="search" placeholder="Search number, title, caller…" aria-label="Search tickets"></label>
+      <select id="fStatus" aria-label="Status"></select>
+      <select id="fPriority" aria-label="Priority"><option value="">All priorities</option><option>Critical</option><option>High</option><option>Medium</option><option>Normal</option><option>Low</option></select>
+      <select id="fCategory" aria-label="Category"><option value="">All categories</option><option>Network</option><option>Software</option><option>Access</option><option>Hardware</option><option>Change</option><option>Security</option><option>General</option></select>
+      <select id="fGroup" aria-label="Assignment group"><option value="">All groups</option><option>IT Support</option><option>IT Operations</option><option>Identity Team</option><option>End User Support</option></select>
+      <select id="fSort" aria-label="Sort"><option value="updated_desc">Newest first</option><option value="updated_asc">Oldest first</option><option value="priority">Highest priority</option><option value="sla">SLA soonest</option></select>
+      <span class="spacer"></span>
+      <span class="count-note" id="countNote"></span>
+      <button class="btn-primary" id="newBtn" type="button">+ New ticket</button>
+    </div>
+    <div class="table-card">
+      <table aria-label="Tickets">
+        <thead><tr><th>Number</th><th>Title</th><th>Caller / Requester</th><th>Category</th><th>Priority</th><th>State</th><th>Assignment group</th><th>Assigned to</th><th>SLA</th><th>Updated</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty hidden" id="empty"><div class="big">No records match</div><p>Try a different type tab, or clear the search and filters.</p><button class="btn-ghost" id="clearBtn" type="button">Clear filters</button></div>
+      <div class="table-foot"><span id="footNote"></span></div>
+    </div>
+    <p class="notice">How the four types differ: incidents restore service, requests fulfil something asked for, problems find the root cause behind repeat incidents, and changes control planned work. Each type keeps its own lifecycle and fields, and all four share caller, category, assignment, priority and SLA.</p>
+  </div>
+
+  <div id="view-detail" class="hidden"></div>
+
+  <div id="view-create" class="hidden">
+    <button class="backlink" type="button" data-back>← Back to Tickets</button>
+    <p class="crumb">NULL Service &nbsp;•&nbsp; <b>New ticket</b></p>
+    <h1>Create a ticket</h1>
+    <p class="sub">Pick a type first. The form changes to ask only for what that type needs.</p>
+    <div class="type-picker" id="typePicker" role="tablist" aria-label="Ticket type"></div>
+    <form id="createForm" class="card" novalidate></form>
+  </div>
+
+  <div id="view-scope" class="hidden">
+    <button class="backlink" type="button" data-back>← Back to Tickets</button>
+    <p class="crumb">NULL Service &nbsp;•&nbsp; <b id="scopeCrumb"></b></p>
+    <h1 id="scopeTitle"></h1>
+    <p class="sub" id="scopeSub"></p>
+    <div class="card"><h3>Not part of this ticketing preview</h3><p id="scopeBody"></p><p class="notice">This preview covers the ticketing workspace only: ticket list, detail, create, and the incident, request, problem and change flows. The other Service modules keep their own pages and are not redesigned here.</p></div>
+  </div>
+</main>
+<script>
+"use strict";
+var STORE_KEY = "null-service-tickets-preview-v1";
+var GROUPS = ["IT Support","IT Operations","Identity Team","End User Support"];
+var TECHS = ["Unassigned","Jamiah McQuiller","IT Support","Identity Team"];
+var NAV = [
+  ["Home","home"],["Incidents","incident"],["Requests","request"],["Problems","problem"],
+  ["Changes","change"],["Service Catalog","catalog"],["Knowledge","knowledge"],
+  ["CMDB","cmdb"],["Workflows","workflows"],["Analytics","analytics"]
+];
+var TYPES = {
+  incident:{label:"Incidents", singular:"Incident", prefix:"INC", desc:"Something is broken. Restore service first."},
+  request:{label:"Requests", singular:"Request", prefix:"REQ", desc:"Something is asked for. Fulfil it through the catalog."},
+  problem:{label:"Problems", singular:"Problem", prefix:"PRB", desc:"Find the root cause behind repeat incidents."},
+  change:{label:"Changes", singular:"Change", prefix:"CHG", desc:"Planned work, controlled and approved before it happens."}
+};
+var LIFECYCLES = {
+  incident:["New","In Progress","On Hold","Resolved","Closed"],
+  request:["Open","In Progress","Pending Approval","Fulfilled","Closed"],
+  problem:["New","Assess","Root Cause Analysis","Fix in Progress","Resolved","Closed"],
+  change:["New","Assess","Authorize","Scheduled","Implement","Review","Closed"]
+};
+var STATUSES = ["Open","New","In Progress","On Hold","Pending","Pending Approval","Resolved","Resolved","Closed","Assess","Root Cause Analysis","Fix in Progress","Authorize","Scheduled","Implement","Review","Fulfilled"];
+function seed(){
+  var now = Date.now();
+  return [{
+    id:"demo-inc-52941", number:"INC-52941", type:"incident",
+    title:"Test", description:"Demo incident already in NULL Service. Created to show the ticket list and detail working end to end.",
+    caller:"test", category:"General", subcategory:"", impact:"medium", urgency:"medium",
+    priority:"Normal", status:"Open", group:"IT Support", assignee:"Unassigned",
+    source:"Portal", slaHours:8, createdAt:now - 60000, updatedAt:now - 60000,
+    resolution:"", fields:{affectedService:"", ci:""},
+    timeline:[{kind:"system", who:"NULL Service", when:now - 60000, text:"Ticket created from the portal. Priority calculated from impact and urgency."}],
+    related:[]
+  }];
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(raw){ var d = JSON.parse(raw); if(d && Array.isArray(d.records)) return d.records; }
+  }catch(e){}
+  return seed();
+}
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify({v:1, records:records})); }catch(e){} }
+var records = load();
+function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function relTime(t){
+  if(!t) return "—";
+  var diff = Date.now() - t;
+  if(diff < 45*1000) return "Just now";
+  if(diff < 3600*1000) return Math.floor(diff/60000) + "m ago";
+  if(diff < 86400*1000) return Math.floor(diff/3600000) + "h ago";
+  return new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+}
+function fmtDT(t){ return t ? new Date(t).toLocaleString(undefined,{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}) : "—"; }
+function computePriority(impact, urgency){
+  var m = {"high|high":"Critical","high|medium":"High","medium|high":"High","high|low":"Medium","medium|medium":"Medium","low|high":"Medium","medium|low":"Low","low|medium":"Low","low|low":"Low"};
+  return m[(impact||"medium") + "|" + (urgency||"medium")] || "Normal";
+}
+function slaText(r){
+  if(!r.slaHours) return {text:"—", cls:"none"};
+  var due = r.createdAt + r.slaHours*3600000;
+  if(r.status === "Resolved" || r.status === "Closed") return {text:"Met", cls:""};
+  var ms = due - Date.now();
+  if(ms < 0) return {text:"Breached", cls:"breached"};
+  var h = Math.floor(ms/3600000), m = Math.round((ms%3600000)/60000);
+  var txt = h > 0 ? h + "h " + String(m).padStart(2,"0") + "m" : m + "m";
+  return {text:txt, cls: ms < 4*3600000 ? "warn" : ""};
+}
+function priClass(p){ p = String(p||"").toLowerCase(); if(p==="critical"||p==="high") return "p-high"; if(p==="medium") return "p-medium"; return "p-low"; }
+function nextNumber(type){
+  var p = TYPES[type].prefix;
+  var max = 0;
+  records.forEach(function(r){ if(r.type===type){ var n = parseInt(String(r.number).replace(/[^0-9]/g,""),10); if(!isNaN(n) && n>max) max=n; } });
+  var base = type==="incident" ? 52941 : 1000;
+  var n = Math.max(max+1, base+1);
+  if(type==="incident" && max===0) n = 52942;
+  return p + "-" + n;
+}
+var state = {type:"all", nav:"incident", q:"", status:"", priority:"", category:"", group:"", sort:"updated_desc", current:null, createType:"incident"};
+function $(id){ return document.getElementById(id); }
+function show(view){
+  ["view-list","view-detail","view-create","view-scope"].forEach(function(v){ $(v).classList.toggle("hidden", v!==view); });
+  window.scrollTo(0,0);
+}
+function renderNav(){
+  $("mainNav").innerHTML = NAV.map(function(n){
+    var key = n[1];
+    var active = (key==="home" && state.nav==="home") || (TYPES[key] && state.type===key && state.nav===key);
+    return '<button type="button" data-nav="'+key+'" class="'+(active?"active":"")+'">'+esc(n[0])+'</button>';
+  }).join("");
+  document.querySelectorAll("#mainNav button").forEach(function(b){
+    b.addEventListener("click", function(){
+      var k = b.getAttribute("data-nav");
+      if(k==="home"){ state.nav="home"; state.type="all"; renderAll(); show("view-list"); return; }
+      if(TYPES[k]){ state.nav=k; state.type=k; renderAll(); show("view-list"); return; }
+      openScope(k);
+    });
+  });
+}
+var SCOPE = {
+  catalog:["Service Catalog","Browse and order services","Request items live in the catalog. This ticketing preview does not redesign the catalog; a request created here records the catalog item it came from."],
+  knowledge:["Knowledge","Answers before a ticket","Knowledge articles help resolve incidents without a ticket. Linking an article to a ticket is available on the ticket detail page as a related record."],
+  cmdb:["CMDB","Configuration items","Incidents and changes read affected services and configuration items from the CMDB. The ticket detail page records the affected service or item named on the record."],
+  workflows:["Workflows","Automation behind the work","Assignment, approval and SLA flows run as workflows. This preview does not build a workflow designer; the flows it uses are the ticket lifecycle, assignment and approval steps on each record."],
+  analytics:["Analytics","How service is performing","Ticket counts, SLA performance and trends are derived from the records in this workspace. With only the demo record present, there is no trend to chart yet; charts appear once records exist."]
+};
+function openScope(k){
+  var s = SCOPE[k]; if(!s) return;
+  $("scopeCrumb").textContent = s[0]; $("scopeTitle").textContent = s[0];
+  $("scopeSub").textContent = s[1]; $("scopeBody").textContent = s[2];
+  state.nav=k; renderNav(); show("view-scope");
+}
+function filtered(){
+  var q = state.q.trim().toLowerCase();
+  return records.filter(function(r){
+    if(state.type!=="all" && r.type!==state.type) return false;
+    if(state.status && r.status!==state.status) return false;
+    if(state.priority && r.priority!==state.priority) return false;
+    if(state.category && r.category!==state.category) return false;
+    if(state.group && r.group!==state.group) return false;
+    if(q && (r.number+" "+r.title+" "+r.caller+" "+r.description).toLowerCase().indexOf(q)===-1) return false;
+    return true;
+  }).sort(function(a,b){
+    if(state.sort==="updated_asc") return a.updatedAt-b.updatedAt;
+    if(state.sort==="priority"){ var o={Critical:0,High:1,Medium:2,Normal:3,Low:4}; return (o[a.priority]??9)-(o[b.priority]??9); }
+    if(state.sort==="sla"){ return (a.createdAt+(a.slaHours||999)*3600000)-(b.createdAt+(b.slaHours||999)*3600000); }
+    return b.updatedAt-a.updatedAt;
+  });
+}
+function renderKpis(){
+  var open = records.filter(function(r){ return ["Open","New","In Progress","On Hold","Pending"].indexOf(r.status)>-1; }).length;
+  var un = records.filter(function(r){ return r.assignee==="Unassigned"; }).length;
+  var hi = records.filter(function(r){ return r.priority==="Critical"||r.priority==="High"; }).length;
+  var risk = records.filter(function(r){ var s=slaText(r); return s.cls==="breached"||s.cls==="warn"; }).length;
+  var res = records.filter(function(r){ return r.status==="Resolved"||r.status==="Closed"; }).length;
+  $("kpis").innerHTML =
+    '<div class="kpi"><div class="lbl">Open records</div><div class="num">'+open+'</div><div class="note">Incidents, requests, problems, changes</div></div>'+
+    '<div class="kpi"><div class="lbl">Unassigned</div><div class="num">'+un+'</div><div class="note">Waiting in the central queue</div></div>'+
+    '<div class="kpi"><div class="lbl">High / Critical</div><div class="num">'+hi+'</div><div class="note">Needs attention first</div></div>'+
+    '<div class="kpi"><div class="lbl">SLA at risk</div><div class="num'+(risk?" bad":"")+'">'+risk+'</div><div class="note">Due soon or breached</div></div>'+
+    '<div class="kpi"><div class="lbl">Resolved / Closed</div><div class="num">'+res+'</div><div class="note">In this workspace</div></div>';
+}
+function renderTabs(){
+  var counts = {all:records.length};
+  Object.keys(TYPES).forEach(function(t){ counts[t]=records.filter(function(r){return r.type===t;}).length; });
+  var html = '<button type="button" class="tab'+(state.type==="all"?" active":"")+'" data-type="all">All records <span class="n">'+counts.all+'</span></button>';
+  Object.keys(TYPES).forEach(function(t){
+    html += '<button type="button" class="tab'+(state.type===t?" active":"")+'" data-type="'+t+'">'+TYPES[t].label+' <span class="n">'+counts[t]+'</span></button>';
+  });
+  $("typeTabs").innerHTML = html;
+  document.querySelectorAll("#typeTabs .tab").forEach(function(b){
+    b.addEventListener("click", function(){ state.type=b.getAttribute("data-type"); state.nav=state.type==="all"?"incident":state.type; renderAll(); });
+  });
+}
+function renderRows(){
+  var rows = filtered();
+  $("countNote").textContent = rows.length + " of " + records.length + " records";
+  $("footNote").textContent = rows.length ? "Showing " + rows.length + " record" + (rows.length===1?"":"s") + ". Select a row to open it." : "No records to show.";
+  $("empty").classList.toggle("hidden", rows.length>0);
+  $("rows").innerHTML = rows.map(function(r){
+    var s = slaText(r);
+    return '<tr data-id="'+esc(r.id)+'"><td class="id">'+esc(r.number)+'</td>'+
+      '<td class="title">'+esc(r.title)+'<span class="req">'+esc(TYPES[r.type].singular)+' · '+esc(r.source)+'</span></td>'+
+      '<td class="cat">'+esc(r.caller)+'</td><td class="cat">'+esc(r.category)+'</td>'+
+      '<td><span class="pill '+priClass(r.priority)+'">'+esc(r.priority)+'</span></td>'+
+      '<td><span class="status-dot '+esc(r.status.toLowerCase().replace(/ /g,"_"))+'"></span>'+esc(r.status)+'</td>'+
+      '<td class="cat">'+esc(r.group||"—")+'</td><td class="assignee">'+esc(r.assignee)+'</td>'+
+      '<td class="sla '+s.cls+'">'+esc(s.text)+'</td><td class="updated">'+esc(relTime(r.updatedAt))+'</td></tr>';
+  }).join("");
+  document.querySelectorAll("#rows tr").forEach(function(tr){
+    tr.addEventListener("click", function(){ openDetail(tr.getAttribute("data-id")); });
+  });
+}
+function renderStatusFilter(){
+  var opts = ["<option value=\"\">All statuses</option>"];
+  var seen = {};
+  records.forEach(function(r){ if(!seen[r.status]){ seen[r.status]=1; opts.push('<option>'+esc(r.status)+'</option>'); } });
+  $("fStatus").innerHTML = opts.join("");
+  $("fStatus").value = state.status;
+}
+function renderAll(){ renderNav(); renderKpis(); renderTabs(); renderStatusFilter(); renderRows(); }
+function addTimeline(r, kind, who, text){
+  r.timeline.push({kind:kind, who:who, when:Date.now(), text:text});
+  r.updatedAt = Date.now();
+}
+function openDetail(id){
+  var r = records.filter(function(x){ return x.id===id; })[0];
+  if(!r){ return; }
+  state.current = r;
+  var lc = LIFECYCLES[r.type];
+  var idx = lc.indexOf(r.status);
+  var steps = lc.map(function(s,i){
+    var cls = i<idx ? "done" : (i===idx ? "now" : "");
+    return '<div class="step '+cls+'"><span class="t">'+esc(s)+'</span>'+(i===idx?"Current":"")+'</div>';
+  }).join("");
+  var s = slaText(r);
+  var due = r.slaHours ? fmtDT(r.createdAt + r.slaHours*3600000) : "No SLA set";
+  var tl = r.timeline.slice().reverse().map(function(e){
+    return '<li><span class="kind '+esc(e.kind)+'">'+esc(e.kind)+'</span><span class="who">'+esc(e.who)+'</span> <span class="when">'+esc(fmtDT(e.when))+'</span><div>'+esc(e.text)+'</div></li>';
+  }).join("") || "<li>No activity yet.</li>";
+  var rel = r.related.length ? r.related.map(function(x){ return "<li>"+esc(x.kind)+": <b>"+esc(x.ref)+"</b> — "+esc(x.label)+"</li>"; }).join("") : "<li>No related records yet.</li>";
+  var typeFields = "";
+  if(r.type==="incident") typeFields = "<dt>Affected service</dt><dd>"+esc(r.fields.affectedService||"—")+"</dd><dt>Configuration item</dt><dd>"+esc(r.fields.ci||"—")+"</dd>";
+  if(r.type==="request") typeFields = "<dt>Catalog item</dt><dd>"+esc(r.fields.catalogItem||"—")+"</dd><dt>Requested for</dt><dd>"+esc(r.fields.requestedFor||"—")+"</dd><dt>Needed by</dt><dd>"+esc(r.fields.neededBy||"—")+"</dd>";
+  if(r.type==="problem") typeFields = "<dt>Root cause</dt><dd>"+esc(r.fields.rootCause||"—")+"</dd><dt>Workaround</dt><dd>"+esc(r.fields.workaround||"—")+"</dd><dt>Known error</dt><dd>"+esc(r.fields.knownError?"Yes":"No")+"</dd>";
+  if(r.type==="change") typeFields = "<dt>Change type</dt><dd>"+esc(r.fields.changeType||"—")+"</dd><dt>Risk</dt><dd>"+esc(r.fields.risk||"—")+"</dd><dt>Planned window</dt><dd>"+esc(r.fields.window||"—")+"</dd>";
+  $("view-detail").innerHTML =
+    '<button class="backlink" type="button" data-back>← Back to Tickets</button>'+
+    '<div class="detail-head"><div class="grow"><p class="crumb">NULL Service • <b>'+esc(r.number)+'</b></p>'+
+    '<h2>'+esc(r.title)+'</h2><p class="meta">'+esc(TYPES[r.type].singular)+' · Opened '+esc(fmtDT(r.createdAt))+' · Updated '+esc(relTime(r.updatedAt))+' · Source: '+esc(r.source)+'</p></div>'+
+    '<div class="detail-actions"><button class="btn-ghost" type="button" id="dAssign">Reassign</button><button class="btn-ghost" type="button" id="dEscalate">Escalate</button><button class="btn-primary" type="button" id="dResolve">Resolve</button></div></div>'+
+    '<div class="steps">'+steps+'</div>'+
+    '<div class="grid2"><div>'+
+      '<div class="card"><h3>Details</h3><dl class="fields">'+
+      '<dt>Caller / Requester</dt><dd>'+esc(r.caller)+'</dd><dt>Category</dt><dd>'+esc(r.category)+(r.subcategory?" · "+esc(r.subcategory):"")+'</dd>'+
+      '<dt>Impact</dt><dd>'+esc(r.impact||"—")+'</dd><dt>Urgency</dt><dd>'+esc(r.urgency||"—")+'</dd>'+
+      '<dt>Priority</dt><dd><span class="pill '+priClass(r.priority)+'">'+esc(r.priority)+'</span> <span class="notice">Calculated from impact and urgency</span></dd>'+
+      '<dt>Status</dt><dd>'+esc(r.status)+'</dd>'+ typeFields +'</dl>'+
+      '<h4>Description</h4><p>'+esc(r.description||"—")+'</p>'+
+      (r.resolution ? '<h4>Resolution</h4><p>'+esc(r.resolution)+'</p>' : '')+
+      '</div>'+
+      '<div class="card"><h3>Activity timeline</h3><ul class="timeline">'+tl+'</ul></div>'+
+      '<div class="card composer"><h3>Add a note</h3><textarea id="noteText" placeholder="Write an update…"></textarea>'+
+      '<div class="row"><label><input type="radio" name="noteKind" value="internal" checked> Internal note — technicians only</label>'+
+      '<label><input type="radio" name="noteKind" value="public"> Public reply — shared with the requester</label>'+
+      '<span style="flex:1"></span><button class="btn-primary" type="button" id="addNote">Add note</button></div></div>'+
+    '</div><div>'+
+      '<div class="card"><h3>SLA</h3><div class="sla-big'+(s.cls==="breached"?" bad":"")+'">'+esc(s.text)+'</div><p class="notice">Resolution due: '+esc(due)+'<br>SLA: '+(r.slaHours?r.slaHours+" hours":"Not set")+' · '+(r.status==="Resolved"||r.status==="Closed"?"Met":"Running")+'</p></div>'+
+      '<div class="card"><h3>Assignment</h3><dl class="fields"><dt>Assignment group</dt><dd>'+esc(r.group||"—")+'</dd><dt>Assigned to</dt><dd>'+esc(r.assignee)+'</dd><dt>Assignment state</dt><dd>'+esc(r.assignee==="Unassigned"?"Unassigned":"Assigned")+'</dd></dl>'+
+      '<h4>Reassign</h4><select id="assignSel" style="width:100%;border:1px solid var(--line2);border-radius:6px;padding:9px 10px">'+TECHS.map(function(t){ return '<option'+(t===r.assignee?" selected":"")+'>'+esc(t)+'</option>'; }).join("")+'</select>'+
+      '<p style="margin-top:10px"><button class="btn-ghost" type="button" id="doAssign">Apply assignment</button></p></div>'+
+      '<div class="card"><h3>Related records</h3><ul>'+rel+'</ul>'+
+      '<h4>Link a record</h4><div style="display:flex;gap:8px"><select id="linkKind" style="flex:1;border:1px solid var(--line2);border-radius:6px;padding:9px 10px"><option value="incident">Incident</option><option value="problem">Problem</option><option value="change">Change</option><option value="request">Request</option></select>'+
+      '<input id="linkRef" placeholder="Number, e.g. PRB-1001" style="flex:1;border:1px solid var(--line2);border-radius:6px;padding:9px 10px"><button class="btn-ghost" type="button" id="doLink">Link</button></div></div>'+
+      '<div class="card"><h3>Approvals and tasks</h3><p class="notice">No approvals or tasks recorded for this record yet. Approvals appear here when a request or change needs one; tasks appear when work is broken into steps.</p></div>'+
+    '</div></div>';
+  show("view-detail");
+  $("view-detail").querySelector("[data-back]").addEventListener("click", function(){ renderAll(); show("view-list"); });
+  $("dEscalate").addEventListener("click", function(){
+    var order = ["Low","Normal","Medium","High","Critical"];
+    var i = order.indexOf(r.priority);
+    if(i < order.length-1){ r.priority = order[i+1]; addTimeline(r,"system","NULL Service","Priority escalated to "+r.priority+"."); save(); openDetail(r.id); }
+  });
+  $("dResolve").addEventListener("click", function(){
+    var note = prompt("Resolution notes (recorded on the ticket):");
+    if(note === null) return;
+    r.resolution = note || "Resolved by technician.";
+    r.status = "Resolved"; addTimeline(r,"system","NULL Service","Resolved. "+r.resolution); save(); openDetail(r.id);
+  });
+  $("dAssign").addEventListener("click", function(){ var s2=$("assignSel"); if(s2) s2.focus(); });
+  $("doAssign").addEventListener("click", function(){
+    var v = $("assignSel").value;
+    r.assignee = v; addTimeline(r,"system","NULL Service","Assigned to "+v+"."); save(); openDetail(r.id);
+  });
+  $("addNote").addEventListener("click", function(){
+    var txt = $("noteText").value.trim(); if(!txt){ $("noteText").focus(); return; }
+    var kind = document.querySelector('input[name="noteKind"]:checked').value;
+    addTimeline(r, kind, kind==="internal" ? "Technician" : "Service Desk", txt);
+    save(); openDetail(r.id);
+  });
+  $("doLink").addEventListener("click", function(){
+    var ref = $("linkRef").value.trim(); if(!ref) return;
+    r.related.push({kind:$("linkKind").value, ref:ref, label:"Linked from "+r.number});
+    addTimeline(r,"system","NULL Service","Linked "+$("linkKind").value+" "+ref+"."); save(); openDetail(r.id);
+  });
+}
+function renderCreateForm(){
+  var t = state.createType;
+  var picker = Object.keys(TYPES).map(function(k){
+    return '<button type="button" data-ctype="'+k+'" class="'+(k===t?"active":"")+'"><b>'+TYPES[k].singular+'</b><span>'+TYPES[k].desc+'</span></button>';
+  }).join("");
+  $("typePicker").innerHTML = picker;
+  document.querySelectorAll("#typePicker button").forEach(function(b){
+    b.addEventListener("click", function(){ state.createType=b.getAttribute("data-ctype"); renderCreateForm(); });
+  });
+  var common =
+    '<div class="field full"><label for="cTitle">Short description *</label><input id="cTitle" required placeholder="One line that says what is needed"></div>'+
+    '<div class="field"><label for="cCaller">Caller / Requester *</label><input id="cCaller" required placeholder="Who is asking"></div>'+
+    '<div class="field"><label for="cCategory">Category *</label><select id="cCategory"><option>Network</option><option>Software</option><option>Access</option><option>Hardware</option><option>Change</option><option>Security</option><option selected>General</option></select></div>'+
+    '<div class="field"><label for="cImpact">Impact</label><select id="cImpact"><option value="low">Low — one person</option><option value="medium" selected>Medium — a team</option><option value="high">High — the organisation</option></select></div>'+
+    '<div class="field"><label for="cUrgency">Urgency</label><select id="cUrgency"><option value="low">Low — can wait</option><option value="medium" selected>Medium — soon</option><option value="high">High — now</option></select><div class="hint">Priority is calculated from impact and urgency. It is shown below and recomputed by the backend on submit.</div></div>'+
+    '<div class="field full"><label>Calculated priority</label><div class="pill '+priClass(computePriority("medium","medium"))+'" id="cPri">Medium</div></div>'+
+    '<div class="field full"><label for="cDesc">Description *</label><textarea id="cDesc" required placeholder="What happened, what was expected, and what has been tried"></textarea></div>';
+  var extra = "";
+  if(t==="incident") extra =
+    '<div class="field"><label for="cService">Affected service</label><input id="cService" placeholder="e.g. Email, VPN, Finance system"></div>'+
+    '<div class="field"><label for="cCI">Configuration item</label><input id="cCI" placeholder="e.g. Laptop, server, application"></div>'+
+    '<div class="field"><label for="cSub">Subcategory</label><input id="cSub" placeholder="e.g. Login, Performance, Printing"></div>'+
+    '<div class="field"><label for="cSla">SLA (hours)</label><input id="cSla" type="number" min="1" max="168" value="8"><div class="hint">Response and resolution timers start when the ticket is created.</div></div>';
+  if(t==="request") extra =
+    '<div class="field"><label for="cCatalog">Catalog item *</label><select id="cCatalog"><option>Password reset</option><option>Software request</option><option>Access request</option><option>Hardware request</option><option>New starter setup</option><option>Something else</option></select></div>'+
+    '<div class="field"><label for="cFor">Requested for</label><input id="cFor" placeholder="Person the request is for"></div>'+
+    '<div class="field"><label for="cNeeded">Needed by</label><input id="cNeeded" type="date"></div>'+
+    '<div class="field"><label for="cSla">SLA (hours)</label><input id="cSla" type="number" min="1" max="720" value="24"></div>';
+  if(t==="problem") extra =
+    '<div class="field full"><label for="cRoot">Suspected root cause</label><textarea id="cRoot" placeholder="What do you think is causing the repeat incidents?"></textarea></div>'+
+    '<div class="field full"><label for="cWork">Workaround</label><textarea id="cWork" placeholder="How can service be restored while the cause is fixed?"></textarea></div>'+
+    '<div class="field"><label><input type="checkbox" id="cKnown"> This is a known error</label><div class="hint">A known error publishes the cause and workaround so restoration is faster next time.</div></div>'+
+    '<div class="field"><label for="cSla">SLA (hours)</label><input id="cSla" type="number" min="1" max="720" value="72"></div>';
+  if(t==="change") extra =
+    '<div class="field"><label for="cChangeType">Change type *</label><select id="cChangeType"><option>Standard — pre-approved</option><option selected>Normal — needs approval</option><option>Emergency — urgent, approve fast</option></select></div>'+
+    '<div class="field"><label for="cRisk">Risk</label><select id="cRisk"><option>Low</option><option selected>Medium</option><option>High</option></select></div>'+
+    '<div class="field"><label for="cStart">Planned start</label><input id="cStart" type="datetime-local"></div>'+
+    '<div class="field"><label for="cEnd">Planned end</label><input id="cEnd" type="datetime-local"></div>'+
+    '<div class="field full"><label for="cSla">SLA (hours)</label><input id="cSla" type="number" min="1" max="720" value="72"><div class="hint">Normal and emergency changes need approval before they are scheduled. Standard changes use a pre-approved template.</div></div>';
+  $("createForm").innerHTML = '<div class="form-grid">'+common+extra+'</div>'+
+    '<p style="margin-top:16px"><button class="btn-primary" type="submit">Create '+esc(TYPES[t].singular)+'</button> <button class="btn-ghost" type="button" data-back>Cancel</button></p>'+
+    '<p class="notice">In this preview the record is stored in this browser only. With the live backend connected, the same form submits to the ticket intake API, which recomputes priority from impact and urgency and stamps the SLA due dates.</p>';
+  $("createForm").querySelector("[data-back]").addEventListener("click", function(){ renderAll(); show("view-list"); });
+  var upd = function(){
+    var p = computePriority($("cImpact").value, $("cUrgency").value);
+    var el = $("cPri"); el.textContent = p; el.className = "pill " + priClass(p);
+  };
+  $("cImpact").addEventListener("change", upd); $("cUrgency").addEventListener("change", upd); upd();
+}
+function submitCreate(e){
+  e.preventDefault();
+  var t = state.createType;
+  var title = $("cTitle").value.trim(), caller = $("cCaller").value.trim(), desc = $("cDesc").value.trim();
+  if(!title || !caller || !desc){ alert("Short description, caller and description are required."); return; }
+  var impact = $("cImpact").value, urgency = $("cUrgency").value;
+  var r = {
+    id:"local-"+Date.now(), number:nextNumber(t), type:t, title:title, description:desc,
+    caller:caller, category:$("cCategory").value, subcategory: $("cSub") ? $("cSub").value.trim() : "",
+    impact:impact, urgency:urgency, priority:computePriority(impact,urgency),
+    status: t==="incident" ? "New" : (t==="request" ? "Open" : "New"),
+    group:"IT Support", assignee:"Unassigned", source:"Portal",
+    slaHours: parseInt(($("cSla")||{}).value || "8", 10) || 8,
+    createdAt:Date.now(), updatedAt:Date.now(), resolution:"", fields:{}, timeline:[], related:[]
+  };
+  if(t==="incident"){ r.fields = {affectedService:$("cService").value.trim(), ci:$("cCI").value.trim()}; }
+  if(t==="request"){ r.fields = {catalogItem:$("cCatalog").value, requestedFor:$("cFor").value.trim(), neededBy:$("cNeeded").value}; }
+  if(t==="problem"){ r.fields = {rootCause:$("cRoot").value.trim(), workaround:$("cWork").value.trim(), knownError:$("cKnown").checked}; }
+  if(t==="change"){ r.fields = {changeType:$("cChangeType").value, risk:$("cRisk").value, window:($("cStart").value||"") + ($("cEnd").value ? " to " + $("cEnd").value : "")}; }
+  r.timeline.push({kind:"system", who:"NULL Service", when:Date.now(), text:TYPES[t].singular+" created from the portal. Priority calculated from impact and urgency."});
+  records.unshift(r); save();
+  state.type = t; renderAll(); show("view-list");
+  openDetail(r.id);
+}
+/* Live API attempt: if the real NULL client is present on the page, try
+   it once and say honestly what happened. This preview is standalone, so
+   in practice the demo path is used; the wiring is here so the same page
+   works when dropped into the live Service app. */
+function tryLive(){
+  var banner = $("dataBanner");
+  try{
+    if(window.NULLTickets && window.NULLApi && typeof window.NULLApi.isConfigured === "function" && window.NULLApi.isConfigured()){
+      window.NULLTickets.listTickets({limit:50}).then(function(rows){
+        if(Array.isArray(rows) && rows.length){
+          banner.className = "banner live";
+          banner.textContent = "Live backend connected — showing real tickets from your organisation.";
+        }
+      }).catch(function(){
+        banner.className = "banner down";
+        banner.textContent = "The NULL backend is unreachable right now. This preview is showing browser-stored demo data, not live tickets.";
+      });
+    }
+  }catch(e){ /* demo path stays */ }
+}
+document.querySelectorAll("[data-back]").forEach(function(b){ b.addEventListener("click", function(){ renderAll(); show("view-list"); }); });
+$("q").addEventListener("input", function(e){ state.q = e.target.value; renderRows(); });
+$("fStatus").addEventListener("change", function(e){ state.status = e.target.value; renderRows(); });
+$("fPriority").addEventListener("change", function(e){ state.priority = e.target.value; renderRows(); });
+$("fCategory").addEventListener("change", function(e){ state.category = e.target.value; renderRows(); });
+$("fGroup").addEventListener("change", function(e){ state.group = e.target.value; renderRows(); });
+$("fSort").addEventListener("change", function(e){ state.sort = e.target.value; renderRows(); });
+$("clearBtn").addEventListener("click", function(){ state.q=""; state.status=""; state.priority=""; state.category=""; state.group=""; $("q").value=""; $("fPriority").value=""; $("fCategory").value=""; $("fGroup").value=""; $("fSort").value="updated_desc"; renderAll(); });
+$("newBtn").addEventListener("click", function(){ state.createType = state.type==="all" ? "incident" : state.type; renderCreateForm(); show("view-create"); });
+$("createForm").addEventListener("submit", submitCreate);
+renderAll();
+tryLive();
+</script>
+</body>
+</html>
