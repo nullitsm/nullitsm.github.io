@@ -5,69 +5,62 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Vulnerability Management - NULL Endpoint (Preview)</title>
 <style>
-/* Inlined from preview/null-endpoint-threats-shared.css (commit 4b4876a7611a9c02097b23687e3c19255b2beba9).
-   That shared file remains the canonical source; edit it there and re-inline here.
-   Inlined so this page renders with full styling as a single file. */
-/* NULL Endpoint shared shell v2.
-   Used by preview/null-endpoint-threats-patches.html and
-   preview/null-endpoint-vulnerabilities.html. Keep this file as the single
-   source for shell, navigation, table, filter, chart, notification and
-   record-detail styles. Do not duplicate these rules in the pages. */
-:root{--black:#080808;--pearl:#F3EFE3;--jade:#A0BA9F;--jade-deep:#3d5a43;--jade-soft:#dce8dc;--jade-pale:#eef3ee;--gold:#CEB04E;--gold-soft:#fdf6dd;--verm:#AA393D;--verm-soft:#fbe9ea;--ink:#1a1a1a;--ink2:#444;--muted:#667085;--line:#d5d5d2;--line2:#c6c6c2;--card:#fff;--paper:#fff;--side:#f4f4f2;--side-line:#e3e3e0}
+:root{--black:#080808;--pearl:#F3EFE3;--jade:#A0BA9F;--jade-deep:#3d5a43;--jade-soft:#dce8dc;--jade-pale:#eef3ee;--gold:#CEB04E;--gold-deep:#6b5510;--gold-soft:#fdf6dd;--verm:#AA393D;--verm-soft:#fbe9ea;--ink:#1a1a1a;--ink2:#444;--muted:#667085;--line:#d9d9d9;--line2:#c9c9c9;--card:#fff;--paper:#f7f7f5;--side:#f4f4f2;--side-line:#e3e3e0}
 *{box-sizing:border-box}
 body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);font-size:13px;line-height:1.45}
 a{color:var(--jade-deep)}
-h1{font-size:19px;margin:4px 0 2px}
-h2{font-size:15px;margin:0}
-h3{font-size:13px;margin:0}
-p{margin:6px 0}
-button{font:inherit}
-.topbar{display:flex;align-items:center;gap:10px;background:var(--black);color:#fff;padding:7px 14px;flex-wrap:wrap}
-.wordmark{font-weight:800;letter-spacing:.02em;font-size:17px;white-space:nowrap}
-.wordmark span{color:var(--jade);font-weight:600;font-size:11px;letter-spacing:.08em;margin-left:7px}
-.topbar .sp{flex:1}
-.topbar input[type=search]{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:2px;padding:6px 9px;font:inherit;font-size:12px;width:230px}
-.topbar select{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:2px;padding:6px;font:inherit;font-size:12px}
-.topbar a{color:#ddd;font-size:12px;text-decoration:none}
-.topbar a:hover{color:#fff}
-.iconbtn{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:2px;padding:6px 9px;cursor:pointer;font-size:12px}
-.iconbtn .n{background:var(--verm);border-radius:10px;padding:0 6px;font-size:11px;font-weight:700;margin-left:4px}
-.profile{position:relative}
-.profile>button{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:2px;padding:6px 9px;cursor:pointer;font-size:12px}
-.menu{position:absolute;right:0;top:34px;background:#fff;color:var(--ink);border:1px solid var(--line2);border-radius:2px;min-width:220px;box-shadow:0 4px 14px rgba(0,0,0,.18);z-index:60;padding:6px}
-.menu p{font-size:12px;margin:4px 8px;color:var(--ink2)}
-.menu button{display:block;width:100%;text-align:left;background:none;border:none;padding:7px 8px;cursor:pointer;font-size:12px;border-radius:2px}
-.menu button:hover{background:var(--jade-pale)}
-.signout{background:none;border:1px solid #555;color:#fff;border-radius:2px;padding:6px 10px;cursor:pointer;font-size:12px}
-nav.global{background:var(--black);border-top:1px solid #2a2a2a;display:flex;gap:2px;overflow-x:auto;padding:0 10px}
-nav.global a,nav.global button{color:#ccc;text-decoration:none;padding:9px 11px;font-size:12px;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent;background:none;border-top:none;border-left:none;border-right:none;cursor:pointer;font-family:inherit}
+h1{font-size:18px;margin:4px 0 2px}h2{font-size:14px;margin:0}h3{font-size:14px;margin:0}
+p{margin:6px 0}button{font:inherit}
+.console-head{background:var(--black);color:#fff;position:sticky;top:0;z-index:50}
+.console-head-row{display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:nowrap;overflow-x:auto}
+.wordmark{font-weight:800;letter-spacing:.02em;font-size:16px;white-space:nowrap}.wordmark span{color:var(--jade);font-weight:600;font-size:11px;letter-spacing:.08em;margin-left:6px}
+.hsearch{flex:1;min-width:140px;max-width:340px;display:flex;align-items:center;gap:6px;background:#22252c;border:1px solid #3a3d47;border-radius:3px;padding:5px 8px}
+.hsearch input{flex:1;background:none;border:none;color:#fff;font:inherit;font-size:13px;outline:none;min-width:0}
+.hsearch input::placeholder{color:#9aa0ad}
+.icon-btn{background:none;border:none;color:#ddd;border-radius:3px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;position:relative;padding:0}
+.icon-btn:hover{color:#fff;background:#22252c}
+.icon-btn svg{display:block}
+.icon-btn .dot{position:absolute;top:2px;right:2px;background:var(--verm);color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 5px}
+.icon-btn.avatar{width:auto;padding:0 6px 0 0;gap:6px;font:inherit;font-size:13px;font-weight:600}
+.avatar-circle{width:26px;height:26px;border-radius:50%;background:var(--jade);color:#14161a;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:3px;min-width:220px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:60;padding:6px;display:none}
+.menu.open{display:block}
+.menu h4{margin:6px 8px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.menu a,.menu button{display:block;width:100%;text-align:left;background:none;border:none;padding:8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;border-radius:2px}
+.menu a:hover,.menu button:hover{background:var(--jade-pale)}
+.menu .mnote{padding:6px 8px;font-size:12px;color:var(--muted);line-height:1.5}
+nav.global{display:flex;gap:2px;overflow-x:auto;padding:0 8px;border-top:1px solid #2a2a2a}
+nav.global a,nav.global button{background:none;border:none;color:#ccc;text-decoration:none;padding:9px 11px;font-size:13px;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent;cursor:pointer;font-family:inherit}
 nav.global a:hover,nav.global button:hover{color:#fff}
-nav.global a.on,nav.global button.on{color:#fff;border-bottom-color:var(--jade)}
+nav.global a.on{color:#fff;border-bottom-color:var(--jade)}
 .shell{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;min-height:60vh}
 aside{background:var(--side);border-right:1px solid var(--side-line);padding:10px 8px}
 aside h2{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 8px 8px}
 aside ul{list-style:none;margin:0 0 12px;padding:0}
-aside li button,aside li a{display:block;width:100%;text-align:left;background:none;border:none;border-left:3px solid transparent;padding:7px 9px;font-size:12px;color:var(--ink);cursor:pointer;text-decoration:none;border-radius:0 2px 2px 0}
-aside li button:hover,aside li a:hover{background:#e9e9e5}
-aside li button.on,aside li a.on{background:var(--jade-pale);border-left-color:var(--jade);font-weight:700}
-aside li.sub button{padding-left:22px;font-size:12px;color:var(--ink2)}
-aside li.sub button.on{color:var(--ink)}
-main{padding:12px 14px 30px;min-width:0}
+aside li button{display:block;width:100%;text-align:left;background:none;border:none;border-left:3px solid transparent;padding:7px 9px;font-size:12px;color:var(--ink);cursor:pointer;border-radius:0 2px 2px 0}
+aside li button:hover{background:#e9e9e5}
+aside li button.on{background:var(--jade-pale);border-left-color:var(--jade);font-weight:700}
+aside li button .cnt{float:right;color:var(--muted);font-weight:400}
+main{padding:10px 12px 30px;min-width:0}
 .eyebrow{font-size:10px;letter-spacing:.08em;font-weight:700;color:var(--jade-deep);text-transform:uppercase}
 .sub{color:var(--ink2);font-size:12px;margin:0 0 4px}
-.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line2);margin-top:12px}
-.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:7px 11px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
-.tabs button:hover{color:var(--ink)}
-.tabs button.on{color:var(--ink);border-bottom-color:var(--jade)}
+.statusbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:2px;padding:8px 10px;font-size:12px;color:var(--ink2);margin:10px 0}
+.statusbar.loading{border-left-color:var(--jade)}
+.statusbar.error{border-left-color:var(--verm)}
+.statusbar .sp{flex:1}
+.modebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:2px;padding:8px 10px;font-size:12px;margin-bottom:10px}
+.modebar .synth{background:var(--gold-soft);border:1px solid #e8d48a;border-radius:2px;padding:4px 8px;font-weight:700;color:var(--gold-deep)}
+.modebar .genuine{background:var(--jade-pale);border:1px solid var(--jade-soft);border-radius:2px;padding:4px 8px;font-weight:700;color:var(--jade-deep)}
 .banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
-.banner{background:#fff;border:1px solid var(--line);border-radius:2px;padding:10px 12px}
-.banner .lab{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--jade-deep)}
+.banner{background:#fff;border:1px solid var(--line);border-radius:2px;padding:10px 12px;cursor:pointer}
+.banner .lab{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .banner .big{font-size:21px;font-weight:700;margin-top:4px}
-.banner .big span{font-size:12px;font-weight:600}
 .banner .note{font-size:11px;color:var(--muted);margin-top:4px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:2px;padding:10px 12px;margin-top:10px}
 .panel .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.panel .head h3{margin:0}
 .empty{padding:14px 6px;color:var(--muted);font-size:12px;margin:0}
 .note{font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.6}
 .warn{border:1px solid #e8d48a;background:var(--gold-soft);border-radius:2px;padding:8px 10px;font-size:12px;margin-top:10px}
@@ -78,6 +71,7 @@ th,td{font-size:12px;text-align:left;padding:6px 5px;border-bottom:1px solid #ec
 th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;white-space:nowrap}
 th.num,td.num{text-align:right;font-weight:700}
 tr.sel td{background:var(--jade-pale)}
+tr{cursor:pointer}
 .toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .toolbar input[type=text],.toolbar input[type=search],.toolbar select{font-size:12px;padding:7px 9px;border:1px solid var(--line2);border-radius:2px;background:#fff}
 .btn{background:var(--jade-deep);color:#fff;border:none;border-radius:2px;padding:8px 13px;font-weight:700;cursor:pointer;font-size:12px}
@@ -90,24 +84,19 @@ label{display:block;font-size:12px;font-weight:600;margin:10px 0 3px}
 input[type=text],input[type=url],input[type=number],input[type=date],select,textarea{font-size:12px;padding:8px 9px;border:1px solid var(--line2);border-radius:2px;background:#fff;width:100%}
 textarea{min-height:70px}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-.steps{list-style:none;margin:0;padding:0;display:flex;gap:5px;flex-wrap:wrap}
-.steps li{font-size:11px;font-weight:700;padding:6px 10px;border:1px solid var(--line2);border-radius:2px;color:var(--muted);background:#fff}
-.steps li.on{background:var(--jade-deep);color:#fff;border-color:var(--jade-deep)}
-.steps li.done{background:var(--jade-pale);color:var(--jade-deep);border-color:var(--jade)}
-.steps li.blocked{opacity:.55}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line2);margin-top:12px}
+.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:7px 11px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--jade)}
 .badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:var(--jade-pale);color:var(--jade-deep);border:1px solid var(--jade-soft)}
-.badge.gold{background:var(--gold-soft);color:#6b5510;border-color:#e8d48a}
+.badge.gold{background:var(--gold-soft);color:var(--gold-deep);border-color:#e8d48a}
 .badge.verm{background:var(--verm-soft);color:var(--verm);border-color:#e8b7ba}
 .badge.grey{background:#eee;color:var(--muted);border-color:var(--line)}
 .badge.black{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
-.kv{display:grid;grid-template-columns:180px 1fr;gap:4px 10px;font-size:12px;margin:6px 0}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:4px 10px;font-size:12px;margin:6px 0}
 .kv dt{color:var(--muted);font-weight:600}
 .kv dd{margin:0}
-.detail{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.foot{margin-top:14px;font-size:11px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);padding-top:10px}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:10px 18px;border-radius:2px;font-size:12px;font-weight:600;z-index:80;display:none;max-width:90vw}
-.hidden{display:none!important}
-.colchart{display:flex;align-items:flex-end;gap:14px;height:110px;padding:8px 4px 0;border-bottom:1px solid var(--line2)}
+.colchart{display:flex;align-items:flex-end;gap:12px;height:110px;padding:8px 4px 0;border-bottom:1px solid var(--line2)}
 .colchart .col{flex:1;text-align:center}
 .colchart .col .bar{margin:0 auto;width:34px;background:var(--jade)}
 .colchart .col .bar.gold{background:var(--gold)}
@@ -115,29 +104,53 @@ textarea{min-height:70px}
 .colchart .col .bar.grey{background:#c9c9c9}
 .colchart .col .v{font-weight:700;font-size:12px}
 .colchart .col .l{font-size:10px;color:var(--muted);margin-top:3px}
-@media(max-width:820px){.shell{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--side-line)}.grid,.formgrid,.detail{grid-template-columns:1fr}.topbar input[type=search]{width:140px}main{padding:10px 10px 24px}}
+.colchart .col button{background:none;border:none;padding:0;font:inherit;cursor:pointer}
+.donut-wrap{display:flex;gap:14px;align-items:center}
+.donut-wrap svg{flex:none}
+.legend{list-style:none;margin:0;padding:0;flex:1}
+.legend li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #ececea;font-size:12px}
+.legend li:last-child{border-bottom:none}
+.dotk{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.dot-jade{background:var(--jade)}.dot-gold{background:var(--gold)}.dot-verm{background:var(--verm)}.dot-grey{background:#bbb}
+.sev-row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #ececea;font-size:12px}
+.aging{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}
+.aging .cell{background:#fff;border:1px solid var(--line);border-radius:2px;padding:8px 4px}
+.aging .cell .v{font-size:18px;font-weight:700}
+.aging .cell .l{font-size:10px;color:var(--muted)}
+.pager{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px}
+.info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#ececea;color:var(--muted);font-size:10px;font-weight:700;cursor:help;vertical-align:middle;margin-left:4px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:10px 18px;border-radius:2px;font-size:12px;font-weight:600;z-index:80;display:none;max-width:90vw}
+#notif-panel{position:fixed;right:12px;top:48px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:3px;min-width:300px;max-width:92vw;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:70;padding:10px 12px;display:none}
+#notif-panel.open{display:block}
+#notif-panel h4{margin:0 0 8px;font-size:13px}
+#notif-panel ul{margin:0;padding:0;list-style:none}
+#notif-panel li{padding:7px 0;border-bottom:1px solid #ececea;font-size:13px}
+#notif-panel li:last-child{border-bottom:none}
+.hidden{display:none!important}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.grid,.formgrid{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--side-line)}main{padding:10px 10px 24px}}
 </style>
 </head>
 <body>
-<header class="topbar">
+<header class="console-head">
+<div class="console-head-row">
 <div class="wordmark">NULL<span>ENDPOINT</span></div>
-<div class="sp"></div>
-<input type="search" id="globalSearch" placeholder="Search endpoints, patches, CVEs" aria-label="Global search" />
-<button class="iconbtn" id="notifBtn" type="button">Notifications <span class="n" id="notifCount">0</span></button>
-<select id="orgSelect" aria-label="Organization"><option>NULL Release Test</option><option>Default Organization</option></select>
-<div class="profile">
-<button id="profileBtn" type="button">Profile</button>
-<div class="menu hidden" id="profileMenu">
-<p id="roleIndicator">Viewer (read-only). Not signed in.</p>
-<p>Role is taken from the authenticated session. Sign in through the Endpoint login to obtain a role.</p>
-<button type="button" id="menuSignin">Sign in</button>
-<button type="button" id="menuHelp">Help</button>
-<button type="button" id="menuLauncher">Application launcher</button>
+<label class="hsearch"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#9aa0ad" stroke-width="1.6" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><line x1="9.5" y1="9.5" x2="13" y2="13"/></svg><input id="global-search" type="search" placeholder="Search CVEs, products, devices, notes" aria-label="Global search" /></label>
+<button class="icon-btn" id="notif-btn" type="button" aria-label="Notifications" title="Notifications"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot hidden" id="notif-count">0</span></button>
+<button class="icon-btn" id="launcher-btn" type="button" aria-label="Applications" title="Applications" aria-haspopup="true" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+<button class="icon-btn" id="help-btn" type="button" aria-label="Help" title="Help" aria-haspopup="true" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
+<div class="menuwrap">
+<button class="icon-btn avatar" id="profile-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Account"><span class="avatar-circle" id="profile-initials">?</span><span id="profile-name">Not signed in</span><span aria-hidden="true">&#9662;</span></button>
+<div class="menu" id="profile-menu" role="menu">
+<h4 id="profile-menu-name">Account</h4>
+<p class="mnote" id="profile-menu-org">Organization: not set</p>
+<p class="mnote" id="profile-menu-role">Role: none. Access is denied until the authenticated session provides a role.</p>
+<button type="button" id="profile-settings">Profile settings</button>
+<button type="button" id="signout">Sign out</button>
 </div>
 </div>
-<div class="menu hidden" id="notifPanel" style="position:absolute;right:14px;top:44px"></div>
-<button class="signout" id="signout" type="button">Sign out</button>
-</header>
+<div class="menuwrap"><div class="menu" id="launcher-menu" role="menu"><h4>NULL applications</h4><a href="null-endpoint-home-me.html">NULL Endpoint (this console)</a><a href="https://nullitsm.github.io/null-service-home.html">NULL Service (live home)</a></div></div>
+<div class="menuwrap"><div class="menu" id="help-menu" role="menu"><h4>Help</h4><button type="button" data-help="docs">Documentation</button><button type="button" data-help="support">Contact support</button><button type="button" data-help="about">About NULL Endpoint</button></div></div>
+</div>
 <nav class="global" aria-label="Endpoint console">
 <a href="null-endpoint-home-me.html">Home</a>
 <a href="null-endpoint-configurations.html">Configurations</a>
@@ -149,6 +162,9 @@ textarea{min-height:70px}
 <a href="null-endpoint-remote.html">Tools</a>
 <a href="null-endpoint-agent.html">Agent</a>
 <a href="null-endpoint-browser-security.html">Browsers</a>
+<button type="button" id="more-btn" aria-haspopup="true" aria-expanded="false">More &#9662;</button>
+</nav>
+<nav class="global hidden" id="more-nav" aria-label="More Endpoint modules">
 <a href="null-endpoint-application-control.html">Application Control</a>
 <a href="null-endpoint-dlp.html">Endpoint DLP</a>
 <a href="null-endpoint-bitlocker.html">BitLocker</a>
@@ -156,182 +172,367 @@ textarea{min-height:70px}
 <a href="null-endpoint-ztna.html">ZTNA</a>
 <a href="null-endpoint-reports.html">Reports</a>
 </nav>
+</header>
+<div id="notif-panel" role="region" aria-label="Notifications"><h4>Notifications</h4><ul id="notif-list"></ul></div>
 <div class="shell">
 <aside aria-label="Vulnerability Management navigation">
 <h2>Vulnerability Management</h2>
 <ul>
 <li><button type="button" class="on" data-area-btn="dashboard">Dashboard</button></li>
-<li><button type="button" data-area-btn="vulnerabilities">Vulnerabilities</button></li>
+<li><button type="button" data-area-btn="vulnerabilities">All Vulnerabilities <span class="cnt" data-count="cves"></span></button></li>
 <li><button type="button" data-area-btn="systems">Affected Systems</button></li>
-<li><button type="button" data-area-btn="remediation">Remediation</button></li>
-<li><button type="button" data-area-btn="compliance">Compliance</button></li>
-<li><button type="button" data-area-btn="exceptions">Exceptions</button></li>
+<li><button type="button" data-area-btn="misconfig">Security Misconfigurations</button></li>
+<li><button type="button" data-area-btn="highrisk">High-Risk Software</button></li>
+<li><button type="button" data-area-btn="remediation">Remediation <span class="cnt" data-count="remediations"></span></button></li>
+<li><button type="button" data-area-btn="compliance">Compliance and Baselines</button></li>
+<li><button type="button" data-area-btn="exceptions">Exceptions <span class="cnt" data-count="exceptions"></span></button></li>
 </ul>
-<h2>Threat intelligence</h2>
+<h2>Threat Intelligence</h2>
 <ul>
-<li><a href="#feeds">CISA KEV and EPSS feeds</a></li>
-<li><a href="null-endpoint-threats-patches.html">Open Threats and Patches</a></li>
+<li><button type="button" data-area-btn="kev">Known Exploited</button></li>
+<li><button type="button" data-area-btn="zeroday">Zero-Day Threats</button></li>
+<li><button type="button" data-area-btn="advisories">Security Advisories</button></li>
+<li><button type="button" data-area-btn="feeds">Intelligence Feeds</button></li>
+</ul>
+<h2>Administration</h2>
+<ul>
+<li><button type="button" data-area-btn="policies">Assessment Policies</button></li>
+<li><button type="button" data-area-btn="scans">Scan History</button></li>
+<li><button type="button" data-area-btn="reports">Reports</button></li>
+<li><button type="button" data-area-btn="audit">Audit History</button></li>
 </ul>
 </aside>
 <main>
 <div class="eyebrow">NULL Endpoint - Threats and Patches - Vulnerability Management</div>
 <h1>Vulnerability Management</h1>
-<p class="sub">Exposure, severity, known exploited vulnerabilities, remediation, and investigation detail.</p>
-<div id="apiBanner" class="warn" role="status">Loading Endpoint records from the authenticated API.</div>
-<p class="note">Data state: <span data-api-state>Loading</span>. Last checked: <span id="lastSync">Not available</span>. <button class="btn sm ghost" type="button" id="refreshBtn">Refresh</button></p>
+<p class="sub">Monitor, prioritize and remediate endpoint exposure.</p>
+<div class="statusbar" id="statusbar" role="status"><span id="status-text">Loading vulnerability records...</span><span class="sp"></span><span id="sync-text">Last synchronized: not yet loaded</span></div>
+<div class="modebar" aria-label="Data mode">
+<span id="mode-label" class="genuine">GENUINE EMPTY STATE</span>
+<span id="mode-text">No assessment results. This is the genuine state: no vulnerability assessment has returned results.</span>
+<span style="flex:1"></span>
+<label style="display:inline-flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="mode-toggle" style="width:auto" /> Show synthetic test fixtures</label>
+<button class="btn sm ghost" type="button" id="refresh-btn">Refresh</button>
+<button class="btn sm ghost" type="button" id="scan-btn" data-requires="Operator">Run assessment</button>
+</div>
+<div id="access-banner" class="err" role="alert"><b>Access denied for administrative actions.</b> No authenticated role was found in the session, so this page is read only. Sign in through the Endpoint login to obtain a role. In this preview you can also use the demo sign-in below to exercise the workflows with a chosen role. Demo sign-in is preview only and is never used in production.
+<div class="toolbar"><select id="demo-role" aria-label="Demo role"><option>Viewer</option><option>Operator</option><option>Security Administrator</option><option>Endpoint Administrator</option></select><button class="btn sm" type="button" id="demo-signin">Demo sign-in (preview only)</button><button class="btn sm ghost" type="button" id="goto-login">Go to Endpoint login</button></div></div>
+<div id="org-row" class="toolbar" style="margin-top:0">
+<select id="org-select" aria-label="Organization"><option>NULL Release Test</option><option>Default Organization</option></select>
+<select id="group-filter" aria-label="Device group"><option value="all">All device groups</option><option value="macos">macOS devices</option><option value="ios">iOS devices</option></select>
+<select id="scope-select" aria-label="Administrative scope"><option value="all">All scopes</option><option value="release-test">NULL Release Test scope</option><option value="default">Default scope</option></select>
+<span class="note" style="margin:0" id="tenant-note">Tenant: NULL Release Test. Switching organization switches the tenant and re-loads records for that tenant.</span>
+</div>
 
 <section data-area="dashboard">
-<div class="banners">
-<div class="banner"><div class="lab">Open CVEs</div><div class="big">-</div><div class="note">No assessment results available. Not zero.</div></div>
-<div class="banner"><div class="lab">Critical</div><div class="big">-</div><div class="note">No assessment results available. Not zero.</div></div>
-<div class="banner"><div class="lab">Known exploited</div><div class="big">-</div><div class="note">No KEV matches. No assessment has run.</div></div>
-<div class="banner"><div class="lab">Remediation overdue</div><div class="big">-</div><div class="note">No remediation tasks exist.</div></div>
+<div class="banners" id="dash-banners"></div>
+<div class="grid">
+<div class="panel"><div class="head"><h3>Vulnerability Severity</h3><span class="badge grey" data-synth-badge>Not assessed</span></div><div class="colchart" id="sev-chart"></div><p class="note">Click a column to open the matching records. A dash means no data, never zero findings.</p></div>
+<div class="panel"><div class="head"><h3>Assessment Coverage</h3><span class="badge grey" data-synth-badge>Not assessed</span></div><div class="donut-wrap"><svg id="coverage-donut" width="110" height="110" viewBox="0 0 110 110" role="img" aria-label="Assessment coverage"></svg><ul class="legend" id="coverage-legend"></ul></div><p class="note">Assessed, unassessed, stale and failed devices. Enrollment alone does not count as assessed.</p></div>
 </div>
 <div class="grid">
-<div class="panel"><div class="head"><h3>Vulnerability Severity</h3><span class="badge grey">No data</span></div>
-<div class="colchart"><div class="col"><div class="v">-</div><div class="bar verm" style="height:2px"></div><div class="l">Critical</div></div><div class="col"><div class="v">-</div><div class="bar verm" style="height:2px"></div><div class="l">High</div></div><div class="col"><div class="v">-</div><div class="bar gold" style="height:2px"></div><div class="l">Medium</div></div><div class="col"><div class="v">-</div><div class="bar grey" style="height:2px"></div><div class="l">Low</div></div></div>
-<p class="note">Severity is shown only from completed assessments. A dash means no data, never zero findings.</p></div>
-<div class="panel"><div class="head"><h3>Exposure Summary</h3><span class="badge grey">Not assessed</span></div>
-<div class="kv"><dt>Exploitable vulnerabilities</dt><dd>-</dd><dt>Patch available</dt><dd>-</dd><dt>No patch available</dt><dd>-</dd><dt>Internet-exposed devices</dt><dd>-</dd><dt>Unassessed devices</dt><dd>2</dd></div></div>
+<div class="panel"><div class="head"><h3>Exposure Trend</h3><span class="badge grey" data-synth-badge>No data</span></div><div id="trend-chart"></div><p class="note">New, resolved and reopened findings per assessment run. Trends require repeated assessments.</p></div>
+<div class="panel"><div class="head"><h3>Vulnerability Aging</h3><span class="badge grey" data-synth-badge>No data</span></div><div class="aging" id="aging-cells"></div><p class="note">Days from first detection to verified resolution. Buckets: 0 to 7, 8 to 30, 31 to 60, 61 to 90, 90 plus.</p></div>
 </div>
 <div class="grid">
-<div class="panel"><div class="head"><h3>Vulnerability Trend</h3><span class="badge grey">No data</span></div>
-<p class="empty">No trend data. Trends require repeated assessments over time. The first assessment has not run yet.</p></div>
-<div class="panel"><div class="head"><h3>Remediation Status</h3><span class="badge grey">No tasks</span></div>
-<div class="kv"><dt>Open</dt><dd>-</dd><dt>Assigned</dt><dd>-</dd><dt>In progress</dt><dd>-</dd><dt>Pending verification</dt><dd>-</dd><dt>Resolved</dt><dd>-</dd><dt>Risk accepted</dt><dd>-</dd></div></div>
+<div class="panel"><div class="head"><h3>Exploitation Intelligence</h3><span class="badge grey" data-synth-badge>Not connected</span></div><div class="kv" id="exploit-kv"></div><p class="note">KEV status comes from the CISA Known Exploited Vulnerabilities catalog. EPSS scores come from FIRST. CISA remediation deadlines are shown separately from the organization's own remediation SLAs.</p></div>
+<div class="panel"><div class="head"><h3>Remediation Progress</h3><span class="badge grey" data-synth-badge>No tasks</span></div><div class="kv" id="remediation-kv"></div><p class="note">A successful patch installation does not automatically resolve a vulnerability. Verification by post-remediation assessment is a separate step.</p></div>
 </div>
-<div class="panel"><div class="head"><h3>Priority Vulnerabilities</h3><span class="badge grey">No assessment results</span></div>
-<table data-sortable><thead><tr><th>CVE ID</th><th>Affected Product</th><th>CVSS</th><th>EPSS</th><th>KEV</th><th class="num">Devices</th><th>Status</th></tr></thead>
-<tbody><tr><td colspan="7" class="empty">No assessment results available. Priority is calculated from CVSS, EPSS, KEV status, exploit evidence, patch availability, and device exposure when findings exist.</td></tr></tbody></table></div>
+<div class="grid">
+<div class="panel"><div class="head"><h3>Patch Availability</h3><span class="badge grey" data-synth-badge>Not assessed</span></div><div class="kv" id="patch-kv"></div></div>
+<div class="panel"><div class="head"><h3>SLA Performance</h3><span class="badge grey" data-synth-badge>No data</span></div><div class="kv" id="sla-kv"></div><p class="note">Internal remediation deadlines are set per severity and asset criticality.</p></div>
+</div>
+<div class="grid">
+<div class="panel"><div class="head"><h3>Most Vulnerable Systems</h3><a href="#" data-goto="systems">View all &rsaquo;</a></div><table><thead><tr><th>Device</th><th>OS</th><th class="num">Open</th><th>Risk</th></tr></thead><tbody id="top-systems"></tbody></table></div>
+<div class="panel"><div class="head"><h3>Most Vulnerable Applications</h3><a href="#" data-goto="highrisk">View all &rsaquo;</a></div><table><thead><tr><th>Product</th><th class="num">Open</th><th>Highest CVSS</th></tr></thead><tbody id="top-apps"></tbody></table></div>
+</div>
+<div class="grid">
+<div class="panel"><div class="head"><h3>Recent Discoveries</h3><span class="badge grey" data-synth-badge>No data</span></div><div id="recent-list"></div></div>
+<div class="panel"><div class="head"><h3>Security Misconfigurations</h3><a href="#" data-goto="misconfig">View all &rsaquo;</a></div><div id="misconfig-summary"></div></div>
+</div>
 </section>
 
 <section data-area="vulnerabilities" class="hidden">
 <div class="tabs" role="tablist" aria-label="Vulnerability views">
-<button type="button" class="on" role="tab" data-tab="all" aria-selected="true">All Vulnerabilities</button>
-<button type="button" role="tab" data-tab="kev" aria-selected="false">Known Exploited</button>
-<button type="button" role="tab" data-tab="zeroday" aria-selected="false">Zero-Day</button>
-<button type="button" role="tab" data-tab="withpatch" aria-selected="false">With Patch</button>
-<button type="button" role="tab" data-tab="withoutpatch" aria-selected="false">Without Patch</button>
+<button type="button" class="on" role="tab" data-vtab="all" aria-selected="true">All</button>
+<button type="button" role="tab" data-vtab="kev" aria-selected="false">Known Exploited</button>
+<button type="button" role="tab" data-vtab="zeroday" aria-selected="false">Zero-Day</button>
+<button type="button" role="tab" data-vtab="withpatch" aria-selected="false">With Patch</button>
+<button type="button" role="tab" data-vtab="withoutpatch" aria-selected="false">Without Patch</button>
 </div>
-<div data-tab-panel="all">
 <div class="toolbar">
-<input type="search" placeholder="Filter CVEs" data-filter-for="cveTable" aria-label="Filter CVEs" />
-<select data-filter="cveTable" aria-label="Filter by severity"><option>All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
-<select data-filter="cveTable" aria-label="Filter by KEV"><option>All KEV states</option><option>KEV listed</option><option>Not KEV listed</option></select>
-<button class="btn ghost" type="button" id="scanBtn" data-requires="Operator">Run Assessment</button>
-<button class="btn ghost" type="button" id="exportBtn">Export</button>
+<input type="search" id="cve-search" placeholder="Search CVEs" aria-label="Search CVEs" />
+<select id="f-severity" aria-label="Severity"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+<select id="f-vendor" aria-label="Vendor"><option value="">All vendors</option></select>
+<select id="f-os" aria-label="OS"><option value="">All operating systems</option><option>macOS</option><option>iOS</option><option>Windows</option></select>
+<select id="f-group" aria-label="Device group"><option value="">All device groups</option><option>macOS devices</option><option>iOS devices</option></select>
+<select id="f-status" aria-label="Status"><option value="">All statuses</option><option>Open</option><option>Assigned</option><option>In progress</option><option>Pending verification</option><option>Resolved</option><option>Risk accepted</option></select>
+<button class="btn ghost" type="button" id="save-filter-btn">Save filter</button>
+<select id="saved-filters" aria-label="Saved filters"><option value="">Saved filters</option></select>
+<button class="btn ghost" type="button" id="remediate-selected" data-requires="Security Administrator">Remediate</button>
+<button class="btn ghost" type="button" id="assign-selected" data-requires="Operator">Assign</button>
+<button class="btn ghost" type="button" id="export-cve-btn">Export</button>
 </div>
-<div class="panel"><div class="head"><h3>Vulnerabilities</h3><span class="badge grey">No records</span></div>
-<table id="cveTable" data-sortable><thead><tr><th>CVE ID</th><th>Affected Product</th><th>CVSS</th><th>EPSS</th><th>KEV</th><th class="num">Devices</th><th>Status</th></tr></thead>
-<tbody><tr><td colspan="7" class="empty">No assessment results available. Selecting a CVE opens its complete investigation record below.</td></tr></tbody></table>
-<p class="note" id="cveTableCount">0 of 0 records shown.</p></div>
+<div class="panel"><div class="head"><h3>All Vulnerabilities</h3><span class="badge grey" data-synth-badge>No records</span></div>
+<div id="col-chooser" style="font-size:12px;margin-bottom:8px"><b>Columns:</b> </div>
+<table id="cve-table" data-sortable><thead><tr>
+<th><input type="checkbox" id="select-all" aria-label="Select all" style="width:auto" /></th>
+<th data-col="cve">CVE ID</th><th data-col="product">Product</th><th data-col="severity">Severity</th><th data-col="cvss">CVSS</th><th data-col="epss">EPSS</th><th data-col="kev">KEV</th><th data-col="devices" class="num">Devices</th><th data-col="patch">Patch</th><th data-col="status">Status</th>
+<th data-col="first" class="opt">First detected</th><th data-col="last" class="opt">Last detected</th><th data-col="age" class="opt num">Age (days)</th><th data-col="installed" class="opt">Installed version</th><th data-col="fixed" class="opt">Fixed version</th><th data-col="criticality" class="opt">Asset criticality</th><th data-col="owner" class="opt">Remediation owner</th><th data-col="sla" class="opt">SLA deadline</th><th data-col="confidence" class="opt">Detection confidence</th><th data-col="exception" class="opt">Exception status</th>
+</tr></thead><tbody id="cve-body"></tbody></table>
+<div class="pager"><button class="btn sm ghost" type="button" id="page-prev">Previous</button><span id="page-label">Page 1 of 1</span><button class="btn sm ghost" type="button" id="page-next">Next</button><span id="cve-count" class="note" style="margin:0"></span></div>
+<p class="note">Select a row to open its dedicated investigation record. Pagination is 5 records per page. Exports are permission-controlled and protected against spreadsheet formula injection.</p>
 </div>
-<div data-tab-panel="kev" class="hidden"><div class="panel"><h3>Known Exploited Vulnerabilities</h3><p class="empty">No KEV matches. KEV status comes from the CISA Known Exploited Vulnerabilities catalog. CISA remediation deadlines are shown separately from the organization's own remediation SLAs.</p></div></div>
-<div data-tab-panel="zeroday" class="hidden"><div class="panel"><h3>Zero-Day Vulnerabilities</h3><p class="empty">No zero-day data in demo.</p><p class="note">Corrected definition: a zero-day is a vulnerability that is publicly known or actively exploited before the vendor has released a fix. A publicly disclosed vulnerability without an available patch is not automatically a zero-day. It is an unpatched disclosed vulnerability until exploitation before a fix is confirmed.</p></div></div>
-<div data-tab-panel="withpatch" class="hidden"><div class="panel"><h3>Vulnerabilities With a Patch</h3><p class="empty">No assessment results available.</p></div></div>
-<div data-tab-panel="withoutpatch" class="hidden"><div class="panel"><h3>Vulnerabilities Without a Patch</h3><p class="empty">No assessment results available. When a vulnerability has no patch, the record lists mitigations and workarounds.</p></div></div>
-
-<div class="panel" id="cveDetail">
-<div class="head"><h3>CVE Investigation Record</h3><span class="badge grey">No CVE selected</span></div>
-<p class="empty">Select a CVE in the table to open its investigation record. The record has 14 sections: Overview, Severity, Threat intelligence, Exploitability, Affected versions, Affected devices, Business impact, Remediation, Ownership, SLA, Exceptions, Evidence, Activity, and References.</p>
-<div class="detail">
-<div class="panel"><h3>Overview</h3><p class="note">CVE identifier, description, and affected products.</p></div>
-<div class="panel"><h3>Severity</h3><p class="note">CVSS score, vector, and scoring version.</p></div>
-<div class="panel"><h3>Threat Intelligence</h3><p class="note">EPSS score and percentile, and KEV status.</p></div>
-<div class="panel"><h3>Exploitability</h3><p class="note">Documented exploitation evidence, not speculation.</p></div>
-<div class="panel"><h3>Affected Versions</h3><p class="note">Vulnerable and fixed software versions.</p></div>
-<div class="panel"><h3>Affected Devices</h3><p class="note">Device name, operating system, installed version, and last scan.</p></div>
-<div class="panel"><h3>Business Impact</h3><p class="note">Asset criticality and exposure.</p></div>
-<div class="panel"><h3>Remediation</h3><p class="note">Vendor patches, mitigations, and workarounds. <a href="null-endpoint-threats-patches.html">Open applicable patches in Threats and Patches</a>.</p></div>
-<div class="panel"><h3>Ownership</h3><p class="note">Assigned administrator or remediation team.</p></div>
-<div class="panel"><h3>SLA</h3><p class="note">Internal remediation deadline. CISA KEV deadlines are shown separately and are not the same as the internal SLA.</p></div>
-<div class="panel"><h3>Exceptions</h3><p class="note">Approved risk acceptance and expiration.</p></div>
-<div class="panel"><h3>Evidence</h3><p class="note">Detection source and verification records.</p></div>
-<div class="panel"><h3>Activity</h3><p class="note">Investigation and remediation history.</p></div>
-<div class="panel"><h3>References</h3><p class="note">Vendor advisories and authoritative sources.</p></div>
+<div class="panel hidden" id="investigation">
+<div class="head"><h3 id="inv-title">CVE Investigation</h3><span class="badge grey" data-synth-badge>Investigation record</span></div>
+<p class="note" id="inv-synth"></p>
+<div class="tabs" role="tablist" aria-label="Investigation tabs">
+<button type="button" class="on" role="tab" data-itab="overview">Overview</button>
+<button type="button" role="tab" data-itab="devices">Affected Devices</button>
+<button type="button" role="tab" data-itab="remediation">Remediation</button>
+<button type="button" role="tab" data-itab="evidence">Evidence</button>
+<button type="button" role="tab" data-itab="activity">Activity</button>
+<button type="button" role="tab" data-itab="references">References</button>
 </div>
-<label>Investigation notes<textarea id="cveNotes" placeholder="Investigation notes for the selected CVE. Notes are saved in this browser and persist across visits."></textarea></label>
-<button class="btn" type="button" id="saveNotesBtn" data-requires="Security Administrator">Save investigation notes</button>
-<p class="note">Notes are stored in this browser under the selected CVE ID. No CVE is selected yet, so notes cannot be saved to a record. Saved notes: <span id="savedNotesCount">0</span>.</p>
-<div id="savedNotes"></div>
+<div data-itab-panel="overview" id="inv-overview"></div>
+<div data-itab-panel="devices" class="hidden" id="inv-devices"></div>
+<div data-itab-panel="remediation" class="hidden" id="inv-remediation"></div>
+<div data-itab-panel="evidence" class="hidden" id="inv-evidence"></div>
+<div data-itab-panel="activity" class="hidden" id="inv-activity"></div>
+<div data-itab-panel="references" class="hidden" id="inv-references"></div>
+<label>Investigation notes<textarea id="cve-notes" placeholder="Investigation notes for the selected CVE."></textarea></label>
+<p class="note">Notes are stored in the backend database when the API is connected. In this preview, with no API, notes are held in memory for this tab only and are cleared when the tab closes. Notes are never stored in browser local storage.</p>
+<button class="btn" type="button" id="save-notes-btn" data-requires="Security Administrator">Save investigation notes</button>
+<div id="saved-notes"></div>
+<p class="note"><a href="null-endpoint-threats-patches.html">Open applicable patches in Threats and Patches</a> for this CVE.</p>
 </div>
 </section>
 
 <section data-area="systems" class="hidden">
-<div class="panel"><div class="head"><h3>Affected Systems</h3><span class="badge gold">Unassessed</span></div>
-<table data-sortable><thead><tr><th>Device</th><th>Operating System</th><th>Health</th><th>Vulnerabilities</th><th>Last Scan</th></tr></thead>
-<tbody id="affectedSystemsBody"></tbody></table>
+<div class="panel"><div class="head"><h3>Affected Systems</h3><span class="badge grey" data-synth-badge>Unassessed</span></div>
+<table data-sortable><thead><tr><th>Device</th><th>Operating System</th><th>Health</th><th class="num">Open CVEs</th><th>Highest CVSS</th><th>Last Scan</th></tr></thead><tbody id="systems-body"></tbody></table>
 <p class="note">Device-level vulnerability records. A device shows its vulnerabilities only after an assessment. Until then the count is Unknown, not zero. <a href="null-endpoint-inventory.html">Open device records in Inventory</a>.</p></div>
 </section>
 
+<section data-area="misconfig" class="hidden">
+<div class="panel"><div class="head"><h3>Security Misconfigurations</h3><span class="badge grey" data-synth-badge>No findings</span></div>
+<table data-sortable><thead><tr><th>Finding</th><th>Device</th><th>Severity</th><th>Benchmark</th><th>Status</th></tr></thead><tbody id="misconfig-body"></tbody></table>
+<p class="note">Configuration-related security findings are a separate category from software vulnerabilities, missing patches and compliance findings. Each finding links to the control it failed and to its remediation.</p></div>
+</section>
+
+<section data-area="highrisk" class="hidden">
+<div class="panel"><div class="head"><h3>High-Risk Software</h3><span class="badge grey" data-synth-badge>No data</span></div>
+<table data-sortable><thead><tr><th>Product</th><th>Vendor</th><th class="num">Open CVEs</th><th>Highest CVSS</th><th class="num">Devices</th><th>Patch</th></tr></thead><tbody id="highrisk-body"></tbody></table>
+<p class="note">Products ranked by exposure: open CVE count, highest CVSS, and number of affected devices.</p></div>
+</section>
+
 <section data-area="remediation" class="hidden">
+<div class="panel"><div class="head"><h3>Remediation Queue</h3><span class="badge grey" data-synth-badge>No tasks</span></div>
+<table data-sortable><thead><tr><th>Task</th><th>CVE</th><th>Owner</th><th>Action</th><th>Approval</th><th>Window</th><th>Status</th></tr></thead><tbody id="remediation-body"></tbody></table>
+<p class="note">A successful patch installation does not automatically resolve a vulnerability. Each task requires post-remediation verification by a new assessment before its CVE is marked Resolved.</p></div>
 <div class="grid">
-<div class="panel"><div class="head"><h3>Remediation Workflows</h3><span class="badge grey">No tasks</span></div>
-<p class="empty">No remediation tasks exist. A remediation workflow is created from a CVE record, with an owner, a remediation action, and a verification step. Workflows persist in this browser in this preview and are recorded in the audit log.</p>
-<button class="btn" type="button" id="newRemBtn" data-requires="Security Administrator" disabled>Create remediation task</button>
-<p class="note">Disabled: no CVE record exists to remediate. Remediation is never simulated as completed.</p></div>
-<div class="panel"><div class="head"><h3>Remediation SLAs and Aging</h3></div>
-<p class="note">Internal remediation deadlines are set per severity and per asset criticality. CISA KEV due dates are vendor catalog deadlines and are tracked separately. Vulnerability aging is measured from first detection to verified resolution.</p>
-<p class="empty">No findings exist, so no aging or SLA data exists yet.</p></div>
+<div class="panel"><div class="head"><h3>Create Remediation Task</h3></div>
+<form id="remediation-form">
+<label>CVE<select id="rem-cve" required></select></label>
+<label>Owner<input type="text" id="rem-owner" placeholder="Assigned administrator or team" required /></label>
+<label>Remediation action<select id="rem-action"><option>Install vendor patch</option><option>Apply mitigation or workaround</option><option>Upgrade product</option><option>Remove product</option><option>Compensating control</option></select></label>
+<label>Patch or package<input type="text" id="rem-patch" placeholder="Patch ID or package, from Threats and Patches" /></label>
+<div class="formgrid">
+<label>Test group<select id="rem-test"><option>Pilot: 1 test device</option><option>Pilot: 10 percent of devices</option><option>No pilot, direct deployment</option></select></label>
+<label>Maintenance window<input type="text" id="rem-window" placeholder="e.g. Sat 02:00 to 04:00" /></label>
 </div>
-<div class="panel"><div class="head"><h3>Verification History</h3><span class="badge grey">No verifications</span></div>
-<p class="empty">Remediation is verified by a post-remediation scan, not by marking a task done. No verifications have run yet.</p></div>
+<div class="formgrid">
+<label>Reboot behavior<select id="rem-reboot"><option>Reboot if required</option><option>Defer reboot to window</option><option>No reboot</option></select></label>
+<label>Rollback plan<input type="text" id="rem-rollback" placeholder="Supported rollback or recovery step" /></label>
+</div>
+<label>Compensating control (if patch is unavailable)<input type="text" id="rem-comp" placeholder="e.g. block port, restrict access" /></label>
+<label>Deployment risk review<textarea id="rem-risk" placeholder="Known vendor issues, dependencies, incompatible systems, supersedence."></textarea></label>
+<button class="btn" type="submit" data-requires="Security Administrator">Create remediation task</button>
+</form></div>
+<div class="panel"><div class="head"><h3>Approval and Verification</h3></div>
+<p class="note">Remediation tasks require approval before deployment. Approval is recorded with approver, time and reason. After deployment, a post-remediation assessment verifies the fix. Only a passed verification moves the CVE to Resolved. A failed verification reopens the task with the failure reason and error details.</p>
+<div id="approval-box"></div>
+<label>Verify a task<select id="verify-task"></select></label>
+<div class="toolbar"><button class="btn" type="button" id="verify-pass" data-requires="Security Administrator">Mark verification passed</button><button class="btn verm" type="button" id="verify-fail" data-requires="Security Administrator">Mark verification failed</button></div>
+<p class="note" id="verify-note">Select a deployed task to verify it. Verification is a separate step from installation.</p>
+</div>
+</div>
 </section>
 
 <section data-area="compliance" class="hidden">
-<div class="panel"><div class="head"><h3>Compliance and Baselines</h3><span class="badge grey">No audit results</span></div>
-<p class="empty">No compliance audit results in demo. Audits check systems against CIS benchmarks and other frameworks, with a custom policy option for internal requirements.</p>
-<p class="note">Finding types are distinguished: software vulnerabilities, security misconfigurations, missing patches, and compliance findings are separate categories, not the same count. Checks include misconfigurations, firewall and antivirus status, encryption status, password policy, and user privileges. Compliance is never claimed without supporting assessment evidence.</p></div>
+<div class="panel"><div class="head"><h3>Compliance and Baselines</h3><span class="badge grey" data-synth-badge>No audit results</span></div>
+<div class="toolbar">
+<select id="benchmark-select" aria-label="Benchmark"><option>CIS Benchmarks</option><option>Custom internal policy</option><option>Vendor hardening baseline</option></select>
+<button class="btn ghost" type="button" id="run-audit-btn" data-requires="Security Administrator">Run configuration audit</button>
+<button class="btn ghost" type="button" id="compliance-report-btn">Compliance report</button>
+</div>
+<table data-sortable><thead><tr><th>Control</th><th>Benchmark</th><th>Result</th><th class="num">Failed devices</th><th>Evidence</th></tr></thead><tbody id="compliance-body"></tbody></table>
+<p class="note">Compliance is never claimed without supporting assessment evidence. Failed controls link to their evidence and to a remediation task. Configuration audits check misconfigurations, firewall and antivirus status, encryption status, password policy and user privileges.</p></div>
 </section>
 
 <section data-area="exceptions" class="hidden">
-<div class="panel"><div class="head"><h3>Exceptions and Risk Acceptance</h3><span class="badge grey">No exceptions</span></div>
-<p class="empty">No risk acceptance exceptions exist. An exception requires a CVE, a reason, an approver, and an expiration date, and it is reviewed before it expires.</p>
-<button class="btn" type="button" id="newExcBtn" data-requires="Security Administrator" disabled>Request exception</button>
-<p class="note">Disabled: no CVE record exists to attach an exception to. Exceptions are approved through the approval workflow, not by the requester alone.</p></div>
+<div class="panel"><div class="head"><h3>Exceptions and Risk Acceptance</h3><span class="badge grey" data-synth-badge>No exceptions</span></div>
+<table data-sortable><thead><tr><th>CVE</th><th>Type</th><th>Reason</th><th>Approver</th><th>Expires</th><th>Review</th><th>Status</th></tr></thead><tbody id="exceptions-body"></tbody></table>
+<p class="note">An exception changes a finding's workflow status. It never silently removes the vulnerability from assessment history. The original finding and its evidence are preserved, and the exception is reviewed before it expires.</p></div>
+<div class="panel"><div class="head"><h3>Request Exception</h3></div>
+<form id="exception-form">
+<label>CVE<select id="exc-cve" required></select></label>
+<div class="formgrid">
+<label>Type<select id="exc-type"><option>Accepted risk</option><option>False positive</option><option>Compensating control in place</option></select></label>
+<label>Expiration date<input type="date" id="exc-expires" required /></label>
+</div>
+<label>Reason<textarea id="exc-reason" placeholder="Why this finding is accepted, or why it is a false positive, with evidence." required></textarea></label>
+<label>Compensating control<input type="text" id="exc-comp" placeholder="Control in place while the risk is accepted" /></label>
+<button class="btn" type="submit" data-requires="Security Administrator">Request exception</button>
+<p class="note">Exceptions require approval by a role other than the requester. Approval, denial and expiration are recorded in the audit history.</p>
+</form></div>
 </section>
 
-<div class="panel" id="feeds"><div class="head"><h3>Threat Intelligence Integrations</h3><span class="badge verm">Not connected</span></div>
-<p class="note">Proposed integrations, not currently verified capabilities. Each feed is connected through the authenticated API when it is configured. Until then every feed shows Not connected, with no scores invented.</p>
-<table><thead><tr><th>Source</th><th>Purpose</th><th>Status</th><th>Last Sync</th></tr></thead><tbody id="feedsBody"></tbody></table>
-<button class="btn" type="button" id="checkFeedsBtn" data-requires="Operator">Check feed status</button>
-</div>
-<div class="panel"><div class="head"><h3>Audit History</h3></div><div id="auditLog"></div></div>
+<section data-area="kev" class="hidden">
+<div class="panel"><div class="head"><h3>Known Exploited Vulnerabilities</h3><span class="badge grey" data-synth-badge>No KEV matches</span></div>
+<table data-sortable><thead><tr><th>CVE ID</th><th>Product</th><th>CVSS</th><th>CISA due date</th><th>Internal SLA</th><th>Status</th></tr></thead><tbody id="kev-body"></tbody></table>
+<p class="note">KEV status comes from the CISA Known Exploited Vulnerabilities catalog. CISA remediation due dates are catalog deadlines and are shown separately from the organization's own internal remediation SLAs.</p></div>
+</section>
 
-<p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Unassessed. No CVE records exist because no vulnerability assessment has returned results. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Vulnerability and patch management are one module. No live remediation or deployment is performed from this preview.</p>
+<section data-area="zeroday" class="hidden">
+<div class="panel"><div class="head"><h3>Zero-Day Threats</h3><span class="badge grey" data-synth-badge>No data</span></div>
+<table data-sortable><thead><tr><th>CVE ID</th><th>Product</th><th>Exploit evidence</th><th>Fix status</th><th>Status</th></tr></thead><tbody id="zeroday-body"></tbody></table>
+<p class="note">A zero-day is a vulnerability that is publicly known or actively exploited before the vendor has released a fix. A publicly disclosed vulnerability without an available patch is not automatically a zero-day. It is an unpatched disclosed vulnerability until exploitation before a fix is confirmed.</p></div>
+</section>
+
+<section data-area="advisories" class="hidden">
+<div class="panel"><div class="head"><h3>Security Advisories</h3><span class="badge grey" data-synth-badge>No advisories</span></div>
+<table data-sortable><thead><tr><th>Advisory</th><th>Source</th><th>Date</th><th>Related CVEs</th></tr></thead><tbody id="advisories-body"></tbody></table>
+<p class="note">Vendor advisories and authoritative sources for the vulnerabilities in this module.</p></div>
+</section>
+
+<section data-area="feeds" class="hidden">
+<div class="panel"><div class="head"><h3>Intelligence Feeds</h3><span class="badge verm" data-synth-badge>Not connected</span></div>
+<table><thead><tr><th>Source</th><th>Purpose</th><th>Status</th><th>Last Sync</th></tr></thead><tbody id="feeds-body"></tbody></table>
+<button class="btn" type="button" id="check-feeds-btn" data-requires="Operator">Check feed status</button>
+<p class="note">Proposed integrations, not currently verified capabilities. Each feed is connected through the authenticated API when it is configured. Until then every feed shows Not connected, with no scores invented.</p></div>
+</section>
+
+<section data-area="policies" class="hidden">
+<div class="panel"><div class="head"><h3>Assessment Policies</h3><span class="badge grey" data-synth-badge>No policies</span></div>
+<table data-sortable><thead><tr><th>Policy</th><th>Scope</th><th>Frequency</th><th>Last run</th><th>Status</th></tr></thead><tbody id="policies-body"></tbody></table>
+<form id="policy-form"><label>Policy name<input type="text" id="pol-name" placeholder="e.g. Weekly full assessment" required /></label><div class="formgrid"><label>Scope<select id="pol-scope"><option>All enrolled endpoints</option><option>macOS devices</option><option>iOS devices</option></select></label><label>Frequency<select id="pol-freq"><option>Daily</option><option>Weekly</option><option>Monthly</option></select></label></div><button class="btn" type="submit" data-requires="Security Administrator">Create assessment policy</button></form></div>
+</section>
+
+<section data-area="scans" class="hidden">
+<div class="panel"><div class="head"><h3>Scan History</h3><span class="badge grey" data-synth-badge>No scans</span></div>
+<table data-sortable><thead><tr><th>Scan</th><th>Started</th><th>Scope</th><th>Result</th><th>Findings</th></tr></thead><tbody id="scans-body"></tbody></table>
+<p class="note">Every assessment run is recorded with its scope, result and finding count. Failed and stale scans are shown as failed or stale, never as clean results.</p></div>
+</section>
+
+<section data-area="reports" class="hidden">
+<div class="panel"><div class="head"><h3>Reports</h3></div>
+<div class="toolbar"><button class="btn ghost" type="button" id="report-exposure">Exposure report (CSV)</button><button class="btn ghost" type="button" id="report-remediation">Remediation report (CSV)</button><button class="btn ghost" type="button" id="report-compliance">Compliance report (CSV)</button></div>
+<p class="note">Reports are generated from the records in this tenant only. Exports are permission-controlled and protected against spreadsheet formula injection. Scheduled delivery is configured in the live console when the reporting service is connected.</p></div>
+</section>
+
+<section data-area="audit" class="hidden">
+<div class="panel"><div class="head"><h3>Audit History</h3><span class="badge grey" data-synth-badge>Preview only</span></div>
+<div id="audit-log"></div>
+<p class="note">Audit events are stored in the backend database when the API is connected. In this preview, with no API, audit events are held in memory for this tab only and are cleared when the tab closes. They are never stored in browser local storage. Every state-changing action writes an entry with actor, role, time and detail.</p></div>
+</section>
+
+<p class="note" style="margin-top:14px">NULL Endpoint - Demo data only. Vulnerability and patch management are one module. No live remediation or deployment is performed from this preview.</p>
 </main>
 </div>
 <div id="toast" role="status"></div>
 <script>
-/* Inlined from preview/null-endpoint-threats-shared.js (commit 4b4876a7611a9c02097b23687e3c19255b2beba9).
-   That shared file remains the canonical source; edit it there and re-inline here.
-   Inlined so this page renders with full behavior as a single file. */
-/* NULL Endpoint shared shell v2.
-   Used by preview/null-endpoint-threats-patches.html and
-   preview/null-endpoint-vulnerabilities.html. Single source for session,
-   RBAC, API client, audit, notifications, table sorting and filtering,
-   column chooser, area and tab switching, and the cross-module CVE to patch
-   link. Do not duplicate these functions in the pages. */
 (function(){
 'use strict';
-var LS_AUDIT='null-endpoint-audit-v1';
-var LS_POLICIES='null-endpoint-policies-v1';
-var LS_GROUPS='null-endpoint-testgroups-v1';
-var LS_NOTES='null-endpoint-vuln-notes-v1';
-var LS_COLS='null-endpoint-columns-v1';
-var API_BASE='';
-try{API_BASE=window.sessionStorage.getItem('null-endpoint-api-base')||'';}catch(e){API_BASE='';}
+/* ---------- Helpers ---------- */
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function nowISO(){return new Date().toISOString();}
+function $(id){return document.getElementById(id);}
+var toastTimer=null;
+function toast(msg){var t=$('toast');if(!t)return;t.textContent=msg;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.style.display='none';},4000);}
+/* CSV formula injection protection: prefix cells that start with =, +, -, @, tab or carriage return. */
+function csvCell(v){var s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s)){s="'"+s;}return '"'+s.replace(/"/g,'""')+'"';}
+function downloadCsv(filename,rows){var blob=new Blob([rows.map(function(r){return r.map(csvCell).join(',');}).join('\n')],{type:'text/csv'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);toast('Export downloaded. '+rows.length+' rows including header.');}
 
-/* Demo truth. Only the two enrolled endpoints are real records. There are
-   no patch records and no CVE records until an agent assessment returns
-   them. Never invent patch, CVE or device records here. */
-var ENDPOINTS=[
+/* ---------- Session, RBAC, tenant isolation ----------
+   Identity and role come from the authenticated session only.
+   A missing role means DENY, never a default administrator role. */
+var SESSION_KEY='null-endpoint-session';
+var TOKEN_KEY='null-endpoint-token';
+var API_BASE_KEY='null-endpoint-api-base';
+function getSession(){try{return JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
+function getRole(){var s=getSession();return (s&&s.role)?s.role:null;}
+function getUser(){var s=getSession();return (s&&s.user)?s.user:'Not signed in';}
+function getTenant(){var s=getSession();return (s&&s.org)?s.org:($('org-select')?$('org-select').value:'NULL Release Test');}
+var ROLE_RANK={Viewer:0,Operator:1,'Patch Administrator':2,'Security Administrator':3,'Endpoint Administrator':4};
+function can(role){var r=getRole();if(!r)return false;return (ROLE_RANK[r]||0)>=(ROLE_RANK[role]||99);}
+function applyPermissions(){
+  document.querySelectorAll('[data-requires]').forEach(function(el){
+    var need=el.getAttribute('data-requires');
+    if(!can(need)){el.disabled=true;el.title='Requires role: '+need+'. Current session role: '+(getRole()||'none')+'. Sign in through the Endpoint login to obtain a role.';}
+    else{el.disabled=false;el.title='';}
+  });
+  var banner=$('access-banner');
+  if(banner){banner.style.display=getRole()?'none':'';}
+  var name=getUser();
+  $('profile-name').textContent=name;
+  $('profile-initials').textContent=name==='Not signed in'?'?':name.split(/\s+/).map(function(w){return w.charAt(0);}).join('').slice(0,2).toUpperCase();
+  $('profile-menu-name').textContent=name;
+  $('profile-menu-org').textContent='Organization: '+getTenant();
+  $('profile-menu-role').textContent='Role: '+(getRole()||'none')+'. '+(getRole()?'Access is granted for this role.':'Access is denied until the authenticated session provides a role.');
+}
+
+/* ---------- API client ----------
+   Vulnerability refresh uses GET /v1/vulnerabilities, not the patch endpoint.
+   Responses are bound to vulnerability records, dashboard metrics and feed
+   statuses. When no API responds, the page shows unavailable, never invented data. */
+function apiBase(){try{return sessionStorage.getItem(API_BASE_KEY)||'';}catch(e){return '';}}
+function apiFetch(path,options){
+  var base=apiBase();
+  if(!base){return Promise.resolve({ok:false,error:'No API base configured. The Endpoint API is not hosted yet.'});}
+  var opts=options||{};opts.headers=opts.headers||{};
+  try{var tok=sessionStorage.getItem(TOKEN_KEY);if(tok){opts.headers.Authorization='Bearer '+tok;}}catch(e){}
+  opts.headers['X-Tenant']=getTenant();
+  var ctrl=null;try{ctrl=new AbortController();}catch(e){}
+  if(ctrl){opts.signal=ctrl.signal;setTimeout(function(){try{ctrl.abort();}catch(e){}},5000);}
+  return fetch(base+path,opts).then(function(r){return r.json().then(function(b){return {ok:r.ok,status:r.status,body:b};}).catch(function(){return {ok:r.ok,status:r.status,body:null};});}).catch(function(err){return {ok:false,error:String(err&&err.message||err)};});
+}
+function setApiStatus(kind,text){
+  var bar=$('statusbar');bar.classList.remove('loading','error');
+  if(kind==='loading')bar.classList.add('loading');
+  if(kind==='unavailable')bar.classList.add('error');
+  $('status-text').textContent=text;
+  $('sync-text').textContent=kind==='loading'?'Last synchronized: loading...':(kind==='connected'?'Last synchronized: '+new Date().toLocaleString():'Last synchronized: Not available (API unavailable)');
+}
+
+/* ---------- Audit, notes, remediation and exception records ----------
+   In production these are stored in the backend database. This preview
+   attempts the API first. With no API, records are held in memory for this
+   tab only and are cleared when the tab closes. They are never written to
+   browser persistent storage. */
+var AUDIT=[];
+function audit(action,detail){
+  var entry={time:nowISO(),actor:getUser(),role:getRole()||'none',tenant:getTenant(),action:action,detail:detail||''};
+  AUDIT.unshift(entry);if(AUDIT.length>200)AUDIT.length=200;
+  if(apiBase()){apiFetch('/v1/audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)}).catch(function(){});}
+  renderAudit();
+}
+function renderAudit(){
+  var el=$('audit-log');if(!el)return;
+  if(!AUDIT.length){el.innerHTML='<p class="empty">No audit events yet in this tab. Policy changes, scan requests, approvals, deployments, exceptions and sign-out are recorded here.</p>';return;}
+  el.innerHTML='<table><thead><tr><th>Time</th><th>Actor</th><th>Role</th><th>Tenant</th><th>Action</th><th>Detail</th></tr></thead><tbody>'+
+    AUDIT.slice(0,30).map(function(e){return '<tr><td>'+esc(e.time)+'</td><td>'+esc(e.actor)+'</td><td>'+esc(e.role)+'</td><td>'+esc(e.tenant)+'</td><td>'+esc(e.action)+'</td><td>'+esc(e.detail)+'</td></tr>';}).join('')+'</tbody></table>';
+}
+
+/* ---------- Data ----------
+   Genuine mode: only the 2 enrolled demo endpoints, both Unassessed, and no
+   CVE records until an assessment returns them. Synthetic mode: clearly
+   labeled test fixtures so tables, charts, drill-downs and workflows can be
+   exercised. Synthetic findings are never real endpoint telemetry. */
+var GENUINE_ENDPOINTS=[
  {id:'EP-001',name:'Mac workstation',os:'macOS 26.6.2',status:'Unassessed',lastScan:'Not available',health:'Unknown'},
  {id:'EP-002',name:'iPhone',os:'iOS 27.3',status:'Unassessed',lastScan:'Not available',health:'Unknown'}
 ];
-var PATCHES=[];
-var CVES=[];
-var PATCH_DB={synchronized:false,lastSync:'Not available',catalog:'Vendor catalogs: Microsoft, Apple, Adobe, Mozilla'};
 var FEEDS=[
  {name:'NIST National Vulnerability Database (NVD)',purpose:'CVE and vulnerability information',status:'Not connected',lastSync:'Not available'},
  {name:'CISA Known Exploited Vulnerabilities (KEV)',purpose:'Confirmed exploitation intelligence and remediation due dates',status:'Not connected',lastSync:'Not available'},
@@ -341,286 +542,478 @@ var FEEDS=[
  {name:'Vendor advisories',purpose:'Affected versions, fixes and known issues',status:'Not connected',lastSync:'Not available'},
  {name:'NULL Endpoint Agent',purpose:'Installed software and assessment evidence from enrolled endpoints',status:'Not connected',lastSync:'Not available'}
 ];
-
-function readJSON(key,fallback){try{var v=window.localStorage.getItem(key);return v?JSON.parse(v):fallback;}catch(e){return fallback;}}
-function writeJSON(key,val){try{window.localStorage.setItem(key,JSON.stringify(val));}catch(e){}}
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function nowISO(){return new Date().toISOString();}
-
-/* Session and RBAC. Identity comes from the authenticated session only.
-   In this preview no session exists unless the Endpoint login created one,
-   so the default is Viewer, read-only. */
-function loadSession(){
-  var s=null;
-  try{s=JSON.parse(window.sessionStorage.getItem('null-endpoint-session')||'null');}catch(e){s=null;}
-  if(s&&s.user){return {user:s.user,role:s.role||'Endpoint Administrator',tenant:s.tenant||'NULL Release Test',authenticated:true};}
-  return {user:'Not signed in',role:'Viewer',tenant:'NULL Release Test',authenticated:false};
+function syntheticData(){
+  var devs=[
+   {id:'TEST-MAC-01',name:'Test Mac (synthetic)',os:'macOS 26.6.2',group:'macOS devices'},
+   {id:'TEST-IPHONE-01',name:'Test iPhone (synthetic)',os:'iOS 27.3',group:'iOS devices'},
+   {id:'TEST-WIN-01',name:'Test Windows PC (synthetic)',os:'Windows 11',group:'Windows devices'}
+  ];
+  var cves=[
+   {id:'CVE-2026-90011',product:'TestBrowser',vendor:'TestSoft',version:'12.3',fixed:'12.4',severity:'Critical',cvss:9.8,epss:0.92,kev:true,kevDue:'2026-12-24',devices:2,deviceIds:['TEST-MAC-01','TEST-WIN-01'],patch:'Available',patchId:'TEST-PATCH-101',status:'Open',first:'2026-12-01',last:'2026-12-09',age:9,criticality:'High',owner:'Test Admin',sla:'2026-12-20',confidence:'High',exception:'None',zeroDay:false,os:['macOS','Windows'],vector:'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H',desc:'Synthetic test finding: remote code execution in TestBrowser 12.3. This is test data, not a real vulnerability report.',exploit:'Public proof of concept reported by the synthetic test feed.',impact:'Test devices only. Affected test systems could be controlled by a remote attacker in this fixture.',remediation:'Install TestBrowser 12.4 from Threats and Patches.'},
+   {id:'CVE-2026-90012',product:'TestOffice Suite',vendor:'TestSoft',version:'4.1',fixed:'4.2',severity:'High',cvss:7.5,epss:0.45,kev:false,kevDue:'',devices:2,deviceIds:['TEST-MAC-01','TEST-WIN-01'],patch:'Available',patchId:'TEST-PATCH-102',status:'In progress',first:'2026-11-06',last:'2026-12-09',age:34,criticality:'Medium',owner:'Test Admin',sla:'2027-01-05',confidence:'High',exception:'None',zeroDay:false,os:['macOS','Windows'],vector:'CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N',desc:'Synthetic test finding: document parsing flaw in TestOffice Suite 4.1. This is test data, not a real vulnerability report.',exploit:'No documented exploitation in this fixture.',impact:'Test devices only. Opening a crafted test document could expose test data.',remediation:'Install TestOffice Suite 4.2.'},
+   {id:'CVE-2026-90013',product:'TestVPN Client',vendor:'TestNet',version:'3.0',fixed:'None released',severity:'Critical',cvss:9.1,epss:0.88,kev:true,kevDue:'2026-12-18',devices:1,deviceIds:['TEST-WIN-01'],patch:'Mitigation only',patchId:'',status:'Open',first:'2026-10-08',last:'2026-12-09',age:62,criticality:'High',owner:'Test Admin',sla:'2026-12-18',confidence:'High',exception:'None',zeroDay:true,os:['Windows'],vector:'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H',desc:'Synthetic test finding: zero-day in TestVPN Client 3.0, actively exploited before a fix was released. This is test data, not a real vulnerability report.',exploit:'Actively exploited before a fix was released, per the synthetic test feed.',impact:'Test Windows device only. VPN sessions on the test device could be intercepted in this fixture.',remediation:'Apply the compensating control: block the affected test port and restrict test VPN use until a fix is released.'},
+   {id:'CVE-2026-90014',product:'TestPDF Reader',vendor:'TestSoft',version:'9.2',fixed:'9.3',severity:'Medium',cvss:5.4,epss:0.12,kev:false,kevDue:'',devices:1,deviceIds:['TEST-MAC-01'],patch:'Available',patchId:'TEST-PATCH-104',status:'Pending verification',first:'2026-09-05',last:'2026-12-09',age:95,criticality:'Low',owner:'Test Admin',sla:'2027-01-15',confidence:'Medium',exception:'None',zeroDay:false,os:['macOS'],vector:'CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N',desc:'Synthetic test finding: information disclosure in TestPDF Reader 9.2. This is test data, not a real vulnerability report.',exploit:'No documented exploitation in this fixture.',impact:'Test Mac only. A crafted test file could expose test document contents.',remediation:'Install TestPDF Reader 9.3, then run a post-remediation assessment.'},
+   {id:'CVE-2026-90015',product:'TestChat App',vendor:'TestSoft',version:'5.5',fixed:'5.6',severity:'Low',cvss:3.1,epss:0.03,kev:false,kevDue:'',devices:1,deviceIds:['TEST-IPHONE-01'],patch:'Available',patchId:'TEST-PATCH-105',status:'Resolved',first:'2026-11-27',last:'2026-12-08',age:12,criticality:'Low',owner:'Test Admin',sla:'2027-01-10',confidence:'High',exception:'None',zeroDay:false,os:['iOS'],vector:'CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N',desc:'Synthetic test finding: low severity issue in TestChat App 5.5, verified resolved by a post-remediation assessment in this fixture.',exploit:'No documented exploitation in this fixture.',impact:'Test iPhone only.',remediation:'TestChat App 5.6 installed and verified.'},
+   {id:'CVE-2026-90016',product:'TestOS Kernel',vendor:'TestOS',version:'26.6',fixed:'None released',severity:'High',cvss:8.2,epss:0.61,kev:false,kevDue:'',devices:1,deviceIds:['TEST-MAC-01'],patch:'Unavailable',patchId:'',status:'Risk accepted',first:'2026-10-25',last:'2026-12-09',age:45,criticality:'High',owner:'Test Admin',sla:'2027-02-01',confidence:'Medium',exception:'Approved',zeroDay:false,os:['macOS'],vector:'CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H',desc:'Synthetic test finding: privilege escalation in TestOS Kernel 26.6 with no patch available. Risk accepted with a compensating control in this fixture.',exploit:'No documented exploitation in this fixture.',impact:'Test Mac only.',remediation:'No patch available. Compensating control: restrict local administrator access on the test device.'}
+  ];
+  return {
+    cves:cves, devices:devs,
+    misconfigs:[
+     {finding:'Test firewall disabled',device:'TEST-WIN-01',severity:'High',benchmark:'CIS Benchmarks',status:'Open'},
+     {finding:'Test disk encryption off',device:'TEST-MAC-01',severity:'Critical',benchmark:'CIS Benchmarks',status:'Open'},
+     {finding:'Test password policy too weak',device:'TEST-IPHONE-01',severity:'Medium',benchmark:'Custom internal policy',status:'Assigned'}
+    ],
+    remediations:[
+     {id:'REM-101',cve:'CVE-2026-90011',owner:'Test Admin',action:'Install vendor patch',approval:'Approved',window:'Sat 02:00 to 04:00',status:'In progress',patch:'TEST-PATCH-101'},
+     {id:'REM-102',cve:'CVE-2026-90012',owner:'Test Admin',action:'Install vendor patch',approval:'Pending approval',window:'Sat 02:00 to 04:00',status:'Assigned',patch:'TEST-PATCH-102'},
+     {id:'REM-103',cve:'CVE-2026-90014',owner:'Test Admin',action:'Install vendor patch',approval:'Approved',window:'Sun 02:00 to 04:00',status:'Pending verification',patch:'TEST-PATCH-104'}
+    ],
+    exceptions:[
+     {cve:'CVE-2026-90016',type:'Accepted risk',reason:'No patch available; compensating control in place on the test device.',approver:'Test Security Admin',expires:'2027-03-01',review:'2027-02-01',status:'Approved'},
+     {cve:'CVE-2026-90012',type:'Compensating control in place',reason:'Test document handling restricted while the patch is tested.',approver:'',expires:'2027-01-20',review:'2027-01-10',status:'Pending approval'}
+    ],
+    advisories:[
+     {id:'TEST-ADV-201',source:'TestSoft advisory',date:'2026-12-02',cves:'CVE-2026-90011'},
+     {id:'TEST-ADV-202',source:'TestNet advisory',date:'2026-11-15',cves:'CVE-2026-90013'},
+     {id:'TEST-ADV-203',source:'TestOS advisory',date:'2026-11-01',cves:'CVE-2026-90016'}
+    ],
+    scans:[
+     {id:'SCAN-301',started:'2026-12-09 02:00',scope:'All test devices',result:'Completed',findings:6},
+     {id:'SCAN-300',started:'2026-12-02 02:00',scope:'All test devices',result:'Completed',findings:5},
+     {id:'SCAN-299',started:'2026-11-25 02:00',scope:'All test devices',result:'Failed',findings:0}
+    ],
+    policies:[
+     {name:'Weekly full assessment (test)',scope:'All test devices',freq:'Weekly',last:'2026-12-09',status:'Active'},
+     {name:'Daily KEV check (test)',scope:'All test devices',freq:'Daily',last:'2026-12-09',status:'Active'}
+    ],
+    compliance:[
+     {control:'Test firewall enabled',benchmark:'CIS Benchmarks',result:'Fail',failed:1,evidence:'Test scan SCAN-301'},
+     {control:'Test disk encryption',benchmark:'CIS Benchmarks',result:'Fail',failed:1,evidence:'Test scan SCAN-301'},
+     {control:'Test antivirus running',benchmark:'CIS Benchmarks',result:'Pass',failed:0,evidence:'Test scan SCAN-301'},
+     {control:'Test password policy',benchmark:'Custom internal policy',result:'Fail',failed:1,evidence:'Test scan SCAN-301'}
+    ]
+  };
 }
-var SESSION=loadSession();
-var ROLE_RANK={Viewer:0,Operator:1,'Patch Administrator':2,'Security Administrator':3,'Endpoint Administrator':4};
-function can(role){return (ROLE_RANK[SESSION.role]||0)>=(ROLE_RANK[role]||99);}
-function applyPermissions(){
-  document.querySelectorAll('[data-requires]').forEach(function(el){
-    var need=el.getAttribute('data-requires');
-    if(!can(need)){
-      el.disabled=true;
-      el.title='Requires role: '+need+'. Current session role: '+SESSION.role+'. Sign in through the Endpoint login to obtain a role.';
-    }
-  });
-  var ri=document.getElementById('roleIndicator');
-  if(ri){ri.textContent=SESSION.authenticated?('Signed in as '+SESSION.user+' ('+SESSION.role+')'):('Viewer (read-only). Not signed in.');}
+var EMPTY={cves:[],devices:[],misconfigs:[],remediations:[],exceptions:[],advisories:[],scans:[],policies:[],compliance:[]};
+var MODE='genuine';
+var DATA=EMPTY;
+var NOTES={};
+var SAVED_FILTERS={};
+var SELECTED_CVE=null;
+var CURRENT_AREA='dashboard';
+var VTAB='all';
+var ITAB='overview';
+var PAGE=1;
+var PAGE_SIZE=5;
+var SORT_COL=-1, SORT_ASC=true;
+var API_CONNECTED=false;
+function synth(){return MODE==='synthetic';}
+function synthTag(){return synth()?' <span class="badge gold">SYNTHETIC TEST DATA, NOT REAL TELEMETRY</span>':'';}
+function dash(v){return v==null||v===''?'':v;}
+function dashNum(v){return v==null?'':String(v);}
+/* ---------- Rendering ---------- */
+function filteredCVEs(){
+  var list=DATA.cves.slice();
+  var tab=VTAB;
+  if(tab==='kev')list=list.filter(function(c){return c.kev;});
+  if(tab==='zeroday')list=list.filter(function(c){return c.zeroDay;});
+  if(tab==='withpatch')list=list.filter(function(c){return c.patch==='Available';});
+  if(tab==='withoutpatch')list=list.filter(function(c){return c.patch!=='Available';});
+  var q=($('cve-search').value||'').toLowerCase();
+  if(q)list=list.filter(function(c){return (c.id+' '+c.product+' '+c.vendor+' '+c.status).toLowerCase().indexOf(q)>=0;});
+  var sev=$('f-severity').value;if(sev)list=list.filter(function(c){return c.severity===sev;});
+  var ven=$('f-vendor').value;if(ven)list=list.filter(function(c){return c.vendor===ven;});
+  var os=$('f-os').value;if(os)list=list.filter(function(c){return c.os.indexOf(os)>=0;});
+  var grp=$('f-group').value;if(grp)list=list.filter(function(c){return c.deviceIds.some(function(d){var dev=DATA.devices.filter(function(x){return x.id===d;})[0];return dev&&dev.group===grp;});});
+  var st=$('f-status').value;if(st)list=list.filter(function(c){return c.status===st;});
+  return list;
 }
-
-/* Toast and notifications. */
-var toastTimer=null;
-function toast(msg){
-  var t=document.getElementById('toast');if(!t)return;
-  t.textContent=msg;t.style.display='block';
-  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.style.display='none';},4000);
+function sevBadge(s){return s==='Critical'?'<span class="badge verm">Critical</span>':s==='High'?'<span class="badge gold">High</span>':s==='Medium'?'<span class="badge gold">Medium</span>':s==='Low'?'<span class="badge">Low</span>':'<span class="badge grey">'+esc(s)+'</span>';}
+function renderCounts(){
+  document.querySelectorAll('[data-count="cves"]').forEach(function(e){e.textContent=DATA.cves.length||'';});
+  document.querySelectorAll('[data-count="remediations"]').forEach(function(e){e.textContent=DATA.remediations.length||'';});
+  document.querySelectorAll('[data-count="exceptions"]').forEach(function(e){e.textContent=DATA.exceptions.length||'';});
+  document.querySelectorAll('[data-synth-badge]').forEach(function(e){e.innerHTML=synth()?'SYNTHETIC TEST DATA':e.getAttribute('data-orig')||e.textContent;});
 }
-function notify(msg){
-  var list=readJSON('null-endpoint-notifications-v1',[]);
-  list.unshift({time:nowISO(),text:msg});
-  writeJSON('null-endpoint-notifications-v1',list.slice(0,20));
-  var n=document.getElementById('notifCount');if(n){n.textContent=String(list.length);}
-}
-
-/* Audit log. Append-only in this preview, stored in the browser. Every
-   action that changes state, or attempts to, writes an entry. */
-function audit(action,detail){
-  var log=readJSON(LS_AUDIT,[]);
-  log.push({time:nowISO(),actor:SESSION.user,role:SESSION.role,action:action,detail:detail||''});
-  writeJSON(LS_AUDIT,log.slice(-200));
-  renderAudit();
-}
-function renderAudit(){
-  var el=document.getElementById('auditLog');if(!el)return;
-  var log=readJSON(LS_AUDIT,[]);
-  if(!log.length){el.innerHTML='<p class="empty">No audit events yet in this preview. Policy changes, scan requests, approvals, deployments and sign-out are recorded here.</p>';return;}
-  var rows=log.slice(-30).reverse().map(function(e){
-    return '<tr><td>'+esc(e.time)+'</td><td>'+esc(e.actor)+'</td><td>'+esc(e.role)+'</td><td>'+esc(e.action)+'</td><td>'+esc(e.detail)+'</td></tr>';
+function renderDashboard(){
+  var c=DATA.cves;
+  var open=c.filter(function(x){return x.status!=='Resolved'&&x.status!=='Risk accepted';});
+  var crit=open.filter(function(x){return x.severity==='Critical';});
+  var kev=open.filter(function(x){return x.kev;});
+  var overdue=open.filter(function(x){return x.sla&&new Date(x.sla)<new Date('2026-12-10');});
+  var assessed=synth()?3:0, unassessed=synth()?0:2, stale=0, failed=synth()?0:0;
+  var banners=[
+   {lab:'Open vulnerabilities',big:c.length?String(open.length):'',note:c.length?open.length+' open of '+c.length+' findings.':'No assessment results available. Not zero.'},
+   {lab:'Critical findings',big:c.length?String(crit.length):'',note:c.length?'Critical findings in this tenant.':'No assessment results available. Not zero.'},
+   {lab:'Known exploited',big:c.length?String(kev.length):'',note:c.length?'KEV listed findings.':'No KEV matches. No assessment has run.'},
+   {lab:'Affected endpoints',big:synth()?'3':'',note:synth()?'3 synthetic test devices.':'2 enrolled endpoints, both Unassessed.'},
+   {lab:'Overdue remediation',big:c.length?String(overdue.length):'',note:c.length?'Tasks past their internal SLA.':'No remediation tasks exist.'},
+   {lab:'Assessment coverage',big:synth()?'100%':'',note:synth()?'3 of 3 test devices assessed.':'0 of 2 endpoints assessed.'}
+  ];
+  $('dash-banners').innerHTML=banners.map(function(b){return '<div class="banner" data-drill="vulnerabilities"><div class="lab">'+b.lab+'</div><div class="big">'+(b.big||'')+'</div><div class="note">'+b.note+'</div></div>';}).join('');
+  var sev={Critical:0,High:0,Medium:0,Low:0};open.forEach(function(x){sev[x.severity]=(sev[x.severity]||0)+1;});
+  var max=Math.max(1,sev.Critical,sev.High,sev.Medium,sev.Low);
+  $('sev-chart').innerHTML=['Critical','High','Medium','Low'].map(function(s){
+    var cls=s==='Critical'?'verm':s==='High'?'verm':s==='Medium'?'gold':'grey';
+    return '<div class="col"><button type="button" data-sev="'+s+'" title="Open '+s+' records"><div class="v">'+(c.length?sev[s]:'')+'</div><div class="bar '+cls+'" style="height:'+Math.max(2,Math.round(sev[s]/max*80))+'px"></div><div class="l">'+s+'</div></button></div>';
   }).join('');
-  el.innerHTML='<table><thead><tr><th>Time</th><th>Actor</th><th>Role</th><th>Action</th><th>Detail</th></tr></thead><tbody>'+rows+'</tbody></table>';
-}
-
-/* API client. Tries the configured Endpoint API with a short timeout.
-   When no API is reachable it reports unavailable and never invents data. */
-function apiFetch(path,options){
-  var url=(API_BASE||'')+path;
-  if(!API_BASE){return Promise.resolve({ok:false,error:'No API base configured. Endpoint API is not hosted yet.'});}
-  var ctrl=null;
-  try{ctrl=new AbortController();}catch(e){ctrl=null;}
-  var opts=options||{};
-  opts.headers=opts.headers||{};
-  try{var tok=window.sessionStorage.getItem('null-endpoint-token');if(tok){opts.headers.Authorization='Bearer '+tok;}}catch(e){}
-  if(ctrl){opts.signal=ctrl.signal;setTimeout(function(){try{ctrl.abort();}catch(e){}},3000);}
-  return fetch(url,opts).then(function(r){return r.json().then(function(b){return {ok:r.ok,status:r.status,body:b};}).catch(function(){return {ok:r.ok,status:r.status,body:null};});}).catch(function(err){return {ok:false,error:String(err&&err.message||err)};});
-}
-function setApiState(state,detail){
-  document.querySelectorAll('[data-api-state]').forEach(function(el){el.textContent=state;});
-  var b=document.getElementById('apiBanner');if(!b)return;
-  if(state==='unavailable'){
-    b.className='err';
-    b.innerHTML='<b>Endpoint API unavailable.</b> '+(detail||'No authenticated API responded. Showing the last known demo state. No records were invented.')+' <span data-api-state>Last checked: '+esc(nowISO())+'</span>';
-  }else if(state==='loading'){
-    b.className='warn';b.textContent='Loading Endpoint records from the authenticated API.';
-  }else{
-    b.className='ok';b.textContent='Connected to the Endpoint API. '+String(detail||'');
+  var total=assessed+unassessed+stale+failed;
+  var cov=[['Assessed',assessed,'#A0BA9F'],['Unassessed',unassessed,'#c9c9c9'],['Stale',stale,'#CEB04E'],['Failed',failed,'#AA393D']];
+  var donut=$('coverage-donut');
+  if(!total){donut.innerHTML='<circle cx="55" cy="55" r="42" fill="none" stroke="#ececea" stroke-width="16"/><text x="55" y="58" text-anchor="middle" font-size="13" font-weight="700" fill="#667085">No data</text>';}
+  else{
+    var off=0,parts='';
+    cov.forEach(function(p){var frac=p[1]/total;var len=frac*263.9;parts+='<circle cx="55" cy="55" r="42" fill="none" stroke="'+p[2]+'" stroke-width="16" stroke-dasharray="'+len+' 263.9" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 55 55)"/>';off+=len;});
+    donut.innerHTML=parts+'<text x="55" y="58" text-anchor="middle" font-size="13" font-weight="700">'+Math.round(assessed/total*100)+'%</text>';
   }
+  $('coverage-legend').innerHTML=cov.map(function(p){return '<li><span><span class="dotk" style="background:'+p[2]+'"></span>'+p[0]+'</span><span class="hval">'+(total?p[1]:'')+'</span></li>';}).join('');
+  var trend=synth()?[{run:'SCAN-299',n:5,r:0,o:0},{run:'SCAN-300',n:5,r:2,o:1},{run:'SCAN-301',n:3,r:2,o:0}]:[];
+  $('trend-chart').innerHTML=trend.length?'<table><thead><tr><th>Assessment run</th><th class="num">New</th><th class="num">Resolved</th><th class="num">Reopened</th></tr></thead><tbody>'+trend.map(function(t){return '<tr><td>'+t.run+'</td><td class="num">'+t.n+'</td><td class="num">'+t.r+'</td><td class="num">'+t.o+'</td></tr>';}).join('')+'</tbody></table>':'<p class="empty">No trend data. Trends require repeated assessments over time. The first assessment has not run yet.</p>';
+  var aging={'0 to 7':0,'8 to 30':0,'31 to 60':0,'61 to 90':0,'90 plus':0};
+  open.forEach(function(x){var a=x.age;if(a<=7)aging['0 to 7']++;else if(a<=30)aging['8 to 30']++;else if(a<=60)aging['31 to 60']++;else if(a<=90)aging['61 to 90']++;else aging['90 plus']++;});
+  $('aging-cells').innerHTML=Object.keys(aging).map(function(k){return '<div class="cell"><div class="v">'+(c.length?aging[k]:'')+'</div><div class="l">'+k+' days</div></div>';}).join('');
+  $('exploit-kv').innerHTML='<dt>KEV listed</dt><dd>'+(c.length?kev.length:'')+'</dd><dt>EPSS above 0.5</dt><dd>'+(c.length?c.filter(function(x){return x.epss>=0.5;}).length:'')+'</dd><dt>Documented exploitation</dt><dd>'+(c.length?c.filter(function(x){return x.zeroDay||x.kev;}).length:'')+'</dd><dt>Zero-day</dt><dd>'+(c.length?c.filter(function(x){return x.zeroDay;}).length:'')+'</dd>';
+  var rem=DATA.remediations;
+  $('remediation-kv').innerHTML='<dt>Assigned</dt><dd>'+(rem.length?rem.filter(function(x){return x.status==='Assigned';}).length:'')+'</dd><dt>In progress</dt><dd>'+(rem.length?rem.filter(function(x){return x.status==='In progress';}).length:'')+'</dd><dt>Pending verification</dt><dd>'+(rem.length?rem.filter(function(x){return x.status==='Pending verification';}).length:'')+'</dd><dt>Failed</dt><dd>'+(rem.length?rem.filter(function(x){return x.status==='Failed';}).length:'')+'</dd><dt>Verified</dt><dd>'+(rem.length?rem.filter(function(x){return x.status==='Verified';}).length:'')+'</dd>';
+  $('patch-kv').innerHTML='<dt>Patch available</dt><dd>'+(c.length?c.filter(function(x){return x.patch==='Available';}).length:'')+'</dd><dt>Patch unavailable</dt><dd>'+(c.length?c.filter(function(x){return x.patch==='Unavailable';}).length:'')+'</dd><dt>Mitigation only</dt><dd>'+(c.length?c.filter(function(x){return x.patch==='Mitigation only';}).length:'')+'</dd>';
+  $('sla-kv').innerHTML='<dt>Within SLA</dt><dd>'+(c.length?open.filter(function(x){return x.sla&&new Date(x.sla)>=new Date('2026-12-10');}).length:'')+'</dd><dt>Approaching deadline</dt><dd>'+(c.length?open.filter(function(x){return x.sla&&new Date(x.sla)>=new Date('2026-12-10')&&new Date(x.sla)<=new Date('2026-12-24');}).length:'')+'</dd><dt>Overdue</dt><dd>'+(c.length?overdue.length:'')+'</dd>';
+  var sysCount={};open.forEach(function(x){x.deviceIds.forEach(function(d){sysCount[d]=(sysCount[d]||0)+1;});});
+  var sysRows=Object.keys(sysCount).map(function(d){var dev=DATA.devices.filter(function(x){return x.id===d;})[0];var mx=0;open.forEach(function(x){if(x.deviceIds.indexOf(d)>=0&&x.cvss>mx)mx=x.cvss;});return {name:dev?dev.name:d,os:dev?dev.os:'',n:sysCount[d],risk:mx>=9?'Critical':mx>=7?'High':'Medium'};}).sort(function(a,b){return b.n-a.n;});
+  $('top-systems').innerHTML=sysRows.length?sysRows.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+esc(s.os)+'</td><td class="num">'+s.n+'</td><td>'+s.risk+'</td></tr>';}).join(''):'<tr><td colspan="4" class="empty">No assessment results available.</td></tr>';
+  var appCount={};open.forEach(function(x){if(!appCount[x.product])appCount[x.product]={n:0,mx:0};appCount[x.product].n++;if(x.cvss>appCount[x.product].mx)appCount[x.product].mx=x.cvss;});
+  var appRows=Object.keys(appCount).map(function(p){return {p:p,n:appCount[p].n,mx:appCount[p].mx};}).sort(function(a,b){return b.n-a.n;});
+  $('top-apps').innerHTML=appRows.length?appRows.map(function(a){return '<tr><td>'+esc(a.p)+'</td><td class="num">'+a.n+'</td><td>'+a.mx.toFixed(1)+'</td></tr>';}).join(''):'<tr><td colspan="3" class="empty">No assessment results available.</td></tr>';
+  $('recent-list').innerHTML=c.length?c.slice().sort(function(a,b){return b.last.localeCompare(a.last);}).slice(0,3).map(function(x){return '<div class="sev-row"><span><b>'+esc(x.id)+'</b> '+esc(x.product)+'</span><span>'+esc(x.last)+'</span></div>';}).join(''):'<p class="empty">No recent discoveries. Newly detected vulnerabilities appear here after an assessment.</p>';
+  $('misconfig-summary').innerHTML=DATA.misconfigs.length?DATA.misconfigs.slice(0,3).map(function(m){return '<div class="sev-row"><span>'+esc(m.finding)+'</span><span>'+sevBadge(m.severity)+'</span></div>';}).join(''):'<p class="empty">No configuration findings. Misconfigurations are reported separately from software vulnerabilities.</p>';
+  document.querySelectorAll('[data-sev]').forEach(function(b){b.addEventListener('click',function(){$('f-severity').value=b.getAttribute('data-sev');showArea('vulnerabilities');renderCVE();});});
+  document.querySelectorAll('[data-drill]').forEach(function(b){b.addEventListener('click',function(){showArea(b.getAttribute('data-drill'));});});
 }
+function renderCVE(){
+  var list=filteredCVEs();
+  var pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
+  if(PAGE>pages)PAGE=pages;
+  var rows=list.slice((PAGE-1)*PAGE_SIZE,PAGE*PAGE_SIZE);
+  var body=$('cve-body');
+  if(!rows.length){body.innerHTML='<tr><td colspan="20" class="empty">No assessment results available. Run an assessment to populate vulnerability records.'+(synth()?'':'')+'</td></tr>';}
+  else{
+    body.innerHTML=rows.map(function(c){
+      return '<tr data-record data-cve="'+esc(c.id)+'"><td><input type="checkbox" class="row-check" data-cve="'+esc(c.id)+'" style="width:auto" /></td>'+
+      '<td><b>'+esc(c.id)+'</b></td><td>'+esc(c.product)+' '+esc(c.version)+'</td><td>'+sevBadge(c.severity)+'</td><td>'+c.cvss.toFixed(1)+'</td><td>'+c.epss.toFixed(2)+'</td><td>'+(c.kev?'Yes':'No')+'</td><td class="num">'+c.devices+'</td><td>'+esc(c.patch)+'</td><td>'+esc(c.status)+'</td>'+
+      '<td class="opt">'+esc(c.first)+'</td><td class="opt">'+esc(c.last)+'</td><td class="opt num">'+c.age+'</td><td class="opt">'+esc(c.version)+'</td><td class="opt">'+esc(c.fixed)+'</td><td class="opt">'+esc(c.criticality)+'</td><td class="opt">'+esc(c.owner)+'</td><td class="opt">'+esc(c.sla)+'</td><td class="opt">'+esc(c.confidence)+'</td><td class="opt">'+esc(c.exception)+'</td></tr>';
+    }).join('');
+    body.querySelectorAll('tr[data-cve]').forEach(function(r){r.addEventListener('click',function(e){if(e.target.tagName==='INPUT')return;openInvestigation(r.getAttribute('data-cve'));});});
+  }
+  $('page-label').textContent='Page '+PAGE+' of '+pages;
+  $('cve-count').textContent=list.length+' of '+DATA.cves.length+' records shown.';
+  applyColChooser();
+  renderInvestigation();
+}
+function renderInvestigation(){
+  var inv=$('investigation');
+  var c=DATA.cves.filter(function(x){return x.id===SELECTED_CVE;})[0];
+  if(!c){inv.classList.add('hidden');return;}
+  inv.classList.remove('hidden');
+  $('inv-title').textContent='CVE Investigation: '+c.id;
+  $('inv-synth').innerHTML=synth()?'SYNTHETIC TEST DATA, NOT REAL TELEMETRY. This investigation record is a test fixture.': 'Investigation record for a verified finding.';
+  var devRows=c.deviceIds.map(function(d){var dev=DATA.devices.filter(function(x){return x.id===d;})[0];return '<tr><td>'+esc(dev?dev.name:d)+'</td><td>'+esc(dev?dev.os:'')+'</td><td>'+esc(c.version)+'</td><td>'+esc(c.last)+'</td></tr>';}).join('');
+  $('inv-overview').innerHTML='<div class="kv"><dt>CVE identifier</dt><dd>'+esc(c.id)+'</dd><dt>Description</dt><dd>'+esc(c.desc)+'</dd><dt>Affected products</dt><dd>'+esc(c.product)+' '+esc(c.version)+'</dd><dt>CVSS</dt><dd>'+c.cvss.toFixed(1)+' ('+esc(c.vector)+')</dd><dt>EPSS</dt><dd>'+c.epss.toFixed(2)+' (30 day probability)</dd><dt>KEV</dt><dd>'+(c.kev?'Listed. CISA due date '+esc(c.kevDue)+'. This is a catalog deadline, not the internal SLA.':'Not listed')+'</dd><dt>Zero-day</dt><dd>'+(c.zeroDay?'Yes. Actively exploited before a fix was released.':'No')+'</dd><dt>Exploitability</dt><dd>'+esc(c.exploit)+'</dd><dt>Affected versions</dt><dd>Vulnerable: '+esc(c.version)+'. Fixed: '+esc(c.fixed)+'.</dd><dt>Business impact</dt><dd>'+esc(c.impact)+'</dd><dt>First detected</dt><dd>'+esc(c.first)+'</dd><dt>Last detected</dt><dd>'+esc(c.last)+'</dd><dt>Ownership and SLA</dt><dd>Owner: '+esc(c.owner)+'. Internal SLA deadline: '+esc(c.sla)+'.</dd><dt>Risk acceptance</dt><dd>'+esc(c.exception)+'</dd></div>';
+  $('inv-devices').innerHTML='<table><thead><tr><th>Device</th><th>OS</th><th>Installed version</th><th>Last scan</th></tr></thead><tbody>'+devRows+'</tbody></table><p class="note"><a href="null-endpoint-inventory.html">Open device records in Inventory</a>.</p>';
+  $('inv-remediation').innerHTML='<p>'+esc(c.remediation)+'</p><p class="note">Patch: '+esc(c.patch)+(c.patchId?' ('+esc(c.patchId)+')':'')+'. <a href="null-endpoint-threats-patches.html#patch-for-'+esc(c.id)+'">Open applicable patches in Threats and Patches</a>.</p><button class="btn" type="button" id="inv-remediate" data-requires="Security Administrator">Create remediation task for this CVE</button>';
+  $('inv-evidence').innerHTML='<div class="kv"><dt>Detection source</dt><dd>'+(synth()?'Synthetic test assessment SCAN-301':'No assessment has run')+'</dd><dt>Verification records</dt><dd>'+(c.status==='Resolved'?'Post-remediation assessment passed in this fixture.':'Not verified yet. Verification requires a post-remediation assessment.')+'</dd><dt>Detection confidence</dt><dd>'+esc(c.confidence)+'</dd></div>';
+  $('inv-activity').innerHTML='<div id="inv-activity-list"></div>';
+  $('inv-references').innerHTML='<ul><li>Vendor advisory for '+esc(c.product)+' '+esc(c.version)+'</li><li>NIST NVD entry for '+esc(c.id)+'</li><li>CISA KEV catalog entry, where listed</li><li>FIRST EPSS data for '+esc(c.id)+'</li></ul>';
+  var act=AUDIT.filter(function(a){return a.detail.indexOf(c.id)>=0;});
+  $('inv-activity-list').innerHTML=act.length?'<table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th></tr></thead><tbody>'+act.map(function(a){return '<tr><td>'+esc(a.time)+'</td><td>'+esc(a.actor)+'</td><td>'+esc(a.action)+'</td><td>'+esc(a.detail)+'</td></tr>';}).join('')+'</tbody></table>':'<p class="empty">No investigation activity yet for this CVE.</p>';
+  var rb=$('inv-remediate');if(rb){rb.addEventListener('click',function(){showArea('remediation');$('rem-cve').value=c.id;});}
+  renderNotes();
+  applyPermissions();
+}
+function renderNotes(){
+  var el=$('saved-notes');if(!el)return;
+  var keys=Object.keys(NOTES);
+  if(!keys.length){el.innerHTML='<p class="empty">No saved investigation notes yet.</p>';return;}
+  el.innerHTML='<table><thead><tr><th>CVE</th><th>Note</th><th>Saved</th></tr></thead><tbody>'+keys.map(function(k){return '<tr><td>'+esc(k)+'</td><td>'+esc(NOTES[k].text)+'</td><td>'+esc(NOTES[k].time)+'</td></tr>';}).join('')+'</tbody></table>';
+}
+function renderSystems(){
+  var rows=GENUINE_ENDPOINTS.map(function(d){return '<tr><td>'+esc(d.name)+'</td><td>'+esc(d.os)+'</td><td><span class="badge gold">Unassessed</span></td><td class="num">Unknown</td><td></td><td>'+esc(d.lastScan)+'</td></tr>';});
+  if(synth()){
+    DATA.devices.forEach(function(d){
+      var open=DATA.cves.filter(function(c){return c.deviceIds.indexOf(d.id)>=0&&c.status!=='Resolved'&&c.status!=='Risk accepted';});
+      var mx=0;open.forEach(function(c){if(c.cvss>mx)mx=c.cvss;});
+      rows.push('<tr><td>'+esc(d.name)+' <span class="badge gold">SYNTHETIC</span></td><td>'+esc(d.os)+'</td><td><span class="badge verm">Vulnerable</span></td><td class="num">'+open.length+'</td><td>'+(mx?mx.toFixed(1):'')+'</td><td>2026-12-09</td></tr>');
+    });
+  }
+  $('systems-body').innerHTML=rows.join('');
+  $('misconfig-body').innerHTML=DATA.misconfigs.length?DATA.misconfigs.map(function(m){return '<tr><td>'+esc(m.finding)+'</td><td>'+esc(m.device)+'</td><td>'+sevBadge(m.severity)+'</td><td>'+esc(m.benchmark)+'</td><td>'+esc(m.status)+'</td></tr>';}).join(''):'<tr><td colspan="5" class="empty">No configuration findings. Run a configuration audit to populate this list.</td></tr>';
+  var prod={};DATA.cves.forEach(function(c){if(!prod[c.product])prod[c.product]={vendor:c.vendor,n:0,mx:0,dev:0,patch:c.patch};prod[c.product].n++;if(c.cvss>prod[c.product].mx)prod[c.product].mx=c.cvss;prod[c.product].dev=Math.max(prod[c.product].dev,c.devices);});
+  $('highrisk-body').innerHTML=Object.keys(prod).length?Object.keys(prod).map(function(p){var x=prod[p];return '<tr><td>'+esc(p)+'</td><td>'+esc(x.vendor)+'</td><td class="num">'+x.n+'</td><td>'+x.mx.toFixed(1)+'</td><td class="num">'+x.dev+'</td><td>'+esc(x.patch)+'</td></tr>';}).join(''):'<tr><td colspan="6" class="empty">No assessment results available.</td></tr>';
+  $('remediation-body').innerHTML=DATA.remediations.length?DATA.remediations.map(function(r){return '<tr><td>'+esc(r.id)+'</td><td>'+esc(r.cve)+'</td><td>'+esc(r.owner)+'</td><td>'+esc(r.action)+'</td><td>'+esc(r.approval)+'</td><td>'+esc(r.window)+'</td><td>'+esc(r.status)+'</td></tr>';}).join(''):'<tr><td colspan="7" class="empty">No remediation tasks exist. Create one from a CVE record.</td></tr>';
+  $('approval-box').innerHTML=DATA.remediations.filter(function(r){return r.approval==='Pending approval';}).map(function(r){return '<div class="sev-row"><span><b>'+esc(r.id)+'</b> '+esc(r.cve)+'</span><button class="btn sm" type="button" data-approve="'+esc(r.id)+'" data-requires="Security Administrator">Approve</button></div>';}).join('')||'<p class="empty">No tasks awaiting approval.</p>';
+  document.querySelectorAll('[data-approve]').forEach(function(b){b.addEventListener('click',function(){var t=DATA.remediations.filter(function(x){return x.id===b.getAttribute('data-approve');})[0];if(!t)return;t.approval='Approved';audit('remediation.approve',t.id+' '+t.cve+' approved by '+getUser());renderAll();toast('Remediation '+t.id+' approved.');});});
+  var vt=$('verify-task');vt.innerHTML=DATA.remediations.filter(function(r){return r.status==='In progress'||r.status==='Pending verification';}).map(function(r){return '<option value="'+esc(r.id)+'">'+esc(r.id)+' '+esc(r.cve)+'</option>';}).join('')||'<option value="">No deployed task to verify</option>';
+  $('compliance-body').innerHTML=DATA.compliance.length?DATA.compliance.map(function(c){return '<tr><td>'+esc(c.control)+'</td><td>'+esc(c.benchmark)+'</td><td>'+(c.result==='Pass'?'<span class="badge">Pass</span>':'<span class="badge verm">Fail</span>')+'</td><td class="num">'+c.failed+'</td><td>'+esc(c.evidence)+'</td></tr>';}).join(''):'<tr><td colspan="5" class="empty">No compliance audit results. Run a configuration audit to populate this list.</td></tr>';
+  $('exceptions-body').innerHTML=DATA.exceptions.length?DATA.exceptions.map(function(e){return '<tr><td>'+esc(e.cve)+'</td><td>'+esc(e.type)+'</td><td>'+esc(e.reason)+'</td><td>'+esc(e.approver||'Pending')+'</td><td>'+esc(e.expires)+'</td><td>'+esc(e.review)+'</td><td>'+esc(e.status)+'</td></tr>';}).join(''):'<tr><td colspan="7" class="empty">No risk acceptance exceptions exist. An exception requires a CVE, a reason, an approver and an expiration date.</td></tr>';
+  $('kev-body').innerHTML=DATA.cves.filter(function(c){return c.kev;}).map(function(c){return '<tr><td>'+esc(c.id)+'</td><td>'+esc(c.product)+'</td><td>'+c.cvss.toFixed(1)+'</td><td>'+esc(c.kevDue||'')+'</td><td>'+esc(c.sla)+'</td><td>'+esc(c.status)+'</td></tr>';}).join('')||'<tr><td colspan="6" class="empty">No KEV matches. KEV status comes from the CISA Known Exploited Vulnerabilities catalog.</td></tr>';
+  $('zeroday-body').innerHTML=DATA.cves.filter(function(c){return c.zeroDay;}).map(function(c){return '<tr><td>'+esc(c.id)+'</td><td>'+esc(c.product)+'</td><td>'+esc(c.exploit)+'</td><td>'+esc(c.fixed)+'</td><td>'+esc(c.status)+'</td></tr>';}).join('')||'<tr><td colspan="5" class="empty">No zero-day data. A zero-day is a vulnerability publicly known or actively exploited before the vendor has released a fix.</td></tr>';
+  $('advisories-body').innerHTML=DATA.advisories.length?DATA.advisories.map(function(a){return '<tr><td>'+esc(a.id)+'</td><td>'+esc(a.source)+'</td><td>'+esc(a.date)+'</td><td>'+esc(a.cves)+'</td></tr>';}).join(''):'<tr><td colspan="4" class="empty">No security advisories. Advisories appear here when threat intelligence feeds are connected.</td></tr>';
+  $('feeds-body').innerHTML=FEEDS.map(function(f){return '<tr><td>'+esc(f.name)+'</td><td>'+esc(f.purpose)+'</td><td><span class="badge grey">'+esc(f.status)+'</span></td><td>'+esc(f.lastSync)+'</td></tr>';}).join('');
+  $('policies-body').innerHTML=DATA.policies.length?DATA.policies.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.scope)+'</td><td>'+esc(p.freq)+'</td><td>'+esc(p.last)+'</td><td>'+esc(p.status)+'</td></tr>';}).join(''):'<tr><td colspan="5" class="empty">No assessment policies. Create one to schedule recurring assessments.</td></tr>';
+  $('scans-body').innerHTML=DATA.scans.length?DATA.scans.map(function(s){return '<tr><td>'+esc(s.id)+'</td><td>'+esc(s.started)+'</td><td>'+esc(s.scope)+'</td><td>'+esc(s.result)+'</td><td class="num">'+s.findings+'</td></tr>';}).join(''):'<tr><td colspan="5" class="empty">No assessment runs yet. The first assessment has not run.</td></tr>';
+  var sel=$('rem-cve');sel.innerHTML=DATA.cves.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.id)+' '+esc(c.product)+'</option>';}).join('')||'<option value="">No CVE records</option>';
+  var esel=$('exc-cve');esel.innerHTML=sel.innerHTML;
+  var ven={};DATA.cves.forEach(function(c){ven[c.vendor]=1;});
+  $('f-vendor').innerHTML='<option value="">All vendors</option>'+Object.keys(ven).map(function(v){return '<option>'+esc(v)+'</option>';}).join('');
+}
+function renderAll(){
+  renderCounts();renderDashboard();renderCVE();renderSystems();renderAudit();applyPermissions();
+  document.querySelectorAll('[data-synth-badge]').forEach(function(e){e.textContent=synth()?'SYNTHETIC TEST DATA':'Not assessed';});
+}
+function setMode(m){
+  MODE=m;
+  DATA=m==='synthetic'?syntheticData():EMPTY;
+  SELECTED_CVE=null;PAGE=1;
+  $('mode-toggle').checked=(m==='synthetic');
+  $('mode-label').className=m==='synthetic'?'synth':'genuine';
+  $('mode-label').textContent=m==='synthetic'?'SYNTHETIC TEST DATA, NOT REAL TELEMETRY':'GENUINE EMPTY STATE';
+  $('mode-text').textContent=m==='synthetic'?'Synthetic test fixtures are shown so tables, charts, drill-downs and workflows can be exercised. These findings are test data, not real endpoint telemetry.':'No assessment results. This is the genuine state: no vulnerability assessment has returned results.';
+  audit('mode.change','Data mode set to '+m+'.');
+  renderAll();
+}
+function openInvestigation(id){
+  SELECTED_CVE=id;
+  document.querySelectorAll('[data-itab]').forEach(function(b){var on=b.getAttribute('data-itab')==='overview';b.classList.toggle('on',on);});
+  document.querySelectorAll('[data-itab-panel]').forEach(function(p){p.classList.toggle('hidden',p.getAttribute('data-itab-panel')!=='overview');});
+  ITAB='overview';
+  renderInvestigation();
+  var invEl=$('investigation');if(invEl&&invEl.scrollIntoView){invEl.scrollIntoView({behavior:'smooth',block:'start'});}
+  audit('cve.open',id);
+}
+function showArea(name){
+  CURRENT_AREA=name;
+  document.querySelectorAll('[data-area]').forEach(function(p){p.classList.toggle('hidden',p.getAttribute('data-area')!==name);});
+  document.querySelectorAll('aside [data-area-btn]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-area-btn')===name);});
+  if(name==='vulnerabilities')renderCVE();
+  if(name==='dashboard')renderDashboard();
+  if(name==='audit')renderAudit();
+}
+function showVTab(name){
+  VTAB=name;PAGE=1;
+  document.querySelectorAll('[data-vtab]').forEach(function(b){var on=b.getAttribute('data-vtab')===name;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
+  renderCVE();
+}
+/* Column chooser, initialized on this page. Optional columns start hidden. */
+var COL_STATE={};
+function applyColChooser(){
+  var table=$('cve-table');if(!table)return;
+  table.querySelectorAll('th.opt, td.opt').forEach(function(cell){
+    var col=cell.getAttribute('data-col')||(cell.cellIndex!=null?table.querySelectorAll('thead th')[cell.cellIndex].getAttribute('data-col'):null);
+    if(col){cell.style.display=COL_STATE[col]?'':'none';}
+  });
+}
+function initColumnChooser(){
+  var box=$('col-chooser');if(!box)return;
+  var cols=[['first','First detected'],['last','Last detected'],['age','Age (days)'],['installed','Installed version'],['fixed','Fixed version'],['criticality','Asset criticality'],['owner','Remediation owner'],['sla','SLA deadline'],['confidence','Detection confidence'],['exception','Exception status']];
+  cols.forEach(function(pair){
+    var lab=document.createElement('label');
+    lab.style.cssText='display:inline-block;font-weight:400;margin:2px 8px 2px 0;';
+    var cb=document.createElement('input');cb.type='checkbox';cb.checked=false;cb.style.width='auto';cb.style.marginRight='4px';
+    cb.addEventListener('change',function(){COL_STATE[pair[0]]=cb.checked;applyColChooser();});
+    lab.appendChild(cb);lab.appendChild(document.createTextNode(pair[1]));box.appendChild(lab);
+  });
+}
+/* ---------- API refresh: vulnerability records, not patches ---------- */
 function refreshFromApi(){
-  setApiState('loading');
-  return apiFetch('/v1/patches/missing').then(function(res){
-    if(res.ok){setApiState('connected','Patch records returned by the API.');audit('api.refresh','API returned patch records.');}
-    else{setApiState('unavailable',res.error||'API did not respond.');audit('api.refresh.failed',res.error||'API did not respond.');}
-    var t=document.getElementById('lastSync');if(t){t.textContent='Last checked: '+nowISO();}
+  setApiStatus('loading','Loading vulnerability records...');
+  return apiFetch('/v1/vulnerabilities').then(function(res){
+    if(res.ok&&res.body){
+      API_CONNECTED=true;
+      var list=Array.isArray(res.body)?res.body:(res.body.vulnerabilities||res.body.records||null);
+      if(list){DATA.cves=list;DATA=Object.assign({},DATA,{cves:list});}
+      apiFetch('/v1/threat-intel/status').then(function(fr){
+        if(fr.ok&&fr.body&&Array.isArray(fr.body.feeds)){fr.body.feeds.forEach(function(f,i){if(FEEDS[i]){FEEDS[i].status=f.status||FEEDS[i].status;FEEDS[i].lastSync=f.lastSync||FEEDS[i].lastSync;}});renderSystems();}
+      });
+      setApiStatus('connected','Connected to the Endpoint API. Showing live tenant records.');
+      audit('vuln.refresh','Vulnerability records returned by the API.');
+      renderAll();
+    }else{
+      API_CONNECTED=false;
+      setApiStatus('unavailable',res.error||'API did not respond. Showing the genuine empty state. No records were invented.');
+      audit('vuln.refresh.failed',res.error||'API did not respond.');
+      renderAll();
+    }
     return res;
   });
 }
-
-/* Area and tab switching. Sidebar selects a module area. Tabs select a
-   view inside that area. They are different controls and are not duplicated. */
-function showArea(name){
-  document.querySelectorAll('[data-area]').forEach(function(p){p.classList.toggle('hidden',p.getAttribute('data-area')!==name);});
-  document.querySelectorAll('aside [data-area-btn]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-area-btn')===name);});
-  var first=document.querySelector('[data-area="'+name+'"] [data-tab]');
-  if(first){showTab(name,first.getAttribute('data-tab'));}
+/* ---------- Menus, search, sign-out ---------- */
+function bindMenu(btnId,menuId){
+  var btn=$(btnId),menu=$(menuId);if(!btn||!menu)return;
+  btn.addEventListener('click',function(e){e.stopPropagation();var open=menu.classList.contains('open');closeMenus();if(!open){menu.classList.add('open');btn.setAttribute('aria-expanded','true');}});
 }
-function showTab(area,name){
-  var scope=document.querySelector('[data-area="'+area+'"]');if(!scope)return;
-  scope.querySelectorAll('[data-tab]').forEach(function(b){var on=b.getAttribute('data-tab')===name;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
-  scope.querySelectorAll('[data-tab-panel]').forEach(function(p){p.classList.toggle('hidden',p.getAttribute('data-tab-panel')!==name);});
-}
-function initNav(defaultArea){
-  document.querySelectorAll('aside [data-area-btn]').forEach(function(b){
-    b.addEventListener('click',function(){showArea(b.getAttribute('data-area-btn'));});
-  });
-  document.querySelectorAll('[data-area] [data-tab]').forEach(function(b){
-    b.addEventListener('click',function(){
-      var area=b.closest('[data-area]').getAttribute('data-area');
-      showTab(area,b.getAttribute('data-tab'));
-    });
-  });
-  showArea(defaultArea);
-}
-
-/* Tables: sorting, text filtering, column chooser. Works on the records
-   actually present in the page, including an empty set. */
-function initSortable(){
-  document.querySelectorAll('table[data-sortable]').forEach(function(t){
-    var asc=true,last=-1;
-    t.querySelectorAll('thead th').forEach(function(th,idx){
-      th.addEventListener('click',function(){
-        var tb=t.querySelector('tbody');if(!tb)return;
-        var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
-        asc=(last===idx)?!asc:true;last=idx;
-        rows.sort(function(a,b){
-          var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();
-          var nx=parseFloat(x),ny=parseFloat(y);
-          if(!isNaN(nx)&&!isNaN(ny)){return asc?nx-ny:ny-nx;}
-          return asc?x.localeCompare(y):y.localeCompare(x);
-        });
-        rows.forEach(function(r){tb.appendChild(r);});
-      });
-    });
-  });
-}
-function initFilters(){
-  document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-    inp.addEventListener('input',function(){applyFilters(inp);});
-  });
-  document.querySelectorAll('select[data-filter]').forEach(function(sel){
-    sel.addEventListener('change',function(){applyFilters(sel);});
-  });
-}
-function applyFilters(changed){
-  var tableId=changed.getAttribute('data-filter-for')||changed.getAttribute('data-filter');
-  var tb=document.getElementById(tableId);if(!tb)return;
-  var q='';
-  var search=document.querySelector('[data-filter-for="'+tableId+'"]');
-  if(search){q=search.value.toLowerCase();}
-  var count=0,total=0;
-  tb.querySelectorAll('tbody tr[data-record]').forEach(function(r){
-    total++;
-    var ok=r.textContent.toLowerCase().indexOf(q)>=0;
-    document.querySelectorAll('select[data-filter="'+tableId+'"]').forEach(function(sel){
-      var v=sel.value;if(!v||v.indexOf('All ')===0){return;}
-      if(r.textContent.indexOf(v)<0){ok=false;}
-    });
-    r.style.display=ok?'':'none';if(ok){count++;}
-  });
-  var c=document.getElementById(tableId+'Count');
-  if(c){c.textContent=count+' of '+total+' records shown.';}
-}
-function initColumnChooser(tableId,storageKey){
-  var box=document.getElementById(tableId+'Cols');if(!box)return;
-  var saved=readJSON(storageKey,{});
-  var table=document.getElementById(tableId);if(!table)return;
-  var ths=table.querySelectorAll('thead th');
-  ths.forEach(function(th,i){
-    var name=th.textContent.trim();if(!name){return;}
-    var lab=document.createElement('label');
-    lab.style.cssText='display:inline-block;font-weight:400;margin:2px 8px 2px 0;';
-    var cb=document.createElement('input');
-    cb.type='checkbox';cb.checked=saved[name]!==false;cb.style.width='auto';cb.style.marginRight='4px';
-    cb.addEventListener('change',function(){
-      saved[name]=cb.checked;writeJSON(storageKey,saved);
-      table.querySelectorAll('tr').forEach(function(r){var cell=r.cells[i];if(cell){cell.style.display=cb.checked?'':'none';}});
-    });
-    lab.appendChild(cb);lab.appendChild(document.createTextNode(name));
-    box.appendChild(lab);
-    if(!cb.checked){table.querySelectorAll('tr').forEach(function(r){var cell=r.cells[i];if(cell){cell.style.display='none';}});}
-  });
-}
-function exportCsv(tableId,filename){
-  var table=document.getElementById(tableId);if(!table){return;}
-  var lines=[];
-  table.querySelectorAll('tr').forEach(function(r){
-    var cells=[];
-    r.querySelectorAll('th,td').forEach(function(c){cells.push('"'+c.textContent.trim().replace(/"/g,'""')+'"');});
-    lines.push(cells.join(','));
-  });
-  var blob=new Blob([lines.join('\n')],{type:'text/csv'});
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
-  audit('export.csv',filename+' exported. '+lines.length+' rows including header.');
-  toast('Export downloaded. '+lines.length+' rows including header.');
-}
-
-/* Sign-out: terminate the session and redirect to the Endpoint login. */
-function initSessionControls(){
-  var so=document.getElementById('signout');
-  if(so){so.addEventListener('click',function(){
-    try{window.sessionStorage.removeItem('null-endpoint-session');window.sessionStorage.removeItem('null-endpoint-token');}catch(e){}
-    audit('session.signout','Session terminated by the signed-in user. Redirecting to the Endpoint login.');
+function closeMenus(){document.querySelectorAll('.menu.open').forEach(function(m){m.classList.remove('open');});document.querySelectorAll('[aria-expanded="true"]').forEach(function(b){b.setAttribute('aria-expanded','false');});$('notif-panel').classList.remove('open');}
+document.addEventListener('click',function(e){if(!e.target.closest('.menuwrap')&&!e.target.closest('#notif-panel')&&!e.target.closest('#notif-btn'))closeMenus();});
+bindMenu('launcher-btn','launcher-menu');bindMenu('help-btn','help-menu');bindMenu('profile-btn','profile-menu');
+$('more-btn').addEventListener('click',function(e){e.stopPropagation();var row=$('more-nav');var open=row.classList.contains('hidden');row.classList.toggle('hidden',!open);this.setAttribute('aria-expanded',open?'true':'false');});
+document.querySelectorAll('[data-help]').forEach(function(b){b.addEventListener('click',function(){closeMenus();toast('Help is not wired in this preview.');});});
+$('notif-btn').addEventListener('click',function(e){e.stopPropagation();var p=$('notif-panel');var open=p.classList.contains('open');closeMenus();if(!open){$('notif-list').innerHTML='<li>No new notifications.</li><li>Patch scan has not reported results, so there is nothing to alert on.</li><li>Agent telemetry: not reporting.</li>';p.classList.add('open');}});
+$('profile-settings').addEventListener('click',function(){toast('Profile settings are not wired in this preview.');});
+$('signout').addEventListener('click',function(){
+  apiFetch('/v1/auth/logout',{method:'POST'}).then(function(){finishSignout();}).catch(function(){finishSignout();});
+  function finishSignout(){
+    try{sessionStorage.removeItem(SESSION_KEY);sessionStorage.removeItem(TOKEN_KEY);}catch(e){}
+    audit('session.signout','Session terminated by the signed-in user. Server-side revocation requested. Redirecting to the Endpoint login.');
     window.location.href='null-endpoint-home-me.html';
-  });}
-  var prof=document.getElementById('profileBtn');
-  var menu=document.getElementById('profileMenu');
-  if(prof&&menu){prof.addEventListener('click',function(){menu.classList.toggle('hidden');});}
-  var notif=document.getElementById('notifBtn');
-  var npanel=document.getElementById('notifPanel');
-  if(notif&&npanel){notif.addEventListener('click',function(){npanel.classList.toggle('hidden');renderNotifications();});}
-  var search=document.getElementById('globalSearch');
-  if(search){search.addEventListener('input',function(){
-    var q=search.value.toLowerCase();if(!q){return;}
-    var hits=[];
-    ENDPOINTS.forEach(function(d){if((d.name+' '+d.os).toLowerCase().indexOf(q)>=0){hits.push(d.name+' ('+d.os+')');}});
-    toast(hits.length?('Found: '+hits.join(', ')):('No endpoint, patch or CVE record matches "'+search.value+'".'));
-  });}
-}
-function renderNotifications(){
-  var p=document.getElementById('notifPanel');if(!p)return;
-  var list=readJSON('null-endpoint-notifications-v1',[]);
-  if(!list.length){p.innerHTML='<p>No notifications. Critical patches, failures and deployment results will appear here when the agent reports them.</p>';return;}
-  p.innerHTML=list.map(function(n){return '<p><b>'+esc(n.time)+'</b><br>'+esc(n.text)+'</p>';}).join('');
-}
-
-/* Cross-module link: a CVE links to its applicable patch, a patch links to
-   its CVEs. With no records, the receiving page says so honestly. */
-function handleHash(){
-  var h=(window.location.hash||'').replace(/^#/,'');
-  if(!h){return;}
-  var m=h.match(/^cve-(.+)$/);
-  if(m){var cve=decodeURIComponent(m[1]);var el=document.getElementById('cveDetail');
-    if(el){el.classList.remove('hidden');}
-    toast('No CVE record '+cve+' exists in the current assessment. No assessment results are available yet.');
-    audit('cve.open.missing',cve);
-    return;
   }
-  var p=h.match(/^patch-for-(.+)$/);
-  if(p){toast('No patch record for '+decodeURIComponent(p[1])+' exists yet. Awaiting endpoint patch scan.');audit('patch.open.missing',decodeURIComponent(p[1]));}
-}
-
-window.NULLThreats={ENDPOINTS:ENDPOINTS,PATCHES:PATCHES,CVES:CVES,PATCH_DB:PATCH_DB,FEEDS:FEEDS,SESSION:SESSION,esc:esc,readJSON:readJSON,writeJSON:writeJSON,toast:toast,notify:notify,audit:audit,renderAudit:renderAudit,apiFetch:apiFetch,setApiState:setApiState,refreshFromApi:refreshFromApi,showArea:showArea,showTab:showTab,initNav:initNav,initSortable:initSortable,initFilters:initFilters,applyFilters:applyFilters,initColumnChooser:initColumnChooser,exportCsv:exportCsv,initSessionControls:initSessionControls,renderNotifications:renderNotifications,handleHash:handleHash,applyPermissions:applyPermissions,can:can,LS_POLICIES:LS_POLICIES,LS_GROUPS:LS_GROUPS,LS_NOTES:LS_NOTES};
-})();
-</script>
-<script>
-(function(){
-var T=window.NULLThreats;
-T.initSessionControls();T.initNav('dashboard');T.initSortable();T.initFilters();
-T.applyPermissions();T.renderAudit();
-var body=document.getElementById('affectedSystemsBody');
-body.innerHTML=T.ENDPOINTS.map(function(d){return '<tr data-record><td>'+T.esc(d.name)+'</td><td>'+T.esc(d.os)+'</td><td><span class="badge gold">Unassessed</span></td><td>Unknown, awaiting assessment</td><td>'+T.esc(d.lastScan)+'</td></tr>';}).join('');
-var fb=document.getElementById('feedsBody');
-fb.innerHTML=T.FEEDS.map(function(f){return '<tr><td>'+T.esc(f.name)+'</td><td>'+T.esc(f.purpose)+'</td><td><span class="badge grey">'+T.esc(f.status)+'</span></td><td>'+T.esc(f.lastSync)+'</td></tr>';}).join('');
-document.getElementById('refreshBtn').addEventListener('click',function(){T.refreshFromApi();});
-document.getElementById('scanBtn').addEventListener('click',function(){T.apiFetch('/v1/vulnerabilities/assess',{method:'POST'}).then(function(r){if(r.ok){T.toast('Vulnerability assessment started on enrolled endpoints.');T.audit('vuln.assess','Assessment started.');}else{T.toast('Assessment unavailable: no agent API responded. Attempt recorded.');T.audit('vuln.assess.failed',r.error||'API unavailable.');T.notify('Vulnerability assessment failed: API unavailable.');}});});
-document.getElementById('checkFeedsBtn').addEventListener('click',function(){T.apiFetch('/v1/threat-intel/status').then(function(r){if(r.ok){T.toast('Threat intelligence feeds checked.');T.audit('feeds.check','Feeds checked.');}else{T.toast('Threat intelligence feeds are not connected. No scores were invented.');T.audit('feeds.check.failed',r.error||'Feeds not connected.');}});});
-document.getElementById('exportBtn').addEventListener('click',function(){T.exportCsv('cveTable','vulnerabilities.csv');});
-document.getElementById('menuSignin').addEventListener('click',function(){window.location.href='null-endpoint-home-me.html';});
-document.getElementById('menuHelp').addEventListener('click',function(){T.toast('Help: vulnerability management help is available in the live console.');});
-document.getElementById('menuLauncher').addEventListener('click',function(){T.toast('Application launcher: Endpoint, Service, and Admin are separate applications.');});
-function renderNotes(){var notes=T.readJSON(T.LS_NOTES,{});var keys=Object.keys(notes);document.getElementById('savedNotesCount').textContent=String(keys.length);var el=document.getElementById('savedNotes');if(!keys.length){el.innerHTML='<p class="empty">No saved investigation notes yet.</p>';return;}el.innerHTML='<table><thead><tr><th>CVE</th><th>Note</th><th>Saved</th></tr></thead><tbody>'+keys.map(function(k){return '<tr><td>'+T.esc(k)+'</td><td>'+T.esc(notes[k].text)+'</td><td>'+T.esc(notes[k].time)+'</td></tr>';}).join('')+'</tbody></table>';}
-renderNotes();
-document.getElementById('saveNotesBtn').addEventListener('click',function(){
-  var h=(window.location.hash||'').replace(/^#/,'');var m=h.match(/^cve-(.+)$/);
-  if(!m){T.toast('No CVE is selected. Open a CVE record to save investigation notes for it.');return;}
-  var cve=decodeURIComponent(m[1]);var notes=T.readJSON(T.LS_NOTES,{});
-  notes[cve]={text:document.getElementById('cveNotes').value,time:new Date().toISOString()};
-  T.writeJSON(T.LS_NOTES,notes);T.audit('vuln.notes.save',cve);renderNotes();T.toast('Investigation notes saved for '+cve+'.');
 });
-T.refreshFromApi();T.handleHash();
+$('demo-signin').addEventListener('click',function(){
+  var role=$('demo-role').value;
+  try{sessionStorage.setItem(SESSION_KEY,JSON.stringify({user:'Demo '+role,role:role,org:getTenant(),demo:true}));}catch(e){}
+  audit('session.demo-signin','Preview demo sign-in as '+role+'.');
+  applyPermissions();renderAll();toast('Demo sign-in as '+role+'. Preview only, never used in production.');
+});
+$('goto-login').addEventListener('click',function(){window.location.href='null-endpoint-home-me.html';});
+$('global-search').addEventListener('input',function(){
+  var q=this.value.toLowerCase().trim();if(!q)return;
+  var hits=[];
+  DATA.cves.forEach(function(c){if((c.id+' '+c.product+' '+c.vendor).toLowerCase().indexOf(q)>=0)hits.push(c.id+' ('+c.product+')');});
+  GENUINE_ENDPOINTS.forEach(function(d){if((d.name+' '+d.os).toLowerCase().indexOf(q)>=0)hits.push(d.name+' ('+d.os+')');});
+  Object.keys(NOTES).forEach(function(k){if(NOTES[k].text.toLowerCase().indexOf(q)>=0)hits.push('Note on '+k);});
+  toast(hits.length?('Found: '+hits.slice(0,5).join(', ')):('No CVE, product, device or note matches "'+this.value+'".'));
+});
+$('org-select').addEventListener('change',function(){
+  $('tenant-note').textContent='Tenant: '+this.value+'. Switching organization switches the tenant and re-loads records for that tenant.';
+  audit('tenant.switch','Organization switched to '+this.value+'.');
+  refreshFromApi();
+});
+$('group-filter').addEventListener('change',function(){renderDashboard();});
+$('scope-select').addEventListener('change',function(){audit('scope.change','Administrative scope set to '+this.value+'.');renderAll();});
+$('mode-toggle').addEventListener('change',function(){setMode(this.checked?'synthetic':'genuine');});
+$('refresh-btn').addEventListener('click',function(){refreshFromApi();});
+$('scan-btn').addEventListener('click',function(){
+  if(!can('Operator')){toast('Run assessment requires the Operator role.');return;}
+  apiFetch('/v1/vulnerabilities/assess',{method:'POST'}).then(function(r){
+    if(r.ok){toast('Vulnerability assessment started on enrolled endpoints.');audit('vuln.assess','Assessment started.');}
+    else{toast('Assessment unavailable: no agent API responded. Attempt recorded.');audit('vuln.assess.failed',r.error||'API unavailable.');}
+  });
+});
+$('check-feeds-btn').addEventListener('click',function(){
+  apiFetch('/v1/threat-intel/status').then(function(r){
+    if(r.ok){toast('Threat intelligence feeds checked.');audit('feeds.check','Feeds checked.');}
+    else{toast('Threat intelligence feeds are not connected. No scores were invented.');audit('feeds.check.failed',r.error||'Feeds not connected.');}
+  });
+});
+/* ---------- Navigation, tabs, table ---------- */
+document.querySelectorAll('aside [data-area-btn]').forEach(function(b){b.addEventListener('click',function(){showArea(b.getAttribute('data-area-btn'));});});
+document.querySelectorAll('[data-vtab]').forEach(function(b){b.addEventListener('click',function(){showVTab(b.getAttribute('data-vtab'));});});
+document.querySelectorAll('[data-itab]').forEach(function(b){b.addEventListener('click',function(){
+  ITAB=b.getAttribute('data-itab');
+  document.querySelectorAll('[data-itab]').forEach(function(x){x.classList.toggle('on',x===b);});
+  document.querySelectorAll('[data-itab-panel]').forEach(function(p){p.classList.toggle('hidden',p.getAttribute('data-itab-panel')!==ITAB);});
+});});
+document.querySelectorAll('[data-goto]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();showArea(a.getAttribute('data-goto'));});});
+['cve-search','f-severity','f-vendor','f-os','f-group','f-status'].forEach(function(id){$(id).addEventListener('input',function(){PAGE=1;renderCVE();});$(id).addEventListener('change',function(){PAGE=1;renderCVE();});});
+$('page-prev').addEventListener('click',function(){if(PAGE>1){PAGE--;renderCVE();}});
+$('page-next').addEventListener('click',function(){PAGE++;renderCVE();});
+$('select-all').addEventListener('change',function(){document.querySelectorAll('.row-check').forEach(function(c){c.checked=$('select-all').checked;});});
+document.querySelectorAll('#cve-table thead th[data-col]').forEach(function(th){
+  th.addEventListener('click',function(){
+    var key=th.getAttribute('data-col');
+    var list=filteredCVEs();
+    var asc=SORT_COL===key?!SORT_ASC:true;SORT_COL=key;SORT_ASC=asc;
+    list.sort(function(a,b){var x=a[key],y=b[key];if(typeof x==='number'&&typeof y==='number')return asc?x-y:y-x;return asc?String(x).localeCompare(String(y)):String(y).localeCompare(String(x));});
+    DATA.cves=list;renderCVE();
+  });
+});
+$('save-filter-btn').addEventListener('click',function(){
+  var name='Filter '+(Object.keys(SAVED_FILTERS).length+1)+' (severity '+($('f-severity').value||'all')+', status '+($('f-status').value||'all')+')';
+  SAVED_FILTERS[name]={severity:$('f-severity').value,status:$('f-status').value};
+  var sel=$('saved-filters');var opt=document.createElement('option');opt.value=name;opt.textContent=name;sel.appendChild(opt);
+  toast('Filter saved for this tab. Saved filters are held in memory in this preview.');
+  audit('filter.save',name);
+});
+$('saved-filters').addEventListener('change',function(){var f=SAVED_FILTERS[this.value];if(!f)return;$('f-severity').value=f.severity;$('f-status').value=f.status;PAGE=1;renderCVE();});
+$('export-cve-btn').addEventListener('click',function(){
+  if(!can('Operator')){toast('Export requires the Operator role.');return;}
+  var list=filteredCVEs();
+  downloadCsv('vulnerabilities.csv',[['CVE ID','Product','Severity','CVSS','EPSS','KEV','Devices','Patch','Status']].concat(list.map(function(c){return [c.id,c.product+' '+c.version,c.severity,c.cvss,c.epss,c.kev?'Yes':'No',c.devices,c.patch,c.status];})));
+  audit('export.csv','vulnerabilities.csv exported. '+list.length+' records.');
+});
+$('remediate-selected').addEventListener('click',function(){
+  var ids=[];document.querySelectorAll('.row-check:checked').forEach(function(c){ids.push(c.getAttribute('data-cve'));});
+  if(!ids.length){toast('Select at least one CVE to remediate.');return;}
+  showArea('remediation');$('rem-cve').value=ids[0];toast(ids.length+' CVE(s) selected for remediation. Complete the task form.');
+});
+$('assign-selected').addEventListener('click',function(){
+  var ids=[];document.querySelectorAll('.row-check:checked').forEach(function(c){ids.push(c.getAttribute('data-cve'));});
+  if(!ids.length){toast('Select at least one CVE to assign.');return;}
+  toast(ids.length+' CVE(s) assigned to Test Admin in this preview. Assignment is recorded in the audit history.');
+  audit('cve.assign',ids.join(', ')+' assigned to Test Admin.');
+});
+$('save-notes-btn').addEventListener('click',function(){
+  if(!SELECTED_CVE){toast('No CVE is selected. Open a CVE record to save investigation notes for it.');return;}
+  var text=$('cve-notes').value;
+  NOTES[SELECTED_CVE]={text:text,time:nowISO()};
+  if(apiBase()){apiFetch('/v1/vulnerabilities/'+encodeURIComponent(SELECTED_CVE)+'/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text})}).catch(function(){});}
+  audit('vuln.notes.save',SELECTED_CVE);
+  renderNotes();toast('Investigation notes saved for '+SELECTED_CVE+'.');
+});
+$('remediation-form').addEventListener('submit',function(e){
+  e.preventDefault();
+  var cve=$('rem-cve').value;if(!cve){toast('No CVE record exists to remediate.');return;}
+  var id='REM-'+(100+DATA.remediations.length+1);
+  var task={id:id,cve:cve,owner:$('rem-owner').value,action:$('rem-action').value,approval:'Pending approval',window:$('rem-window').value||'Not set',status:'Assigned',patch:$('rem-patch').value||'Not selected'};
+  DATA.remediations.push(task);
+  if(apiBase()){apiFetch('/v1/remediations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(task)}).catch(function(){});}
+  audit('remediation.create',id+' for '+cve+', owner '+task.owner+', action '+task.action+'.');
+  renderAll();toast('Remediation task '+id+' created and awaiting approval.');
+});
+$('verify-pass').addEventListener('click',function(){
+  var id=$('verify-task').value;if(!id){toast('No deployed task to verify.');return;}
+  var t=DATA.remediations.filter(function(x){return x.id===id;})[0];if(!t)return;
+  t.status='Verified';
+  var c=DATA.cves.filter(function(x){return x.id===t.cve;})[0];if(c)c.status='Resolved';
+  audit('remediation.verify.pass',id+' verified by post-remediation assessment. CVE '+t.cve+' marked Resolved.');
+  renderAll();toast('Verification passed. '+t.cve+' is now Resolved.');
+});
+$('verify-fail').addEventListener('click',function(){
+  var id=$('verify-task').value;if(!id){toast('No deployed task to verify.');return;}
+  var t=DATA.remediations.filter(function(x){return x.id===id;})[0];if(!t)return;
+  t.status='Failed';
+  audit('remediation.verify.fail',id+' verification failed. Task reopened; the CVE stays open.');
+  renderAll();toast('Verification failed. The task is reopened and the CVE stays open.');
+});
+$('exception-form').addEventListener('submit',function(e){
+  e.preventDefault();
+  var cve=$('exc-cve').value;if(!cve){toast('No CVE record exists to attach an exception to.');return;}
+  var ex={cve:cve,type:$('exc-type').value,reason:$('exc-reason').value,approver:'',expires:$('exc-expires').value,review:$('exc-expires').value,status:'Pending approval'};
+  DATA.exceptions.push(ex);
+  var c=DATA.cves.filter(function(x){return x.id===cve;})[0];if(c)c.exception='Pending approval';
+  if(apiBase()){apiFetch('/v1/exceptions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ex)}).catch(function(){});}
+  audit('exception.request',cve+' '+ex.type+', expires '+ex.expires+'.');
+  renderAll();toast('Exception requested for '+cve+'. Approval is required by a role other than the requester.');
+});
+$('policy-form').addEventListener('submit',function(e){
+  e.preventDefault();
+  DATA.policies.push({name:$('pol-name').value,scope:$('pol-scope').value,freq:$('pol-freq').value,last:'Not run yet',status:'Active'});
+  audit('policy.create',$('pol-name').value);renderAll();toast('Assessment policy created.');
+});
+$('run-audit-btn').addEventListener('click',function(){
+  if(!can('Security Administrator')){toast('Configuration audit requires the Security Administrator role.');return;}
+  audit('compliance.audit','Configuration audit started against '+$('benchmark-select').value+'.');
+  toast('Configuration audit started. Results appear here when the assessment returns them.');
+});
+$('compliance-report-btn').addEventListener('click',function(){
+  downloadCsv('compliance-report.csv',[['Control','Benchmark','Result','Failed devices','Evidence']].concat(DATA.compliance.map(function(c){return [c.control,c.benchmark,c.result,c.failed,c.evidence];})));
+  audit('report.compliance','Compliance report exported.');
+});
+$('report-exposure').addEventListener('click',function(){downloadCsv('exposure-report.csv',[['CVE ID','Product','Severity','CVSS','Devices','Status']].concat(DATA.cves.map(function(c){return [c.id,c.product,c.severity,c.cvss,c.devices,c.status];})));audit('report.exposure','Exposure report exported.');});
+$('report-remediation').addEventListener('click',function(){downloadCsv('remediation-report.csv',[['Task','CVE','Owner','Action','Approval','Status']].concat(DATA.remediations.map(function(r){return [r.id,r.cve,r.owner,r.action,r.approval,r.status];})));audit('report.remediation','Remediation report exported.');});
+$('report-compliance').addEventListener('click',function(){$('compliance-report-btn').click();});
+/* ---------- Init ---------- */
+initColumnChooser();
+showArea('dashboard');
+setMode('genuine');
+audit('page.load','Vulnerability Management opened. Genuine empty state. No assessment results.');
+refreshFromApi();
 })();
 </script>
 </body>
