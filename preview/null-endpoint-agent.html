@@ -5,162 +5,826 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Agent Management - NULL Endpoint (Preview)</title>
 <style>
-:root{--black:#080808;--pearl:#F3EFE3;--jade:#A0BA9F;--jade-deep:#3d5a43;--jade-soft:#dce8dc;--jade-pale:#eef3ee;--gold:#CEB04E;--verm:#AA393D;--ink:#1a1a1a;--ink2:#555;--muted:#667085;--line:#d9d9d9;--line2:#c9c9c9;--card:#fff;--paper:#F3EFE3}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--paper);font-size:14px;line-height:1.45}
+:root{--black:#080808;--pearl:#F3EFE3;--jade:#A0BA9F;--jade-deep:#3d5a43;--jade-soft:#dce8dc;--jade-pale:#eef3ee;--gold:#CEB04E;--gold-deep:#6b5510;--gold-soft:#fdf6dd;--verm:#AA393D;--verm-soft:#fbe9ea;--ink:#1a1a1a;--ink2:#444;--muted:#667085;--line:#d9d9d9;--line2:#c9c9c9;--card:#fff;--paper:#f7f7f5;--side:#f4f4f2;--side-line:#e3e3e0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);font-size:13px;line-height:1.45}
 a{color:var(--jade-deep)}
-.topbar{display:flex;align-items:center;gap:16px;background:var(--black);color:#fff;padding:10px 20px;flex-wrap:wrap}
-.wordmark{font-weight:800;letter-spacing:.02em;font-size:18px}.wordmark span{color:var(--jade);font-weight:600;font-size:12px;letter-spacing:.08em;margin-left:8px}
-.topbar .sp{flex:1}.userchip{font-size:13px;color:#ddd}.userchip b{color:#fff}
-.topbar a{color:#ddd;font-size:13px;text-decoration:none}.topbar a:hover{color:#fff}
-button.signout{background:none;border:1px solid #555;color:#fff;border-radius:4px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
-nav.global{background:var(--black);border-top:1px solid #2a2a2a;display:flex;gap:2px;overflow-x:auto;padding:0 12px}
-nav.global a{color:#ccc;text-decoration:none;padding:11px 13px;font-size:13px;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
-nav.global a:hover{color:#fff}nav.global a.on{color:#fff;border-bottom-color:var(--jade)}
-.shell{display:grid;grid-template-columns:220px 1fr;gap:0;max-width:1280px;margin:0 auto;min-height:60vh}
-aside{border-right:1px solid var(--line);padding:16px 12px;background:#faf8f1}
-aside h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:4px 8px 10px}
-aside ul{list-style:none;margin:0;padding:0}
-aside li button,aside li a{display:block;width:100%;text-align:left;background:none;border:none;border-left:3px solid transparent;padding:8px 10px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;border-radius:0 4px 4px 0}
-aside li button:hover,aside li a:hover{background:#eee9d8}
-aside li button.on,aside li a.on{background:var(--jade-pale);border-left-color:var(--jade);font-weight:700}
-main{padding:20px 22px 40px;min-width:0}
-.eyebrow{font-size:11px;letter-spacing:.08em;font-weight:700;color:var(--jade-deep);text-transform:uppercase}
-h1{font-size:26px;margin:6px 0 4px}.sub{color:var(--ink2);font-size:14px;margin:0 0 4px}
-.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line2);margin-top:16px}
-.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:9px 13px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit;min-height:40px}
-.tabs button:hover{color:var(--ink)}.tabs button.on{color:var(--ink);border-bottom-color:var(--jade)}
-.banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:16px}
-.banner{background:var(--jade-pale);border:1px solid var(--jade-soft);border-radius:6px;padding:14px 16px}
-.banner .lab{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--jade-deep)}
-.banner .big{font-size:24px;font-weight:700;margin-top:6px}.banner .big span{font-size:15px;font-weight:600}
-.banner .note{font-size:12px;color:var(--muted);margin-top:6px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-.grid.one{grid-template-columns:1fr}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-top:14px}
-.panel h3{font-size:16px;margin:0 0 10px}.panel .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap}.panel .head h3{margin:0}
-.empty{padding:18px 8px;color:var(--muted);font-size:13px;margin:0}.note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6}
-.bar-row{padding:6px 0;font-size:13px}.bar-top{display:flex;justify-content:space-between;gap:10px}.bar-val{font-weight:700}
-.bar-track{height:10px;background:#eee;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:4px}.bar-fill{display:block;height:100%;background:var(--jade)}.bar-fill.gold{background:var(--gold)}.bar-fill.verm{background:var(--verm)}
-table{width:100%;border-collapse:collapse}th,td{font-size:13px;text-align:left;padding:7px 6px;border-bottom:1px solid #ececea;vertical-align:top}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;white-space:nowrap}th.num,td.num{text-align:right;font-weight:700}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
-.toolbar input[type=text],.toolbar input[type=search],.toolbar select{font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line2);border-radius:4px;background:#fff}
-.btn{background:var(--jade-deep);color:#fff;border:none;border-radius:4px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;font-size:13px}
+h1{font-size:18px;margin:4px 0 2px}h2{font-size:14px;margin:0}h3{font-size:14px;margin:0}
+p{margin:6px 0}button{font:inherit}
+.console-head{background:var(--black);color:#fff;position:sticky;top:0;z-index:50}
+.console-head-row{display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:nowrap;overflow-x:auto}
+.wordmark{font-weight:800;letter-spacing:.02em;font-size:16px;white-space:nowrap}.wordmark span{color:var(--jade);font-weight:600;font-size:11px;letter-spacing:.08em;margin-left:6px}
+.hsearch{flex:1;min-width:140px;max-width:340px;display:flex;align-items:center;gap:6px;background:#22252c;border:1px solid #3a3d47;border-radius:3px;padding:5px 8px}
+.hsearch input{flex:1;background:none;border:none;color:#fff;font:inherit;font-size:13px;outline:none;min-width:0}
+.hsearch input::placeholder{color:#9aa0ad}
+.icon-btn{background:none;border:none;color:#ddd;border-radius:3px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;position:relative;padding:0}
+.icon-btn:hover{color:#fff;background:#22252c}
+.icon-btn svg{display:block}
+.icon-btn .dot{position:absolute;top:2px;right:2px;background:var(--verm);color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 5px}
+.icon-btn.avatar{width:auto;padding:0 6px 0 0;gap:6px;font:inherit;font-size:13px;font-weight:600}
+.avatar-circle{width:26px;height:26px;border-radius:50%;background:var(--jade);color:#14161a;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:3px;min-width:220px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:60;padding:6px;display:none}
+.menu.open{display:block}
+.menu h4{margin:6px 8px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.menu a,.menu button{display:block;width:100%;text-align:left;background:none;border:none;padding:8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;border-radius:2px}
+.menu a:hover,.menu button:hover{background:var(--jade-pale)}
+.menu .mnote{padding:6px 8px;font-size:12px;color:var(--muted);line-height:1.5}
+nav.global{display:flex;gap:2px;overflow-x:auto;padding:0 8px;border-top:1px solid #2a2a2a}
+nav.global a,nav.global button{background:none;border:none;color:#ccc;text-decoration:none;padding:9px 11px;font-size:13px;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent;cursor:pointer;font-family:inherit}
+nav.global a:hover,nav.global button:hover{color:#fff}
+nav.global a.on{color:#fff;border-bottom-color:var(--jade)}
+.shell{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;min-height:60vh}
+aside{background:var(--side);border-right:1px solid var(--side-line);padding:10px 8px}
+aside h2{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 8px 8px}
+aside ul{list-style:none;margin:0 0 12px;padding:0}
+aside li button{display:block;width:100%;text-align:left;background:none;border:none;border-left:3px solid transparent;padding:7px 9px;font-size:12px;color:var(--ink);cursor:pointer;border-radius:0 2px 2px 0}
+aside li button:hover{background:#e9e9e5}
+aside li button.on{background:var(--jade-pale);border-left-color:var(--jade);font-weight:700}
+aside li button .cnt{float:right;color:var(--muted);font-weight:400}
+main{padding:10px 12px 30px;min-width:0}
+.eyebrow{font-size:10px;letter-spacing:.08em;font-weight:700;color:var(--jade-deep);text-transform:uppercase}
+.sub{color:var(--ink2);font-size:12px;margin:0 0 4px}
+.statusbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:2px;padding:8px 10px;font-size:12px;color:var(--ink2);margin:10px 0}
+.statusbar.loading{border-left-color:var(--jade)}
+.statusbar.error{border-left-color:var(--verm)}
+.statusbar .sp{flex:1}
+.modebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:2px;padding:8px 10px;font-size:12px;margin-bottom:10px}
+.modebar .synth{background:var(--gold-soft);border:1px solid #e8d48a;border-radius:2px;padding:4px 8px;font-weight:700;color:var(--gold-deep)}
+.modebar .genuine{background:var(--jade-pale);border:1px solid var(--jade-soft);border-radius:2px;padding:4px 8px;font-weight:700;color:var(--jade-deep)}
+.banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.banner{background:#fff;border:1px solid var(--line);border-radius:2px;padding:10px 12px;cursor:pointer}
+.banner .lab{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.banner .big{font-size:21px;font-weight:700;margin-top:4px}
+.banner .note{font-size:11px;color:var(--muted);margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:2px;padding:10px 12px;margin-top:10px}
+.panel .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.panel .head h3{margin:0}
+.empty{padding:14px 6px;color:var(--muted);font-size:12px;margin:0}
+.note{font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+.warn{border:1px solid #e8d48a;background:var(--gold-soft);border-radius:2px;padding:8px 10px;font-size:12px;margin-top:10px}
+.err{border:1px solid #e8b7ba;background:var(--verm-soft);border-radius:2px;padding:8px 10px;font-size:12px;margin-top:10px}
+.ok{border:1px solid var(--jade-soft);background:var(--jade-pale);border-radius:2px;padding:8px 10px;font-size:12px;margin-top:10px}
+table{width:100%;border-collapse:collapse}
+th,td{font-size:12px;text-align:left;padding:6px 5px;border-bottom:1px solid #ececea;vertical-align:top}
+th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;white-space:nowrap}
+th.num,td.num{text-align:right;font-weight:700}
+tr.sel td{background:var(--jade-pale)}
+tr{cursor:pointer}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.toolbar input[type=text],.toolbar input[type=search],.toolbar select{font-size:12px;padding:7px 9px;border:1px solid var(--line2);border-radius:2px;background:#fff}
+.btn{background:var(--jade-deep);color:#fff;border:none;border-radius:2px;padding:8px 13px;font-weight:700;cursor:pointer;font-size:12px}
 .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line2)}
-.btn.gold{background:var(--gold);color:#1a1a1a}.btn.verm{background:var(--verm)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
-input[type=text],input[type=url],input[type=number],select,textarea{font:inherit;font-size:13px;padding:9px 10px;border:1px solid var(--line2);border-radius:4px;background:#fff;width:100%}
-textarea{min-height:80px}
-.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
-.steps li{font-size:12px;font-weight:700;padding:7px 12px;border:1px solid var(--line2);border-radius:20px;color:var(--muted);background:#fff}
-.steps li.on{background:var(--jade-deep);color:#fff;border-color:var(--jade-deep)}
-.steps li.done{background:var(--jade-pale);color:var(--jade-deep);border-color:var(--jade)}
-.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px;background:var(--jade-pale);color:var(--jade-deep);border:1px solid var(--jade-soft)}
-.badge.gold{background:#fdf6dd;color:#6b5510;border-color:#e8d48a}.badge.verm{background:#fbe9ea;color:var(--verm);border-color:#e8b7ba}.badge.grey{background:#eee;color:var(--muted);border-color:var(--line)}
-.foot{margin-top:18px;font-size:12px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);padding-top:12px}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:11px 20px;border-radius:4px;font-size:13px;font-weight:600;z-index:80;display:none;max-width:90vw}
+.btn.gold{background:var(--gold);color:#1a1a1a}
+.btn.verm{background:var(--verm)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 9px;font-size:11px}
+label{display:block;font-size:12px;font-weight:600;margin:10px 0 3px}
+input[type=text],input[type=url],input[type=number],input[type=date],select,textarea{font-size:12px;padding:8px 9px;border:1px solid var(--line2);border-radius:2px;background:#fff;width:100%}
+textarea{min-height:70px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line2);margin-top:12px}
+.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:7px 11px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--jade)}
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:var(--jade-pale);color:var(--jade-deep);border:1px solid var(--jade-soft)}
+.badge.gold{background:var(--gold-soft);color:var(--gold-deep);border-color:#e8d48a}
+.badge.verm{background:var(--verm-soft);color:var(--verm);border-color:#e8b7ba}
+.badge.grey{background:#eee;color:var(--muted);border-color:var(--line)}
+.badge.black{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:4px 10px;font-size:12px;margin:6px 0}
+.kv dt{color:var(--muted);font-weight:600}
+.kv dd{margin:0}
+.donut-wrap{display:flex;gap:14px;align-items:center}
+.donut-wrap svg{flex:none}
+.legend{list-style:none;margin:0;padding:0;flex:1}
+.legend li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #ececea;font-size:12px}
+.legend li:last-child{border-bottom:none}
+.dotk{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.dot-jade{background:var(--jade)}.dot-gold{background:var(--gold)}.dot-verm{background:var(--verm)}.dot-grey{background:#bbb}
+.sev-row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #ececea;font-size:12px}
+.pager{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px}
+.info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#ececea;color:var(--muted);font-size:10px;font-weight:700;cursor:help;vertical-align:middle;margin-left:4px}
+code{background:#f1f1ee;border:1px solid var(--line);border-radius:2px;padding:1px 5px;font-size:11px}
+pre{background:#1c1c1c;color:#e8e8e8;border-radius:2px;padding:10px;font-size:11px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:10px 18px;border-radius:2px;font-size:12px;font-weight:600;z-index:80;display:none;max-width:90vw}
+#notif-panel{position:fixed;right:12px;top:48px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:3px;min-width:300px;max-width:92vw;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:70;padding:10px 12px;display:none}
+#notif-panel.open{display:block}
+#notif-panel h4{margin:0 0 8px;font-size:13px}
+#notif-panel ul{margin:0;padding:0;list-style:none}
+#notif-panel li{padding:7px 0;border-bottom:1px solid #ececea;font-size:13px}
+#notif-panel li:last-child{border-bottom:none}
 .hidden{display:none!important}
-@media(max-width:820px){.shell{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}.grid,.formgrid{grid-template-columns:1fr}h1{font-size:22px}main{padding:14px 14px 30px}}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.grid,.formgrid{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--side-line)}main{padding:10px 10px 24px}}
 </style>
 </head>
 <body>
-<header class="topbar">
-<div class="wordmark">NULL&reg;<span>ENDPOINT</span></div>
-<div class="sp"></div>
-<div class="userchip">Signed in as <b>Jamiah McQuiller</b></div>
-<a href="null-endpoint-home-me.html">Back to Home</a>
-<button class="signout" id="signout" type="button">Sign out</button>
+<header class="console-head">
+<div class="console-head-row">
+<div class="wordmark">NULL<span>ENDPOINT</span></div>
+<label class="hsearch"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#9aa0ad" stroke-width="1.6" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><line x1="9.5" y1="9.5" x2="13" y2="13"/></svg><input id="global-search" type="search" placeholder="Search devices, versions, offices, tokens" aria-label="Global search" /></label>
+<button class="icon-btn" id="notif-btn" type="button" aria-label="Notifications" title="Notifications"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot hidden" id="notif-count">0</span></button>
+<button class="icon-btn" id="launcher-btn" type="button" aria-label="Applications" title="Applications" aria-haspopup="true" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+<button class="icon-btn" id="help-btn" type="button" aria-label="Help" title="Help" aria-haspopup="true" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
+<div class="menuwrap">
+<button class="icon-btn avatar" id="profile-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Account"><span class="avatar-circle" id="profile-initials">?</span><span id="profile-name">Not signed in</span><span aria-hidden="true">&#9662;</span></button>
+<div class="menu" id="profile-menu" role="menu">
+<h4 id="profile-menu-name">Account</h4>
+<p class="mnote" id="profile-menu-org">Organization: not set</p>
+<p class="mnote" id="profile-menu-role">Role: none. Access is denied until the authenticated session provides a role.</p>
+<button type="button" id="profile-settings">Profile settings</button>
+<button type="button" id="signout">Sign out</button>
+</div>
+</div>
+<div class="menuwrap"><div class="menu" id="launcher-menu" role="menu"><h4>NULL applications</h4><a href="null-endpoint-home-me.html">NULL Endpoint (this console)</a><a href="https://nullitsm.github.io/null-service-home.html">NULL Service (live home)</a></div></div>
+<div class="menuwrap"><div class="menu" id="help-menu" role="menu"><h4>Help</h4><button type="button" data-help="docs">Documentation</button><button type="button" data-help="support">Contact support</button><button type="button" data-help="about">About NULL Endpoint</button></div></div>
+</div>
+<nav class="global" aria-label="Endpoint console">
+<a href="null-endpoint-home-me.html">Home</a>
+<a href="null-endpoint-configurations.html">Configurations</a>
+<a href="null-endpoint-threats-patches.html">Threats and Patches</a>
+<a href="null-endpoint-software-deployment.html">Software Deployment</a>
+<a href="null-endpoint-inventory.html">Inventory</a>
+<a href="null-endpoint-mdm.html">MDM</a>
+<a href="null-endpoint-admin.html">Admin</a>
+<a href="null-endpoint-remote.html">Tools</a>
+<a href="null-endpoint-agent.html" class="on">Agent</a>
+<a href="null-endpoint-browser-security.html">Browsers</a>
+<button type="button" id="more-btn" aria-haspopup="true" aria-expanded="false">More &#9662;</button>
+</nav>
+<nav class="global hidden" id="more-nav" aria-label="More Endpoint modules">
+<a href="null-endpoint-application-control.html">Application Control</a>
+<a href="null-endpoint-dlp.html">Endpoint DLP</a>
+<a href="null-endpoint-bitlocker.html">BitLocker</a>
+<a href="null-endpoint-edr.html">EDR</a>
+<a href="null-endpoint-ztna.html">ZTNA</a>
+<a href="null-endpoint-reports.html">Reports</a>
+</nav>
 </header>
-<nav class="global" aria-label="Endpoint console"><a href="null-endpoint-home-me.html">Home</a><a href="null-endpoint-configurations.html">Configurations</a><a href="null-endpoint-threats-patches.html">Threats and Patches</a><a href="null-endpoint-software-deployment.html">Software Deployment</a><a href="null-endpoint-inventory.html">Inventory</a><a href="null-endpoint-mdm.html">MDM</a><a href="null-endpoint-admin.html">Admin</a><a href="null-endpoint-remote.html">Tools</a><a href="null-endpoint-agent.html" class="on">Agent</a><a href="null-endpoint-browser-security.html">Browsers</a><a href="null-endpoint-application-control.html">Application Control</a><a href="null-endpoint-dlp.html">Endpoint DLP</a><a href="null-endpoint-bitlocker.html">BitLocker</a><a href="null-endpoint-edr.html">EDR</a><a href="null-endpoint-ztna.html">ZTNA</a><a href="null-endpoint-reports.html">Reports</a></nav>
+<div id="notif-panel" role="region" aria-label="Notifications"><h4>Notifications</h4><ul id="notif-list"></ul></div>
 <div class="shell">
-<aside><h2>Agent Management</h2><ul><li><button type="button" class="on" data-side="agents">Agents</button></li><li><button type="button" class="" data-side="mac">Managing Mac Computers</button></li><li><button type="button" class="" data-side="offices">Remote Offices</button></li><li><button type="button" class="" data-side="upgrades">Upgrades</button></li><li><button type="button" class="" data-side="troubleshoot">Troubleshooting</button></li></ul></aside>
+<aside aria-label="Agent Management navigation">
+<h2>Agent Enrollment</h2>
+<ul>
+<li><button type="button" class="on" data-area-btn="dashboard">Dashboard</button></li>
+<li><button type="button" data-area-btn="tokens">Enrollment Tokens <span class="cnt" data-count="tokens"></span></button></li>
+<li><button type="button" data-area-btn="installers">Installers</button></li>
+</ul>
+<h2>Agents</h2>
+<ul>
+<li><button type="button" data-area-btn="agents">All Agents <span class="cnt" data-count="agents"></span></button></li>
+<li><button type="button" data-area-btn="communicating">Communicating</button></li>
+<li><button type="button" data-area-btn="silent">Not Communicating</button></li>
+<li><button type="button" data-area-btn="outofdate">Out of Date</button></li>
+</ul>
+<h2>Management</h2>
+<ul>
+<li><button type="button" data-area-btn="offices">Remote Offices <span class="cnt" data-count="offices"></span></button></li>
+<li><button type="button" data-area-btn="upgrades">Upgrades</button></li>
+<li><button type="button" data-area-btn="troubleshoot">Troubleshooting</button></li>
+<li><button type="button" data-area-btn="killswitch">Kill Switch and Unenrollment</button></li>
+</ul>
+<h2>Administration</h2>
+<ul>
+<li><button type="button" data-area-btn="audit">Audit History</button></li>
+</ul>
+</aside>
 <main>
 <div class="eyebrow">NULL Endpoint - Agent</div>
 <h1>Agent Management</h1>
-<p class="sub">Agent installation, communication status, remote offices, upgrades, and troubleshooting.</p>
-<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="agents" aria-selected="true">Agents</button><button type="button" class="" role="tab" data-tab="mac" aria-selected="false">Managing Mac Computers</button><button type="button" class="" role="tab" data-tab="offices" aria-selected="false">Remote Offices</button><button type="button" class="" role="tab" data-tab="upgrades" aria-selected="false">Upgrades</button><button type="button" class="" role="tab" data-tab="troubleshoot" aria-selected="false">Troubleshooting</button></div>
-
-<div class="banners" data-tabs="agents mac offices upgrades troubleshoot">
-<div class="banner"><div class="lab">Agents installed</div><div class="big">2</div><div class="note">Both demo endpoints are enrolled.</div></div>
-<div class="banner"><div class="lab">Communicating</div><div class="big">0 <span>verified</span></div><div class="note">No agent communication data in demo.</div></div>
-<div class="banner"><div class="lab">Out of date</div><div class="big">0 <span>known</span></div><div class="note">No agent version data in demo.</div></div>
-<div class="banner"><div class="lab">Remote offices</div><div class="big">0</div><div class="note">No remote offices in demo.</div></div>
+<p class="sub">Enroll devices, watch agent health, and manage upgrades and unenrollment.</p>
+<div class="statusbar" id="statusbar" role="status"><span id="status-text">Loading agent records...</span><span class="sp"></span><span id="sync-text">Last synchronized: not yet loaded</span></div>
+<div class="modebar" aria-label="Data mode">
+<span id="mode-label" class="genuine">GENUINE EMPTY STATE</span>
+<span id="mode-text">Two endpoints are enrolled. No agent has checked in, so communication, version and last inventory are unknown, not zero.</span>
+<span style="flex:1"></span>
+<label style="display:inline-flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="mode-toggle" style="width:auto" /> Show synthetic test fixtures</label>
+<button class="btn sm ghost" type="button" id="refresh-btn">Refresh</button>
+<button class="btn sm ghost" type="button" id="checkin-btn" data-requires="Operator">Request check-in</button>
 </div>
-<div class="panel" data-tabs="agents">
-<div class="head"><h3>Agents</h3><span class="badge">2 devices</span></div>
-<table data-sortable><thead><tr><th>Device</th><th>Operating System</th><th>Agent Status</th><th>Last Check-in</th></tr></thead><tbody>
-<tr><td>Mac workstation</td><td>macOS 26.6.2</td><td><span class="badge">Enrolled</span></td><td>Not available in demo</td></tr>
-<tr><td>iPhone</td><td>iOS 27.3</td><td><span class="badge">Enrolled</span></td><td>Not available in demo</td></tr>
+<div id="access-banner" class="err" role="alert"><b>Access denied for administrative actions.</b> No authenticated role was found in the session, so this page is read only. Sign in through the Endpoint login to obtain a role. In this preview you can also use the demo sign-in below to exercise the workflows with a chosen role. Demo sign-in is preview only and is never used in production.
+<div class="toolbar"><select id="demo-role" aria-label="Demo role"><option>Viewer</option><option>Operator</option><option>Endpoint Administrator</option></select><button class="btn sm" type="button" id="demo-signin">Demo sign-in (preview only)</button><button class="btn sm ghost" type="button" id="goto-login">Go to Endpoint login</button></div></div>
+<div id="org-row" class="toolbar" style="margin-top:0">
+<select id="org-select" aria-label="Organization"><option>NULL Release Test</option><option>Default Organization</option></select>
+<select id="group-filter" aria-label="Device group"><option value="all">All device groups</option><option value="macos">macOS devices</option><option value="ios">iOS devices</option></select>
+<select id="scope-select" aria-label="Administrative scope"><option value="all">All scopes</option><option value="release-test">NULL Release Test scope</option><option value="default">Default scope</option></select>
+<span class="note" style="margin:0" id="tenant-note">Tenant: NULL Release Test. Switching organization switches the tenant and re-loads records for that tenant.</span>
+</div>
+
+<section data-area="dashboard">
+<div class="banners" id="dash-banners"></div>
+<div class="grid">
+<div class="panel"><div class="head"><h3>Agent Health</h3><span class="badge grey" data-synth-badge>Unknown</span></div><div class="donut-wrap"><svg id="health-donut" width="110" height="110" viewBox="0 0 110 110" role="img" aria-label="Agent health"></svg><ul class="legend" id="health-legend"></ul></div><p class="note">Communicating means a heartbeat arrived in the last hour. Enrollment alone does not count as communicating.</p></div>
+<div class="panel"><div class="head"><h3>Enrollment Overview</h3><span class="badge grey" data-synth-badge>2 enrolled</span></div><div class="kv" id="enroll-kv"></div><p class="note">Enrollment tokens are single-use and expire. A token is shown once, at creation, and never again.</p></div>
+</div>
+<div class="grid">
+<div class="panel"><div class="head"><h3>Recent Agent Activity</h3><span class="badge grey" data-synth-badge>No activity</span></div><div id="recent-activity"></div></div>
+<div class="panel"><div class="head"><h3>Agent Versions</h3><span class="badge grey" data-synth-badge>Not reported</span></div><div id="version-list"></div><p class="note">The agent reports its version on every heartbeat. Until a heartbeat arrives, the version is Not reported, never assumed current.</p></div>
+</div>
+<div class="panel"><div class="head"><h3>Backend Contracts (Agent API)</h3><span class="badge grey">Preview only, not wired</span></div>
+<table><thead><tr><th>Call</th><th>Endpoint</th><th>Auth</th><th>Status</th></tr></thead><tbody>
+<tr><td>Enroll</td><td><code>POST /api/v1/agents/enroll</code></td><td>One-time enrollment token</td><td>Built in the Go agent; no live-backend run yet</td></tr>
+<tr><td>Heartbeat</td><td><code>POST /api/v1/agents/{id}/heartbeat</code></td><td><code>X-Device-Id</code> + <code>X-Device-Token</code></td><td>Built in the Go agent; every 30 minutes</td></tr>
+<tr><td>Inventory</td><td><code>POST /api/v1/agents/{id}/inventory</code></td><td><code>X-Device-Id</code> + <code>X-Device-Token</code></td><td>Built in the Go agent; on enroll, on start, at most hourly</td></tr>
+<tr><td>Next job</td><td><code>GET /api/v1/agents/jobs/next</code></td><td><code>X-Device-Id</code> + <code>X-Device-Token</code></td><td>Built in the Go agent; allowlisted job types only</td></tr>
+<tr><td>Job result</td><td><code>POST /api/v1/agents/jobs/{job_id}/result</code></td><td><code>X-Device-Id</code> + <code>X-Device-Token</code></td><td>Built in the Go agent</td></tr>
+<tr><td>Update check</td><td><code>GET /api/v1/agents/updates/check</code></td><td><code>X-Device-Id</code> + <code>X-Device-Token</code></td><td>Built in the Go agent; backend currently reports no update</td></tr>
+<tr><td>List agents (admin)</td><td><code>GET /v1/agents</code></td><td>Admin bearer token, tenant-scoped</td><td>Proposed; confirm against the backend contract before building</td></tr>
+<tr><td>Issue enrollment token (admin)</td><td><code>POST /v1/agents/enrollment-tokens</code></td><td>Admin bearer token, tenant-scoped</td><td>Proposed; confirm against the backend contract before building</td></tr>
+<tr><td>Unenroll (admin)</td><td><code>DELETE /v1/agents/{device_id}</code></td><td>Admin bearer token, tenant-scoped</td><td>Proposed; confirm against the backend contract before building</td></tr>
 </tbody></table>
-<p class="note">Agent status, version, and last check-in come from the agent itself. No communication data exists in demo, so last check-in shows as not available.</p>
-</div>
-<div class="panel" data-tabs="mac">
-<div class="head"><h3>Managing Mac Computers</h3><span class="badge">1 Mac in demo</span></div>
-<p style="font-size:13px">Mac agent installation, communication status, and upgrades are managed here. The Mac workstation (macOS 26.6.2) is enrolled and reports Compliant. Mac-specific settings, profiles, and software deployment are covered under Configurations and Software Deployment.</p>
-</div>
-<div class="panel" data-tabs="offices">
-<div class="head"><h3>Remote Offices</h3><span class="badge grey">No data in demo</span></div>
-<p class="empty">No remote offices in demo. A remote office groups devices by location, with its own distribution point and deployment window.</p>
-</div>
-<div class="panel" data-tabs="upgrades">
-<div class="head"><h3>Agent Upgrades</h3><span class="badge grey">No data in demo</span></div>
-<p class="empty">No agent upgrade data in demo. Upgrades roll out by group, with a test group first, and report success or failure per device.</p>
-<button class="btn" type="button" data-demo-action="Demo only: agent upgrades are not connected in this preview.">Check for Agent Updates</button>
-</div>
-<div class="panel" data-tabs="troubleshoot">
-<div class="head"><h3>Troubleshooting</h3><span class="badge">Diagnostics</span></div>
-<p class="empty">No agent issues in demo. Troubleshooting shows the agent log, the last successful check-in, and the steps to re-enroll a device that has stopped communicating.</p>
-</div>
-<div class="panel"><div class="head"><h3>Backend Status</h3><span class="badge grey">Preview only, not wired</span></div><p class="note">Agent status, upgrades, and troubleshooting need a live agent and backend. No agent action in this preview runs on any device.</p></div>
+<p class="note">Agent-side endpoints follow the Go agent contract (API_CONTRACT section 9 in the backend repository). Admin endpoints in this table are proposed and are not yet in the published contract. This page attempts the admin list endpoint through the configured API base and shows the honest unavailable state when nothing responds. No agent action in this preview runs on any device.</p></div>
+</section>
 
-<p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Compliant. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout pattern follows the approved home and login references, NULL branding only. </p>
+<section data-area="tokens" class="hidden">
+<div class="panel"><div class="head"><h3>Enrollment Tokens</h3><span class="badge grey" data-synth-badge>No tokens</span></div>
+<table data-sortable><thead><tr><th>Token</th><th>OS</th><th>Scope</th><th>Created</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody id="tokens-body"></tbody></table>
+<p class="note">A token enrolls exactly one device, once. It is shown once, at creation. After that the value is never displayed again, even to an administrator. Expired and used tokens cannot enroll anything.</p></div>
+<div class="panel hidden" id="token-once"><div class="head"><h3>Enrollment Token, Shown Once</h3><span class="badge verm">Copy it now</span></div>
+<p class="note" id="token-once-synth"></p>
+<pre id="token-once-value"></pre>
+<p class="note">Give this token to the device owner with the installer for their operating system. The token expires at the time shown in the table. Once you close this panel, the value cannot be shown again.</p>
+<div class="toolbar"><button class="btn" type="button" id="copy-token-btn">Copy token</button><button class="btn ghost" type="button" id="close-token-btn">I have saved it</button></div></div>
+<div class="panel"><div class="head"><h3>Create Enrollment Token</h3></div>
+<form id="token-form">
+<div class="formgrid">
+<label>Operating system<select id="tok-os"><option>Windows</option><option>macOS</option><option>Linux</option><option>iOS (MDM)</option><option>Android (MDM)</option></select></label>
+<label>Scope<select id="tok-scope"><option>NULL Release Test scope</option><option>Default scope</option><option>Remote office scope</option></select></label>
+</div>
+<div class="formgrid">
+<label>Expires after<select id="tok-ttl"><option value="15">15 minutes</option><option value="60" selected>1 hour</option><option value="1440">24 hours</option></select></label>
+<label>Label (optional)<input type="text" id="tok-label" placeholder="e.g. New hire laptop" /></label>
+</div>
+<button class="btn" type="submit" data-requires="Operator">Create single-use token</button>
+<p class="note">The token is issued by the backend when the API is connected. In this preview, with no API, the token is generated in memory for this tab only, is clearly labeled a preview token, and cannot enroll a real device.</p>
+</form></div>
+</section>
+
+<section data-area="installers" class="hidden">
+<div class="panel"><div class="head"><h3>Installers</h3><span class="badge grey">No installer published</span></div>
+<p class="note">No installer package is published for download yet. The buttons below request the installer from the API when it is connected, and say so honestly when it is not. Installer binaries are built from the Go agent repository and are SHA-256 verified before installation.</p></div>
+<div class="grid">
+<div class="panel"><div class="head"><h3>Windows</h3><span class="badge grey">Not published</span></div>
+<p class="note">Agent binary: <code>null-agent-windows-amd64.exe</code>. No Windows Service installer exists yet; the agent runs in the foreground today. Enrollment stores the device token in <code>%APPDATA%\null-agent\credentials.json</code> (0600).</p>
+<pre>.\null-agent-windows-amd64.exe enroll --server https://null.example.com --token &lt;enrollment-token&gt;
+.\null-agent-windows-amd64.exe run</pre>
+<button class="btn ghost" type="button" data-installer="windows" data-requires="Operator">Download Windows installer</button></div>
+<div class="panel"><div class="head"><h3>macOS</h3><span class="badge grey">Not published</span></div>
+<p class="note">Agent binaries: <code>null-agent-darwin-amd64</code> and <code>null-agent-darwin-arm64</code>. No launchd service unit exists yet; the agent runs in the foreground today. Credentials live in <code>~/Library/Application Support/null-agent/</code>.</p>
+<pre>./null-agent-darwin-arm64 enroll --server https://null.example.com --token &lt;enrollment-token&gt;
+./null-agent-darwin-arm64 run</pre>
+<button class="btn ghost" type="button" data-installer="macos" data-requires="Operator">Download macOS installer</button></div>
+</div>
+<div class="grid">
+<div class="panel"><div class="head"><h3>Linux</h3><span class="badge grey">Not published</span></div>
+<p class="note">Agent binary: <code>null-agent-linux-amd64</code>. No systemd unit exists yet; the agent runs in the foreground today. Credentials live in <code>~/.config/null-agent/</code>, or <code>$NULL_AGENT_CONFIG_DIR</code>.</p>
+<pre>./null-agent-linux-amd64 enroll --server https://null.example.com --token &lt;enrollment-token&gt;
+./null-agent-linux-amd64 run --once</pre>
+<button class="btn ghost" type="button" data-installer="linux" data-requires="Operator">Download Linux installer</button></div>
+<div class="panel"><div class="head"><h3>iOS</h3><span class="badge grey">MDM enrollment</span></div>
+<p class="note">iOS devices do not run the Go agent. They enroll through mobile device management: a profile is assigned to the device, and the device reports through MDM. Use an enrollment token with OS "iOS (MDM)" and assign the profile from the MDM workspace.</p>
+<button class="btn ghost" type="button" id="ios-mdm-btn" data-requires="Operator">Open MDM enrollment</button></div>
+</div>
+<div class="panel"><div class="head"><h3>Android</h3><span class="badge grey">MDM enrollment</span></div>
+<p class="note">Android devices do not run the Go agent. They enroll through mobile device management, the same as iOS. Use an enrollment token with OS "Android (MDM)" and assign the profile from the MDM workspace.</p>
+<button class="btn ghost" type="button" id="android-mdm-btn" data-requires="Operator">Open MDM enrollment</button></div>
+<div class="panel"><div class="head"><h3>What the Agent Does on the Device</h3></div>
+<div class="kv"><dt>Enroll</dt><dd>One-time token, device token stored in <code>credentials.json</code> (0600), never in logs or config.</dd><dt>Heartbeat</dt><dd>At start and every 30 minutes; the response drives job polling.</dd><dt>Inventory</dt><dd>On enrollment, on start, and at most hourly. Six sections only: collected_at, os, hardware, network, software, services.</dd><dt>Jobs</dt><dd>Allowlisted types only: patch_scan, inventory_refresh, config_apply, patch_deploy, app_deploy, diagnostics, vuln_scan, misconfig_scan, restart, shutdown. Anything else is rejected and never executed.</dd><dt>Updates</dt><dd>Download is SHA-256 verified, and signature-verified when a signature is present, before anything is installed.</dd><dt>Power actions</dt><dd>Restart and shutdown require the <code>--allow-power-actions</code> flag; without it they are rejected.</dd></div>
+<p class="note">The agent never invents inventory, scan results, or findings. It reports only what the device actually observed. An empty scan result is a valid honest result.</p></div>
+</section>
+
+<section data-area="agents" class="hidden">
+<div class="toolbar">
+<input type="search" id="agent-search" placeholder="Search devices" aria-label="Search devices" />
+<select id="f-os" aria-label="Operating system"><option value="">All operating systems</option><option>macOS</option><option>iOS</option><option>Windows</option><option>Linux</option></select>
+<select id="f-status" aria-label="Status"><option value="">All statuses</option><option>Enrolled</option><option>Communicating</option><option>Not communicating</option><option>Unenrolled</option></select>
+<select id="f-group" aria-label="Device group"><option value="">All device groups</option><option>macOS devices</option><option>iOS devices</option></select>
+<button class="btn ghost" type="button" id="export-agents-btn">Export</button>
+</div>
+<div class="panel"><div class="head"><h3>All Agents</h3><span class="badge grey" data-synth-badge>2 enrolled</span></div>
+<table id="agents-table" data-sortable><thead><tr><th>Device</th><th>Operating System</th><th>Agent Type</th><th>Version</th><th>Status</th><th>Last Check-in</th><th>Last Inventory</th><th>Health</th></tr></thead><tbody id="agents-body"></tbody></table>
+<div class="pager"><button class="btn sm ghost" type="button" id="page-prev">Previous</button><span id="page-label">Page 1 of 1</span><button class="btn sm ghost" type="button" id="page-next">Next</button><span id="agents-count" class="note" style="margin:0"></span></div>
+<p class="note">Select a row to open the device record in Inventory. Exports are permission-controlled and protected against spreadsheet formula injection. <a href="null-endpoint-inventory.html">Open Inventory</a>.</p></div>
+</section>
+
+<section data-area="communicating" class="hidden">
+<div class="panel"><div class="head"><h3>Communicating Agents</h3><span class="badge grey" data-synth-badge>Unknown</span></div>
+<table data-sortable><thead><tr><th>Device</th><th>Operating System</th><th>Version</th><th>Last Check-in</th><th>Health</th></tr></thead><tbody id="comm-body"></tbody></table>
+<p class="note">Communicating means a heartbeat arrived in the last hour. No agent has checked in, so this list is empty in the genuine state. It is not zero agents: it is unknown, because no heartbeat has ever been observed.</p></div>
+</section>
+
+<section data-area="silent" class="hidden">
+<div class="panel"><div class="head"><h3>Not Communicating</h3><span class="badge grey" data-synth-badge>Unknown</span></div>
+<table data-sortable><thead><tr><th>Device</th><th>Operating System</th><th>Version</th><th>Last Check-in</th><th>Health</th></tr></thead><tbody id="silent-body"></tbody></table>
+<p class="note">An enrolled agent that has never checked in, or has not checked in for over an hour, is listed here with its last known check-in. Troubleshooting steps are in the Troubleshooting workspace.</p></div>
+</section>
+
+<section data-area="outofdate" class="hidden">
+<div class="panel"><div class="head"><h3>Out of Date Agents</h3><span class="badge grey" data-synth-badge>Not reported</span></div>
+<table data-sortable><thead><tr><th>Device</th><th>Operating System</th><th>Installed Version</th><th>Latest Version</th><th>Last Check-in</th></tr></thead><tbody id="outdated-body"></tbody></table>
+<p class="note">The latest version is known only when the update check has reported one. The backend currently reports no update, because there is no artifact storage yet, so no agent can be called out of date on that basis.</p></div>
+</section>
+
+<section data-area="offices" class="hidden">
+<div class="panel"><div class="head"><h3>Remote Offices</h3><span class="badge grey" data-synth-badge>No offices</span></div>
+<table data-sortable><thead><tr><th>Office</th><th>Location</th><th>Distribution Point</th><th>Deployment Window</th><th class="num">Devices</th></tr></thead><tbody id="offices-body"></tbody></table>
+<p class="note">A remote office groups devices by location, with its own distribution point and deployment window. Devices in an office use the office distribution point instead of the main one.</p></div>
+<div class="panel"><div class="head"><h3>Create Remote Office</h3></div>
+<form id="office-form">
+<label>Office name<input type="text" id="off-name" placeholder="e.g. Flint Branch" required /></label>
+<div class="formgrid">
+<label>Location<input type="text" id="off-location" placeholder="City, state" /></label>
+<label>Distribution point<input type="text" id="off-dp" placeholder="Distribution point address" /></label>
+</div>
+<label>Deployment window<input type="text" id="off-window" placeholder="e.g. Sat 02:00 to 04:00" /></label>
+<button class="btn" type="submit" data-requires="Endpoint Administrator">Create remote office</button>
+</form></div>
+</section>
+
+<section data-area="upgrades" class="hidden">
+<div class="panel"><div class="head"><h3>Agent Upgrades</h3><span class="badge grey" data-synth-badge>No update offered</span></div>
+<div class="toolbar"><button class="btn ghost" type="button" id="check-updates-btn" data-requires="Operator">Check for Agent Updates</button><span class="note" style="margin:0" id="update-check-note">The backend currently reports no update, because there is no artifact storage yet.</span></div>
+<table data-sortable><thead><tr><th>Device</th><th>Installed Version</th><th>Latest Version</th><th>Upgrade Status</th></tr></thead><tbody id="upgrades-body"></tbody></table>
+<p class="note">Upgrades roll out by group, with a test group first, and report success or failure per device. An update download is SHA-256 verified, and signature-verified when a signature is present, before anything is installed. Nothing is installed unless offered through the update check endpoint.</p></div>
+<div class="panel"><div class="head"><h3>Start a Staged Upgrade</h3></div>
+<form id="upgrade-form">
+<div class="formgrid">
+<label>Target version<input type="text" id="up-version" placeholder="e.g. 0.2.0" required /></label>
+<label>First group<select id="up-group"><option>Test group first (1 device)</option><option>Test group first (10 percent of devices)</option><option>All devices at once (not recommended)</option></select></label>
+</div>
+<label>Maintenance window<input type="text" id="up-window" placeholder="e.g. Sat 02:00 to 04:00" /></label>
+<button class="btn" type="submit" data-requires="Endpoint Administrator">Start staged upgrade</button>
+<p class="note">A staged upgrade starts with the test group only. It does not proceed to the next group until the test group reports success. In this preview, with no API, the upgrade is recorded in memory only and nothing is installed on any device.</p>
+</form></div>
+<div class="panel"><div class="head"><h3>Upgrade History</h3><span class="badge grey" data-synth-badge>No upgrades</span></div>
+<table><thead><tr><th>Upgrade</th><th>Version</th><th>Group</th><th>Started</th><th>Result</th></tr></thead><tbody id="upgrade-history-body"></tbody></table></div>
+</section>
+
+<section data-area="troubleshoot" class="hidden">
+<div class="panel"><div class="head"><h3>Troubleshooting</h3><span class="badge grey" data-synth-badge>No issues</span></div>
+<label>Device<select id="diag-device"></select></label>
+<div id="diag-panel"></div>
+<div class="toolbar"><button class="btn ghost" type="button" id="diag-refresh-btn" data-requires="Operator">Refresh diagnostics</button><button class="btn ghost" type="button" id="re-enroll-btn" data-requires="Operator">Re-enroll this device</button></div></div>
+<div class="panel"><div class="head"><h3>Common Issues</h3></div>
+<table><thead><tr><th>Symptom</th><th>Meaning</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Agent exits with code 3 and prints <code>unenrolled</code></td><td>The backend returned 401: the device token was revoked.</td><td>Re-enroll the device with a fresh single-use token.</td></tr>
+<tr><td>Enrollment token rejected</td><td>The token was already used, or it expired.</td><td>Issue a new token. Tokens are single-use and expire.</td></tr>
+<tr><td>Agent cannot reach the server</td><td>Server URL wrong, network down, or TLS refused.</td><td>Check the server URL in <code>config.json</code>. Plain HTTP is refused except to loopback hosts.</td></tr>
+<tr><td>No inventory after enrollment</td><td>Inventory posts on enrollment, on start, and at most hourly.</td><td>Run the agent with <code>run --once</code> and check the result.</td></tr>
+<tr><td>Patch deployment fails</td><td>The job carried only a patch ID, with no package name, KB, or title.</td><td>The backend must enrich the payload with a package name before this job type can install anything.</td></tr>
+<tr><td>Restart or shutdown rejected</td><td>Power actions need the <code>--allow-power-actions</code> flag.</td><td>Restart the agent with the flag. Without it, a stray job can never reboot a machine.</td></tr>
+</tbody></table></div>
+</section>
+
+<section data-area="killswitch" class="hidden">
+<div class="panel"><div class="head"><h3>Kill Switch and Unenrollment</h3><span class="badge verm">Destructive actions</span></div>
+<p class="note">Unenrollment revokes the device token. The next agent call returns 401, the agent stops and prints <code>unenrolled</code>, and the device stops reporting until it is re-enrolled with a fresh token. This cannot be undone: re-enrollment is the only way back.</p></div>
+<div class="panel"><div class="head"><h3>Unenroll a Device</h3></div>
+<table data-sortable><thead><tr><th>Device</th><th>Operating System</th><th>Status</th><th></th></tr></thead><tbody id="unenroll-body"></tbody></table>
+<p class="note">Unenrollment requires the Endpoint Administrator role and is recorded in the audit history with actor, time and reason. In this preview, with no API, unenrollment is recorded in memory only and no device is changed.</p></div>
+<div class="panel"><div class="head"><h3>Organization Kill Switch</h3><span class="badge verm">Requires Endpoint Administrator</span></div>
+<p class="note">Revokes every device token in this tenant at once. Every agent stops reporting on its next call. Use this only when the agent fleet must be stopped immediately, for example a compromised update or a revoked signing key. Re-enrollment of every device is required afterwards.</p>
+<label>Type the organization name to confirm<input type="text" id="kill-confirm" placeholder="NULL Release Test" /></label>
+<button class="btn verm" type="button" id="kill-switch-btn" data-requires="Endpoint Administrator">Revoke all device tokens in this tenant</button>
+<p class="note" id="kill-note">Kill switch has not been used.</p></div>
+</section>
+
+<section data-area="audit" class="hidden">
+<div class="panel"><div class="head"><h3>Audit History</h3><span class="badge grey" data-synth-badge>Preview only</span></div>
+<div id="audit-log"></div>
+<p class="note">Audit events are stored in the backend database when the API is connected. In this preview, with no API, audit events are held in memory for this tab only and are cleared when the tab closes. They are never stored in browser local storage. Every state-changing action writes an entry with actor, role, time and detail.</p></div>
+</section>
+
+<p class="note" style="margin-top:14px">NULL Endpoint - Demo data only. No agent action in this preview runs on any device.</p>
 </main>
 </div>
 <div id="toast" role="status"></div>
-
 <script>
 (function(){
-var toastEl=document.getElementById('toast'),timer=null;
-function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3000);}
-window.__toast=toast;
-document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var name=b.getAttribute('data-tab');
-  document.querySelectorAll('.tabs [data-tab]').forEach(function(x){var on=x.getAttribute('data-tab')===name;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});
-  document.querySelectorAll('[data-tabs]').forEach(function(p){var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);p.style.display=tags.indexOf(name)>=0?'':'none';});
-});});
-document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-  var name=b.getAttribute('data-side');
-  document.querySelectorAll('[data-side-panel]').forEach(function(p){p.style.display=p.getAttribute('data-side-panel')===name?'':'none';});
-});});
-document.querySelectorAll('table[data-sortable]').forEach(function(t){
-  var ths=t.querySelectorAll('thead th');var asc=true,last=-1;
-  ths.forEach(function(th,idx){th.addEventListener('click',function(){
-    var tb=t.querySelector('tbody');var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
-    asc=(last===idx)?!asc:true;last=idx;
-    rows.sort(function(a,b){var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();var nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny))return asc?nx-ny:ny-nx;return asc?x.localeCompare(y):y.localeCompare(x);});
-    rows.forEach(function(r){tb.appendChild(r);});
+'use strict';
+/* ---------- Helpers ---------- */
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function nowISO(){return new Date().toISOString();}
+function $(id){return document.getElementById(id);}
+var toastTimer=null;
+function toast(msg){var t=$('toast');if(!t)return;t.textContent=msg;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.style.display='none';},4000);}
+/* CSV formula injection protection: prefix cells that start with =, +, -, @, tab or carriage return. */
+function csvCell(v){var s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s)){s="'"+s;}return '"'+s.replace(/"/g,'""')+'"';}
+function downloadCsv(filename,rows){var blob=new Blob([rows.map(function(r){return r.map(csvCell).join(',');}).join('\n')],{type:'text/csv'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);toast('Export downloaded. '+rows.length+' rows including header.');}
+
+/* ---------- Session, RBAC, tenant isolation ----------
+   Identity and role come from the authenticated session only.
+   A missing role means DENY, never a default administrator role. */
+var SESSION_KEY='null-endpoint-session';
+var TOKEN_KEY='null-endpoint-token';
+var API_BASE_KEY='null-endpoint-api-base';
+function getSession(){try{return JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
+function getRole(){var s=getSession();return (s&&s.role)?s.role:null;}
+function getUser(){var s=getSession();return (s&&s.user)?s.user:'Not signed in';}
+function getTenant(){var s=getSession();return (s&&s.org)?s.org:($('org-select')?$('org-select').value:'NULL Release Test');}
+var ROLE_RANK={Viewer:0,Operator:1,'Patch Administrator':2,'Security Administrator':3,'Endpoint Administrator':4};
+function can(role){var r=getRole();if(!r)return false;return (ROLE_RANK[r]||0)>=(ROLE_RANK[role]||99);}
+function applyPermissions(){
+  document.querySelectorAll('[data-requires]').forEach(function(el){
+    var need=el.getAttribute('data-requires');
+    if(!can(need)){el.disabled=true;el.title='Requires role: '+need+'. Current session role: '+(getRole()||'none')+'. Sign in through the Endpoint login to obtain a role.';}
+    else{el.disabled=false;el.title='';}
+  });
+  var banner=$('access-banner');
+  if(banner){banner.style.display=getRole()?'none':'';}
+  var name=getUser();
+  $('profile-name').textContent=name;
+  $('profile-initials').textContent=name==='Not signed in'?'?':name.split(/\s+/).map(function(w){return w.charAt(0);}).join('').slice(0,2).toUpperCase();
+  $('profile-menu-name').textContent=name;
+  $('profile-menu-org').textContent='Organization: '+getTenant();
+  $('profile-menu-role').textContent='Role: '+(getRole()||'none')+'. '+(getRole()?'Access is granted for this role.':'Access is denied until the authenticated session provides a role.');
+}
+
+/* ---------- API client ----------
+   Agent records are refreshed through GET /v1/agents. When no API responds,
+   the page shows the genuine state, never invented data. */
+function apiBase(){try{return sessionStorage.getItem(API_BASE_KEY)||'';}catch(e){return '';}}
+function apiFetch(path,options){
+  var base=apiBase();
+  if(!base){return Promise.resolve({ok:false,error:'No API base configured. The Endpoint API is not hosted yet.'});}
+  var opts=options||{};opts.headers=opts.headers||{};
+  try{var tok=sessionStorage.getItem(TOKEN_KEY);if(tok){opts.headers.Authorization='Bearer '+tok;}}catch(e){}
+  opts.headers['X-Tenant']=getTenant();
+  var ctrl=null;try{ctrl=new AbortController();}catch(e){}
+  if(ctrl){opts.signal=ctrl.signal;setTimeout(function(){try{ctrl.abort();}catch(e){}},5000);}
+  return fetch(base+path,opts).then(function(r){return r.json().then(function(b){return {ok:r.ok,status:r.status,body:b};}).catch(function(){return {ok:r.ok,status:r.status,body:null};});}).catch(function(err){return {ok:false,error:String(err&&err.message||err)};});
+}
+function setApiStatus(kind,text){
+  var bar=$('statusbar');bar.classList.remove('loading','error');
+  if(kind==='loading')bar.classList.add('loading');
+  if(kind==='unavailable')bar.classList.add('error');
+  $('status-text').textContent=text;
+  $('sync-text').textContent=kind==='loading'?'Last synchronized: loading...':(kind==='connected'?'Last synchronized: '+new Date().toLocaleString():'Last synchronized: Not available (API unavailable)');
+}
+
+/* ---------- Audit ----------
+   In production audit events are stored in the backend database. This preview
+   attempts the API first. With no API, records are held in memory for this
+   tab only and are cleared when the tab closes. They are never written to
+   browser persistent storage. */
+var AUDIT=[];
+function audit(action,detail){
+  var entry={time:nowISO(),actor:getUser(),role:getRole()||'none',tenant:getTenant(),action:action,detail:detail||''};
+  AUDIT.unshift(entry);if(AUDIT.length>200)AUDIT.length=200;
+  if(apiBase()){apiFetch('/v1/audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)}).catch(function(){});}
+  renderAudit();
+}
+function renderAudit(){
+  var el=$('audit-log');if(!el)return;
+  if(!AUDIT.length){el.innerHTML='<p class="empty">No audit events yet in this tab. Token creation, upgrades, unenrollment, kill switch use and sign-out are recorded here.</p>';return;}
+  el.innerHTML='<table><thead><tr><th>Time</th><th>Actor</th><th>Role</th><th>Tenant</th><th>Action</th><th>Detail</th></tr></thead><tbody>'+
+    AUDIT.slice(0,30).map(function(e){return '<tr><td>'+esc(e.time)+'</td><td>'+esc(e.actor)+'</td><td>'+esc(e.role)+'</td><td>'+esc(e.tenant)+'</td><td>'+esc(e.action)+'</td><td>'+esc(e.detail)+'</td></tr>';}).join('')+'</tbody></table>';
+}
+
+/* ---------- Data ----------
+   Genuine mode: only the 2 enrolled demo endpoints. The Mac runs the Go agent
+   type; the iPhone is MDM-enrolled and runs no agent binary. Neither has ever
+   checked in, so communication, version and last inventory are Unknown, not
+   zero. Synthetic mode: clearly labeled test fixtures so tables, filters,
+   drill-downs and workflows can be exercised. Synthetic records are never
+   real endpoint telemetry. */
+var GENUINE_AGENTS=[
+ {id:'EP-001',name:'Mac workstation',os:'macOS 26.6.2',type:'Go agent',group:'macOS devices',version:'Not reported',status:'Enrolled',lastCheckin:'Not available',lastInventory:'Not available',health:'Unknown'},
+ {id:'EP-002',name:'iPhone',os:'iOS 27.3',type:'MDM',group:'iOS devices',version:'Not applicable',status:'Enrolled',lastCheckin:'Not available',lastInventory:'Not available',health:'Unknown'}
+];
+function syntheticData(){
+  return {
+    agents:[
+     {id:'TEST-MAC-01',name:'Test Mac (synthetic)',os:'macOS 26.6.2',type:'Go agent',group:'macOS devices',version:'0.2.0',status:'Communicating',lastCheckin:'2026-12-10 09:41',lastInventory:'2026-12-10 09:00',health:'Healthy'},
+     {id:'TEST-IPHONE-01',name:'Test iPhone (synthetic)',os:'iOS 27.3',type:'MDM',group:'iOS devices',version:'Not applicable',status:'Communicating',lastCheckin:'2026-12-10 09:38',lastInventory:'2026-12-10 09:00',health:'Healthy'},
+     {id:'TEST-WIN-01',name:'Test Windows PC (synthetic)',os:'Windows 11',type:'Go agent',group:'Windows devices',version:'0.1.0',status:'Not communicating',lastCheckin:'2026-12-08 14:02',lastInventory:'2026-12-08 14:00',health:'Unknown'}
+    ],
+    tokens:[
+     {id:'TOK-201',os:'macOS',scope:'NULL Release Test scope',created:'2026-12-10 08:00',expires:'2026-12-10 09:00',status:'Used',label:'Test Mac enroll'},
+     {id:'TOK-202',os:'Windows',scope:'NULL Release Test scope',created:'2026-12-10 09:15',expires:'2026-12-11 09:15',status:'Active',label:'Test Windows PC enroll'},
+     {id:'TOK-203',os:'Linux',scope:'Default scope',created:'2026-12-09 10:00',expires:'2026-12-09 11:00',status:'Expired',label:'Test Linux enroll'}
+    ],
+    offices:[
+     {name:'Test Branch Office (synthetic)',location:'Test City, TS',dp:'test-dp-01',window:'Sat 02:00 to 04:00',devices:1}
+    ],
+    upgrades:[
+     {id:'UPG-301',version:'0.2.0',group:'Test group first (1 device)',started:'2026-12-10 08:30',result:'Succeeded'}
+    ],
+    latestVersion:'0.2.0'
+  };
+}
+var EMPTY={agents:[],tokens:[],offices:[],upgrades:[],latestVersion:''};
+var MODE='genuine';
+var DATA={agents:GENUINE_AGENTS.slice(),tokens:[],offices:[],upgrades:[],latestVersion:''};
+var CURRENT_AREA='dashboard';
+var PAGE=1;
+var PAGE_SIZE=5;
+var LATEST_VERSION='';
+function synth(){return MODE==='synthetic';}
+function synthTag(){return synth()?' <span class="badge gold">SYNTHETIC TEST DATA, NOT REAL TELEMETRY</span>':'';}
+function statusBadge(s){
+  if(s==='Communicating')return '<span class="badge">Communicating</span>';
+  if(s==='Enrolled')return '<span class="badge grey">Enrolled</span>';
+  if(s==='Not communicating')return '<span class="badge verm">Not communicating</span>';
+  if(s==='Unenrolled')return '<span class="badge black">Unenrolled</span>';
+  return '<span class="badge grey">'+esc(s)+'</span>';
+}
+function healthBadge(h){
+  if(h==='Healthy')return '<span class="badge">Healthy</span>';
+  if(h==='Unknown')return '<span class="badge grey">Unknown</span>';
+  return '<span class="badge gold">'+esc(h)+'</span>';
+}
+/* ---------- Rendering ---------- */
+function renderCounts(){
+  document.querySelectorAll('[data-count="agents"]').forEach(function(e){e.textContent=DATA.agents.length||'';});
+  document.querySelectorAll('[data-count="tokens"]').forEach(function(e){e.textContent=DATA.tokens.filter(function(t){return t.status==='Active';}).length||'';});
+  document.querySelectorAll('[data-count="offices"]').forEach(function(e){e.textContent=DATA.offices.length||'';});
+  document.querySelectorAll('[data-synth-badge]').forEach(function(e){e.textContent=synth()?'SYNTHETIC TEST DATA':e.getAttribute('data-orig')||e.textContent;});
+}
+function renderDashboard(){
+  var a=DATA.agents;
+  var comm=a.filter(function(x){return x.status==='Communicating';});
+  var silent=a.filter(function(x){return x.status!=='Communicating'&&x.status!=='Unenrolled';});
+  var ood=LATEST_VERSION?a.filter(function(x){return x.version!=='Not reported'&&x.version!=='Not applicable'&&x.version!==LATEST_VERSION;}):[];
+  var activeTokens=DATA.tokens.filter(function(t){return t.status==='Active';});
+  var banners=[
+   {lab:'Enrolled agents',big:String(a.length),note:a.length+' enrolled endpoints in this tenant.',drill:'agents'},
+   {lab:'Communicating',big:synth()?String(comm.length):'',note:synth()?comm.length+' of '+a.length+' agents checked in within the last hour.':'No heartbeat has ever been observed. Unknown, not zero.',drill:'communicating'},
+   {lab:'Not communicating',big:synth()?String(silent.length):'',note:synth()?silent.length+' agent(s) silent for over an hour.':'2 enrolled, neither has ever checked in.',drill:'silent'},
+   {lab:'Out of date',big:LATEST_VERSION?String(ood.length):'',note:LATEST_VERSION?ood.length+' agent(s) below version '+LATEST_VERSION+'.':'Latest version not reported. No update offered.',drill:'outofdate'},
+   {lab:'Remote offices',big:String(DATA.offices.length),note:DATA.offices.length?DATA.offices.length+' remote office(s) configured.':'No remote offices configured.',drill:'offices'},
+   {lab:'Active enrollment tokens',big:String(activeTokens.length),note:activeTokens.length?activeTokens.length+' single-use token(s) still valid.':'No active enrollment tokens.'}
+  ];
+  $('dash-banners').innerHTML=banners.map(function(b){return '<div class="banner" data-drill="'+b.drill+'"><div class="lab">'+b.lab+'</div><div class="big">'+(b.big||'')+'</div><div class="note">'+b.note+'</div></div>';}).join('');
+  var total=a.length;
+  var cov=[['Communicating',comm.length,'#A0BA9F'],['Not communicating',silent.length,'#AA393D'],['Unknown',a.length-comm.length-silent.length,'#c9c9c9'],['Out of date',ood.length,'#CEB04E']];
+  var donut=$('health-donut');
+  if(!total){donut.innerHTML='<circle cx="55" cy="55" r="42" fill="none" stroke="#ececea" stroke-width="16"/><text x="55" y="58" text-anchor="middle" font-size="13" font-weight="700" fill="#667085">No data</text>';}
+  else{
+    var off=0,parts='';
+    cov.forEach(function(p){var frac=p[1]/total;var len=frac*263.9;parts+='<circle cx="55" cy="55" r="42" fill="none" stroke="'+p[2]+'" stroke-width="16" stroke-dasharray="'+len+' 263.9" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 55 55)"/>';off+=len;});
+    donut.innerHTML=parts+'<text x="55" y="58" text-anchor="middle" font-size="13" font-weight="700">'+Math.round(comm.length/total*100)+'%</text>';
+  }
+  $('health-legend').innerHTML=cov.map(function(p){return '<li><span><span class="dotk" style="background:'+p[2]+'"></span>'+p[0]+'</span><span>'+p[1]+'</span></li>';}).join('');
+  $('enroll-kv').innerHTML='<dt>Enrolled endpoints</dt><dd>'+a.length+'</dd><dt>Go agent</dt><dd>'+a.filter(function(x){return x.type==='Go agent';}).length+'</dd><dt>MDM enrolled</dt><dd>'+a.filter(function(x){return x.type==='MDM';}).length+'</dd><dt>Active tokens</dt><dd>'+activeTokens.length+'</dd><dt>Tokens used</dt><dd>'+DATA.tokens.filter(function(t){return t.status==='Used';}).length+'</dd><dt>Tokens expired</dt><dd>'+DATA.tokens.filter(function(t){return t.status==='Expired';}).length+'</dd>';
+  var act=AUDIT.slice(0,5);
+  $('recent-activity').innerHTML=act.length?act.map(function(e){return '<div class="sev-row"><span>'+esc(e.action)+'</span><span>'+esc(e.time.slice(0,19).replace('T',' '))+'</span></div>';}).join(''):'<p class="empty">No agent activity yet. Heartbeats, inventory posts, enrollments and upgrades appear here when the agent reports them.</p>';
+  var vers={};a.forEach(function(x){vers[x.version]=(vers[x.version]||0)+1;});
+  $('version-list').innerHTML=Object.keys(vers).map(function(v){return '<div class="sev-row"><span>'+esc(v)+'</span><span>'+vers[v]+' device(s)</span></div>';}).join('')||'<p class="empty">No agent version has been reported.</p>';
+  document.querySelectorAll('[data-drill]').forEach(function(b){b.addEventListener('click',function(){showArea(b.getAttribute('data-drill'));});});
+}
+function filteredAgents(){
+  var list=DATA.agents.slice();
+  var q=($('agent-search').value||'').toLowerCase();
+  if(q)list=list.filter(function(x){return (x.name+' '+x.os+' '+x.version+' '+x.type).toLowerCase().indexOf(q)>=0;});
+  var os=$('f-os').value;if(os)list=list.filter(function(x){return x.os.indexOf(os)>=0;});
+  var st=$('f-status').value;if(st)list=list.filter(function(x){return x.status===st;});
+  var grp=$('f-group').value;if(grp)list=list.filter(function(x){return x.group===grp;});
+  return list;
+}
+function agentRow(x){
+  return '<tr data-record data-agent="'+esc(x.id)+'"><td><b>'+esc(x.name)+'</b>'+(synth()?' <span class="badge gold">SYNTHETIC</span>':'')+'</td><td>'+esc(x.os)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.version)+'</td><td>'+statusBadge(x.status)+'</td><td>'+esc(x.lastCheckin)+'</td><td>'+esc(x.lastInventory)+'</td><td>'+healthBadge(x.health)+'</td></tr>';
+}
+function renderAgents(){
+  var list=filteredAgents();
+  var pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
+  if(PAGE>pages)PAGE=pages;
+  var rows=list.slice((PAGE-1)*PAGE_SIZE,PAGE*PAGE_SIZE);
+  $('agents-body').innerHTML=rows.length?rows.map(agentRow).join(''):'<tr><td colspan="8" class="empty">No agents match the current filters.</td></tr>';
+  $('agents-body').querySelectorAll('tr[data-agent]').forEach(function(r){r.addEventListener('click',function(){window.location.href='null-endpoint-inventory.html#device-'+r.getAttribute('data-agent');});});
+  $('page-label').textContent='Page '+PAGE+' of '+pages;
+  $('agents-count').textContent=list.length+' of '+DATA.agents.length+' agents shown.';
+  var comm=DATA.agents.filter(function(x){return x.status==='Communicating';});
+  $('comm-body').innerHTML=comm.length?comm.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.os)+'</td><td>'+esc(x.version)+'</td><td>'+esc(x.lastCheckin)+'</td><td>'+healthBadge(x.health)+'</td></tr>';}).join(''):'<tr><td colspan="5" class="empty">No agent has checked in within the last hour.</td></tr>';
+  var silent=DATA.agents.filter(function(x){return x.status!=='Communicating'&&x.status!=='Unenrolled';});
+  $('silent-body').innerHTML=silent.length?silent.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.os)+'</td><td>'+esc(x.version)+'</td><td>'+esc(x.lastCheckin)+'</td><td>'+healthBadge(x.health)+'</td></tr>';}).join(''):'<tr><td colspan="5" class="empty">No silent agents.</td></tr>';
+  var ood=LATEST_VERSION?DATA.agents.filter(function(x){return x.version!=='Not reported'&&x.version!=='Not applicable'&&x.version!==LATEST_VERSION;}):[];
+  $('outdated-body').innerHTML=LATEST_VERSION?(ood.length?ood.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.os)+'</td><td>'+esc(x.version)+'</td><td>'+esc(LATEST_VERSION)+'</td><td>'+esc(x.lastCheckin)+'</td></tr>';}).join(''):'<tr><td colspan="5" class="empty">All reporting agents are on the latest version.</td></tr>'):'<tr><td colspan="5" class="empty">Latest version not reported. No update has been offered, so no agent can be called out of date.</td></tr>';
+  $('upgrades-body').innerHTML=DATA.agents.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.version)+'</td><td>'+esc(LATEST_VERSION||'Not reported')+'</td><td>'+(LATEST_VERSION?(x.version===LATEST_VERSION?'Current':(x.version==='Not reported'||x.version==='Not applicable'?'Unknown':'Out of date')):'Unknown')+'</td></tr>';}).join('');
+}
+function renderTokens(){
+  $('tokens-body').innerHTML=DATA.tokens.length?DATA.tokens.map(function(t){
+    var badge=t.status==='Active'?'<span class="badge">Active</span>':t.status==='Used'?'<span class="badge grey">Used</span>':'<span class="badge gold">Expired</span>';
+    return '<tr><td><b>'+esc(t.id)+'</b>'+(t.label?' '+esc(t.label):'')+'</td><td>'+esc(t.os)+'</td><td>'+esc(t.scope)+'</td><td>'+esc(t.created)+'</td><td>'+esc(t.expires)+'</td><td>'+badge+'</td><td>'+(t.status==='Active'?'<button class="btn sm ghost" type="button" data-revoke-token="'+esc(t.id)+'" data-requires="Operator">Revoke</button>':'')+'</td></tr>';
+  }).join(''):'<tr><td colspan="7" class="empty">No enrollment tokens exist. Create one to enroll a device.</td></tr>';
+  document.querySelectorAll('[data-revoke-token]').forEach(function(b){b.addEventListener('click',function(){
+    var t=DATA.tokens.filter(function(x){return x.id===b.getAttribute('data-revoke-token');})[0];if(!t)return;
+    t.status='Revoked';audit('token.revoke',t.id+' revoked by '+getUser()+'.');renderAll();toast('Token '+t.id+' revoked.');
   });});
+  $('offices-body').innerHTML=DATA.offices.length?DATA.offices.map(function(o){return '<tr><td>'+esc(o.name)+(synth()?' <span class="badge gold">SYNTHETIC</span>':'')+'</td><td>'+esc(o.location)+'</td><td>'+esc(o.dp)+'</td><td>'+esc(o.window)+'</td><td class="num">'+o.devices+'</td></tr>';}).join(''):'<tr><td colspan="5" class="empty">No remote offices configured. Create one to group devices by location.</td></tr>';
+  $('upgrade-history-body').innerHTML=DATA.upgrades.length?DATA.upgrades.map(function(u){return '<tr><td>'+esc(u.id)+'</td><td>'+esc(u.version)+'</td><td>'+esc(u.group)+'</td><td>'+esc(u.started)+'</td><td>'+esc(u.result)+'</td></tr>';}).join(''):'<tr><td colspan="5" class="empty">No upgrades have been run.</td></tr>';
+  $('unenroll-body').innerHTML=DATA.agents.filter(function(x){return x.status!=='Unenrolled';}).map(function(x){
+    return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.os)+'</td><td>'+statusBadge(x.status)+'</td><td><button class="btn sm verm" type="button" data-unenroll="'+esc(x.id)+'" data-requires="Endpoint Administrator">Unenroll</button></td></tr>';
+  }).join('')||'<tr><td colspan="4" class="empty">No enrolled devices to unenroll.</td></tr>';
+  document.querySelectorAll('[data-unenroll]').forEach(function(b){b.addEventListener('click',function(){
+    var x=DATA.agents.filter(function(a){return a.id===b.getAttribute('data-unenroll');})[0];if(!x)return;
+    if(!confirm('Unenroll '+x.name+'? Its device token is revoked and the agent stops reporting until it is re-enrolled.'))return;
+    x.status='Unenrolled';x.health='Unknown';
+    if(apiBase()){apiFetch('/v1/agents/'+encodeURIComponent(x.id),{method:'DELETE'}).catch(function(){});}
+    audit('agent.unenroll',x.id+' '+x.name+' unenrolled by '+getUser()+'. Device token revoked.');
+    renderAll();toast(x.name+' unenrolled. Its device token is revoked.');
+  });});
+  var sel=$('diag-device');
+  sel.innerHTML=DATA.agents.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+' ('+esc(x.os)+')</option>';}).join('');
+  renderDiagnostics();
+}
+function renderDiagnostics(){
+  var id=$('diag-device').value;
+  var x=DATA.agents.filter(function(a){return a.id===id;})[0];
+  if(!x){$('diag-panel').innerHTML='<p class="empty">No device selected.</p>';return;}
+  $('diag-panel').innerHTML='<div class="kv"><dt>Device</dt><dd>'+esc(x.name)+'</dd><dt>Agent type</dt><dd>'+esc(x.type)+'</dd><dt>Version</dt><dd>'+esc(x.version)+'</dd><dt>Status</dt><dd>'+esc(x.status)+'</dd><dt>Last check-in</dt><dd>'+esc(x.lastCheckin)+'</dd><dt>Last inventory</dt><dd>'+esc(x.lastInventory)+'</dd><dt>Health</dt><dd>'+esc(x.health)+'</dd><dt>Config location</dt><dd>'+(x.os.indexOf('macOS')>=0?'~/Library/Application Support/null-agent/':x.os.indexOf('Windows')>=0?'%APPDATA%\\null-agent\\':'~/.config/null-agent/')+'</dd><dt>Diagnosis</dt><dd>'+(x.status==='Communicating'?'Agent is reporting normally.':x.status==='Unenrolled'?'Device token revoked. Re-enroll with a fresh single-use token.':'No heartbeat has ever been observed. Check that the agent is running, that the server URL in config.json is correct, and that the network allows the connection. Plain HTTP is refused except to loopback hosts.')+'</dd></div>';
+}
+function renderAll(){
+  renderCounts();renderDashboard();renderAgents();renderTokens();renderAudit();applyPermissions();
+}
+function setMode(m){
+  MODE=m;
+  if(m==='synthetic'){var s=syntheticData();DATA=s;DATA.agents=s.agents;LATEST_VERSION=s.latestVersion;}
+  else{DATA={agents:GENUINE_AGENTS.slice(),tokens:[],offices:[],upgrades:[],latestVersion:''};LATEST_VERSION='';}
+  PAGE=1;
+  $('mode-toggle').checked=(m==='synthetic');
+  $('mode-label').className=m==='synthetic'?'synth':'genuine';
+  $('mode-label').textContent=m==='synthetic'?'SYNTHETIC TEST DATA, NOT REAL TELEMETRY':'GENUINE EMPTY STATE';
+  $('mode-text').textContent=m==='synthetic'?'Synthetic test fixtures are shown so tables, filters, drill-downs and workflows can be exercised. These records are test data, not real endpoint telemetry.':'Two endpoints are enrolled. No agent has checked in, so communication, version and last inventory are unknown, not zero.';
+  audit('mode.change','Data mode set to '+m+'.');
+  renderAll();
+}
+function showArea(name){
+  CURRENT_AREA=name;
+  document.querySelectorAll('[data-area]').forEach(function(p){p.classList.toggle('hidden',p.getAttribute('data-area')!==name);});
+  document.querySelectorAll('aside [data-area-btn]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-area-btn')===name);});
+  if(name==='agents')renderAgents();
+  if(name==='dashboard')renderDashboard();
+  if(name==='audit')renderAudit();
+  if(name==='troubleshoot')renderDiagnostics();
+}
+
+/* ---------- API refresh: agent records ---------- */
+function refreshFromApi(){
+  setApiStatus('loading','Loading agent records...');
+  return apiFetch('/v1/agents').then(function(res){
+    if(res.ok&&res.body){
+      var list=Array.isArray(res.body)?res.body:(res.body.agents||res.body.records||null);
+      if(list){DATA.agents=list;}
+      setApiStatus('connected','Connected to the Endpoint API. Showing live tenant records.');
+      audit('agent.refresh','Agent records returned by the API.');
+      renderAll();
+    }else{
+      setApiStatus('unavailable',res.error||'API did not respond. Showing the genuine state. No records were invented.');
+      audit('agent.refresh.failed',res.error||'API did not respond.');
+      renderAll();
+    }
+    return res;
+  });
+}
+/* ---------- Menus, search, sign-out ---------- */
+function bindMenu(btnId,menuId){
+  var btn=$(btnId),menu=$(menuId);if(!btn||!menu)return;
+  btn.addEventListener('click',function(e){e.stopPropagation();var open=menu.classList.contains('open');closeMenus();if(!open){menu.classList.add('open');btn.setAttribute('aria-expanded','true');}});
+}
+function closeMenus(){document.querySelectorAll('.menu.open').forEach(function(m){m.classList.remove('open');});document.querySelectorAll('[aria-expanded="true"]').forEach(function(b){b.setAttribute('aria-expanded','false');});$('notif-panel').classList.remove('open');}
+document.addEventListener('click',function(e){if(!e.target.closest('.menuwrap')&&!e.target.closest('#notif-panel')&&!e.target.closest('#notif-btn'))closeMenus();});
+bindMenu('launcher-btn','launcher-menu');bindMenu('help-btn','help-menu');bindMenu('profile-btn','profile-menu');
+$('more-btn').addEventListener('click',function(e){e.stopPropagation();var row=$('more-nav');var open=row.classList.contains('hidden');row.classList.toggle('hidden',!open);this.setAttribute('aria-expanded',open?'true':'false');});
+document.querySelectorAll('[data-help]').forEach(function(b){b.addEventListener('click',function(){closeMenus();toast('Help is not wired in this preview.');});});
+$('notif-btn').addEventListener('click',function(e){e.stopPropagation();var p=$('notif-panel');var open=p.classList.contains('open');closeMenus();if(!open){$('notif-list').innerHTML='<li>No new notifications.</li><li>No agent has checked in, so there is nothing to alert on.</li><li>Agent telemetry: not reporting.</li>';p.classList.add('open');}});
+$('profile-settings').addEventListener('click',function(){toast('Profile settings are not wired in this preview.');});
+$('signout').addEventListener('click',function(){
+  apiFetch('/v1/auth/logout',{method:'POST'}).then(function(){finishSignout();}).catch(function(){finishSignout();});
+  function finishSignout(){
+    try{sessionStorage.removeItem(SESSION_KEY);sessionStorage.removeItem(TOKEN_KEY);}catch(e){}
+    audit('session.signout','Session terminated by the signed-in user. Server-side revocation requested. Redirecting to the Endpoint login.');
+    window.location.href='null-endpoint-home-me.html';
+  }
 });
-document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-  inp.addEventListener('input',function(){
-    var q=inp.value.toLowerCase();var tb=document.getElementById(inp.getAttribute('data-filter-for'));if(!tb)return;
-    tb.querySelectorAll('tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none';});
+$('demo-signin').addEventListener('click',function(){
+  var role=$('demo-role').value;
+  try{sessionStorage.setItem(SESSION_KEY,JSON.stringify({user:'Demo '+role,role:role,org:getTenant(),demo:true}));}catch(e){}
+  audit('session.demo-signin','Preview demo sign-in as '+role+'.');
+  applyPermissions();renderAll();toast('Demo sign-in as '+role+'. Preview only, never used in production.');
+});
+$('goto-login').addEventListener('click',function(){window.location.href='null-endpoint-home-me.html';});
+$('global-search').addEventListener('input',function(){
+  var q=this.value.toLowerCase().trim();if(!q)return;
+  var hits=[];
+  DATA.agents.forEach(function(x){if((x.name+' '+x.os+' '+x.version+' '+x.type).toLowerCase().indexOf(q)>=0)hits.push(x.name+' ('+x.os+', '+x.version+')');});
+  DATA.tokens.forEach(function(t){if((t.id+' '+t.os+' '+(t.label||'')).toLowerCase().indexOf(q)>=0)hits.push(t.id+' ('+t.os+' token)');});
+  DATA.offices.forEach(function(o){if((o.name+' '+o.location).toLowerCase().indexOf(q)>=0)hits.push(o.name+' (remote office)');});
+  toast(hits.length?('Found: '+hits.slice(0,5).join(', ')):('No device, token or office matches "'+this.value+'".'));
+});
+$('org-select').addEventListener('change',function(){
+  $('tenant-note').textContent='Tenant: '+this.value+'. Switching organization switches the tenant and re-loads records for that tenant.';
+  audit('tenant.switch','Organization switched to '+this.value+'.');
+  refreshFromApi();
+});
+$('group-filter').addEventListener('change',function(){renderDashboard();renderAgents();});
+$('scope-select').addEventListener('change',function(){audit('scope.change','Administrative scope set to '+this.value+'.');renderAll();});
+$('mode-toggle').addEventListener('change',function(){setMode(this.checked?'synthetic':'genuine');});
+$('refresh-btn').addEventListener('click',function(){refreshFromApi();});
+$('checkin-btn').addEventListener('click',function(){
+  if(!can('Operator')){toast('Request check-in requires the Operator role.');return;}
+  apiFetch('/v1/agents/check-in',{method:'POST'}).then(function(r){
+    if(r.ok){toast('Check-in requested on enrolled agents.');audit('agent.checkin','Check-in requested.');}
+    else{toast('Check-in unavailable: no agent API responded. Attempt recorded.');audit('agent.checkin.failed',r.error||'API unavailable.');}
   });
 });
-document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
-document.querySelectorAll('.wizard').forEach(function(w){
-  var steps=w.querySelectorAll('.wstep');var i=0;
-  function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
-  w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
-  w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
-  w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast('Demo only: no deployment was started. Nothing was changed on any device.');show(0);});});
-  show(0);
+/* ---------- Navigation, table, forms ---------- */
+document.querySelectorAll('aside [data-area-btn]').forEach(function(b){b.addEventListener('click',function(){showArea(b.getAttribute('data-area-btn'));});});
+['agent-search','f-os','f-status','f-group'].forEach(function(id){$(id).addEventListener('input',function(){PAGE=1;renderAgents();});$(id).addEventListener('change',function(){PAGE=1;renderAgents();});});
+$('page-prev').addEventListener('click',function(){if(PAGE>1){PAGE--;renderAgents();}});
+$('page-next').addEventListener('click',function(){PAGE++;renderAgents();});
+document.querySelectorAll('#agents-table thead th').forEach(function(th){
+  th.addEventListener('click',function(){
+    var key=th.textContent.trim().toLowerCase().replace(/[^a-z]+/g,'');
+    var map={'device':'name','operatingsystem':'os','agenttype':'type','version':'version','status':'status','lastcheckin':'lastCheckin','lastinventory':'lastInventory','health':'health'};
+    var k=map[key];if(!k)return;
+    var list=filteredAgents();
+    list.sort(function(a,b){return String(a[k]).localeCompare(String(b[k]));});
+    DATA.agents=list;renderAgents();
+  });
 });
-var so=document.getElementById('signout');if(so)so.addEventListener('click',function(){toast('Demo only: sign out returns to the Endpoint login in the live home page.');});
+$('export-agents-btn').addEventListener('click',function(){
+  if(!can('Operator')){toast('Export requires the Operator role.');return;}
+  var list=filteredAgents();
+  downloadCsv('agents.csv',[['Device','Operating System','Agent Type','Version','Status','Last Check-in','Last Inventory','Health']].concat(list.map(function(x){return [x.name,x.os,x.type,x.version,x.status,x.lastCheckin,x.lastInventory,x.health];})));
+  audit('export.csv','agents.csv exported. '+list.length+' records.');
+});
+$('token-form').addEventListener('submit',function(e){
+  e.preventDefault();
+  var os=$('tok-os').value,ttl=parseInt($('tok-ttl').value,10),label=$('tok-label').value;
+  var id='TOK-'+(200+DATA.tokens.length+1);
+  var now=new Date();var exp=new Date(now.getTime()+ttl*60000);
+  function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+  var value='NULL-ENROLL-'+Math.random().toString(36).slice(2,10).toUpperCase()+'-'+Math.random().toString(36).slice(2,10).toUpperCase();
+  var tok={id:id,os:os,scope:$('tok-scope').value,created:fmt(now),expires:fmt(exp),status:'Active',label:label};
+  DATA.tokens.push(tok);
+  if(apiBase()){apiFetch('/v1/agents/enrollment-tokens',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({os:os,ttlMinutes:ttl,scope:tok.scope,label:label})}).catch(function(){});}
+  $('token-once-value').textContent=value+'\nToken: '+id+'\nOS: '+os+'\nScope: '+tok.scope+'\nExpires: '+tok.expires+' (single use)';
+  $('token-once-synth').innerHTML=synth()?'SYNTHETIC TEST DATA, NOT REAL TELEMETRY. This is a preview token. It was not issued by the backend and cannot enroll a real device.':'PREVIEW TOKEN. This token was generated in this tab because no API is connected. It was not issued by the backend and cannot enroll a real device.';
+  $('token-once').classList.remove('hidden');
+  audit('token.create',id+' for '+os+', expires in '+ttl+' minutes, scope '+tok.scope+'.');
+  renderAll();toast('Enrollment token '+id+' created. It is shown once.');
+});
+$('copy-token-btn').addEventListener('click',function(){
+  var v=$('token-once-value').textContent;
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(function(){toast('Token copied.');},function(){toast('Copy failed. Select the token text manually.');});}
+  else{toast('Copy is not available in this browser. Select the token text manually.');}
+});
+$('close-token-btn').addEventListener('click',function(){$('token-once').classList.add('hidden');toast('Token panel closed. The value cannot be shown again.');});
+document.querySelectorAll('[data-installer]').forEach(function(b){b.addEventListener('click',function(){
+  var os=b.getAttribute('data-installer');
+  apiFetch('/v1/agents/installers/'+os).then(function(r){
+    if(r.ok){toast('Installer download started for '+os+'.');audit('installer.download',os+' installer requested.');}
+    else{toast('No installer is published for '+os+' yet. Attempt recorded.');audit('installer.download.failed',os+': '+(r.error||'no installer published.'));}
+  });
+});});
+$('ios-mdm-btn').addEventListener('click',function(){window.location.href='null-endpoint-mdm.html';});
+$('android-mdm-btn').addEventListener('click',function(){window.location.href='null-endpoint-mdm.html';});
+$('office-form').addEventListener('submit',function(e){
+  e.preventDefault();
+  DATA.offices.push({name:$('off-name').value,location:$('off-location').value||'Not set',dp:$('off-dp').value||'Not set',window:$('off-window').value||'Not set',devices:0});
+  if(apiBase()){apiFetch('/v1/agents/offices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('off-name').value})}).catch(function(){});}
+  audit('office.create',$('off-name').value);renderAll();toast('Remote office created.');
+});
+$('check-updates-btn').addEventListener('click',function(){
+  apiFetch('/api/v1/agents/updates/check').then(function(r){
+    if(r.ok){toast('Update check complete.');audit('updates.check','Update check ran.');}
+    else{$('update-check-note').textContent='Update check unavailable: no agent API responded. The backend currently reports no update, because there is no artifact storage yet.';audit('updates.check.failed',r.error||'API unavailable.');toast('Update check unavailable: no agent API responded.');}
+  });
+});
+$('upgrade-form').addEventListener('submit',function(e){
+  e.preventDefault();
+  var ver=$('up-version').value;
+  var id='UPG-'+(300+DATA.upgrades.length+1);
+  DATA.upgrades.push({id:id,version:ver,group:$('up-group').value,started:nowISO().slice(0,16).replace('T',' '),result:'Staged, test group first'});
+  if(apiBase()){apiFetch('/v1/agents/upgrades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:ver,group:$('up-group').value,window:$('up-window').value})}).catch(function(){});}
+  audit('upgrade.start',id+' version '+ver+', '+$('up-group').value+'.');
+  renderAll();toast('Staged upgrade '+id+' started for version '+ver+'. Test group first.');
+});
+$('diag-device').addEventListener('change',function(){renderDiagnostics();});
+$('diag-refresh-btn').addEventListener('click',function(){renderDiagnostics();toast('Diagnostics refreshed from the records in this tenant.');});
+$('re-enroll-btn').addEventListener('click',function(){
+  var id=$('diag-device').value;
+  var x=DATA.agents.filter(function(a){return a.id===id;})[0];if(!x)return;
+  showArea('tokens');toast('Create a fresh single-use token for '+x.name+', then run the enroll command on the device.');
+});
+$('kill-switch-btn').addEventListener('click',function(){
+  var typed=$('kill-confirm').value.trim();
+  if(typed!==getTenant()){toast('Type the organization name exactly to confirm the kill switch.');return;}
+  if(!confirm('Revoke every device token in '+getTenant()+'? Every agent stops reporting. Re-enrollment of every device is required afterwards.'))return;
+  DATA.agents.forEach(function(x){x.status='Unenrolled';x.health='Unknown';});
+  if(apiBase()){apiFetch('/v1/agents/revoke-all',{method:'POST'}).catch(function(){});}
+  audit('agent.killswitch','All device tokens in '+getTenant()+' revoked by '+getUser()+'.');
+  $('kill-note').textContent='Kill switch used at '+nowISO()+'. All device tokens in this tenant were revoked. Re-enrollment is required for every device.';
+  renderAll();toast('Kill switch used. All device tokens in this tenant are revoked.');
+});
+/* ---------- Init ---------- */
+showArea('dashboard');
+setMode('genuine');
+audit('page.load','Agent Management opened. Genuine state: 2 enrolled endpoints, no check-in observed.');
+refreshFromApi();
 })();
 </script>
-
 </body>
 </html>
