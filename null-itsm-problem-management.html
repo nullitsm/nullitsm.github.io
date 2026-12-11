@@ -667,7 +667,6 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function bindRowClicks(){
     rows.forEach(function(r){
       r.addEventListener('click',function(){
-        if(apiMode){ show('Problem detail is not wired to the backend yet — the list above is live.'); return; }
         window.location.href = 'null-itsm-ticket-detail.html?type=problem&id=' + encodeURIComponent(r.getAttribute('data-id'));
       });
     });

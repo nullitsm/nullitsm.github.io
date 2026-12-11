@@ -714,10 +714,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
   /* ---------- labels ---------- */
   var TICKET_STATUS = { open:"Open", in_progress:"In Progress", pending:"Pending", resolved:"Resolved" };
-  var CHANGE_STATUS = { pending:"Pending", approved:"Approved", scheduled:"Scheduled", in_progress:"In Progress", completed:"Completed" };
+  var CHANGE_STATUS = { pending:"Pending", approved:"Approved", scheduled:"Scheduled", in_progress:"In Progress", completed:"Completed", draft:"Draft", pending_approval:"Pending Approval", implementing:"In Progress", implemented:"Completed", failed:"Failed", rolled_back:"Rolled Back", closed:"Closed", cancelled:"Cancelled" };
+  /* API status keys (lowercase) map to the same labels; demo statuses are
+     already labels and pass through unchanged. */
+  var PROBLEM_STATUS_LABEL = { open:"Open", investigating:"Investigating", root_cause_identified:"Root Cause Identified", resolved:"Resolved", closed:"Closed" };
   function statusLabel(r){
     if(shape==="change") return CHANGE_STATUS[r.status] || r.status;
-    if(shape==="problem") return r.status;
+    if(shape==="problem") return PROBLEM_STATUS_LABEL[r.status] || r.status;
     return TICKET_STATUS[r.status] || r.status;
   }
   function priorityOf(r){
@@ -725,8 +728,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     return r.priority || "—";
   }
   function isResolved(r){
-    if(shape==="change") return r.status==="completed";
-    if(shape==="problem") return r.status==="Resolved";
+    if(shape==="change") return r.status==="completed" || r.status==="implemented" || r.status==="closed";
+    if(shape==="problem") return r.status==="Resolved" || r.status==="resolved" || r.status==="closed";
     return r.status==="resolved";
   }
   var STATUS_OPTS = {
@@ -746,11 +749,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       return 0;
     }
     if(shape==="change"){
-      var m = { pending:0, approved:1, scheduled:2, in_progress:3, completed:99 };
+      var m = { pending:0, approved:1, scheduled:2, in_progress:3, implementing:3, completed:99, draft:0, pending_approval:0, implemented:99, failed:3, rolled_back:3, closed:99, cancelled:0 };
       return (m[r.status]!=null)?m[r.status]:0;
     }
-    if(r.status==="Resolved") return 99;
-    if(r.status==="Root Cause Identified" || r.status==="Workaround in Place" || r.status==="Known Error") return 1;
+    if(r.status==="Resolved" || r.status==="resolved" || r.status==="closed") return 99;
+    if(r.status==="Root Cause Identified" || r.status==="root_cause_identified" || r.status==="Workaround in Place" || r.status==="Known Error") return 1;
     return 0;
   }
   function addActivity(text, kind){ rec.activity.push([text, me(), "Just now", kind]); save(); }  /* activity is stored oldest-first (chronological); display reverses it */
@@ -774,8 +777,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       return '<span class="'+cls+'">'+esc(s)+'</span>';
     }
     if(isResolved(r)) return '<span class="pill p-normal" style="background:var(--green-bg);color:var(--green)">'+esc(s)+'</span>';
-    if(shape==="change" && r.status==="pending") cls = "pill p-med";
-    if(shape==="problem" && (r.status==="Investigating" || r.status==="Known Error")) cls = "pill p-med";
+    if(shape==="change" && (r.status==="pending" || r.status==="pending_approval")) cls = "pill p-med";
+    if(shape==="problem" && (r.status==="Investigating" || r.status==="investigating" || r.status==="Known Error")) cls = "pill p-med";
     return '<span class="'+cls+'">'+esc(s)+'</span>';
   }
   function isBreached(r){ return r.slaState==="breached"; }
@@ -858,10 +861,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       kv2 += kvRow("Type", esc(rec.type || "—"));
       kv2 += kvRow("Status", esc(statusLabel(rec)));
       kv2 += kvRow("Implementation window", esc(rec.when || "—"));
-      kv2 += kvRow("CAB approval", rec.cab ? "Required" : "Not required");
+      kv2 += kvRow("CAB approval", rec.cabLabel != null ? esc(rec.cabLabel) : (rec.cab ? "Required" : "Not required"));
       kv2 += kvRow("Requested by", esc(rec.requestedBy || "—"));
       $("detailsKv").innerHTML = kv2;
-      $("dDesc").textContent = "No detailed description was recorded for this change. The title and the activity timeline carry the available detail.";
+      $("dDesc").textContent = rec.desc || "No detailed description was recorded for this change. The title and the activity timeline carry the available detail.";
     } else {
       $("detailsTitle").textContent = "Problem Details";
       $("detailsSub").textContent = "Problem record from the Problem Management list.";
@@ -871,10 +874,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       kv3 += kvRow("Related incidents", String(rec.incidents != null ? rec.incidents : 0));
       kv3 += kvRow("Assigned", esc(rec.assignee || "Unassigned"));
       kv3 += kvRow("Opened", esc(rec.opened || "—"));
-      kv3 += kvRow("Known error", rec.status==="Known Error" ? "Yes — recorded as a known error" : "No");
-      kv3 += kvRow("Root cause", rec.status==="Root Cause Identified" ? "Identified — see the activity timeline" : (rec.status==="Resolved" ? "Resolved" : "Not yet recorded — under investigation"));
+      kv3 += kvRow("Known error", rec.knownErrorCode ? "Yes: " + esc(rec.knownErrorCode) : (rec.status==="Known Error" ? "Yes — recorded as a known error" : "No"));
+      kv3 += kvRow("Root cause", rec.rootCause ? esc(rec.rootCause) : ((rec.status==="Root Cause Identified" || rec.status==="root_cause_identified") ? "Identified — see the activity timeline" : (isResolved(rec) ? "Resolved" : "Not yet recorded — under investigation")));
+      if(rec.workaround) kv3 += kvRow("Workaround", esc(rec.workaround));
       $("detailsKv").innerHTML = kv3;
-      $("dDesc").textContent = "No detailed description was recorded for this problem. The title and the activity timeline carry the available detail.";
+      $("dDesc").textContent = rec.desc || "No detailed description was recorded for this problem. The title and the activity timeline carry the available detail.";
     }
 
     /* SLA / priority panel */
@@ -893,7 +897,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     /* assignment */
     var aKv = kvRow("Assigned to", esc(rec.assignee || "Unassigned"));
     if(shape==="ticket") aKv += kvRow("Group", esc(rec.group || "—"));
-    if(shape==="change") aKv += kvRow("Approver", rec.cab ? "CAB" : "None required");
+    if(shape==="change") aKv += kvRow("Approver", rec.approverLabel != null ? esc(rec.approverLabel) : (rec.cab ? "CAB" : "None required"));
     $("assignKv").innerHTML = aKv;
 
     /* stepper */
@@ -911,7 +915,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             (note ? '<div class="sd">' + esc(note) + '</div>' : "") + '</div></div>';
     }
     if(shape==="ticket" && rec.status==="pending") sh += '<div class="d-note">This ticket is currently pending — work is paused while waiting on something outside the team.</div>';
-    if(shape==="change" && rec.status==="pending") sh += '<div class="d-note">Awaiting CAB decision before this change can move forward.</div>';
+    if(shape==="change" && (rec.status==="pending" || rec.status==="pending_approval")) sh += '<div class="d-note">Awaiting CAB decision before this change can move forward.</div>';
     if(shape==="problem" && rec.status==="Workaround in Place") sh += '<div class="d-note">A workaround is in place while the root cause is addressed.</div>';
     if(shape==="problem" && rec.status==="Known Error") sh += '<div class="d-note">Recorded as a known error — the workaround is the standing fix.</div>';
     $("dSteps").innerHTML = sh;
@@ -1216,6 +1220,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
      problem records keep the demo behaviour above. In API mode every
      action is confirmed by the backend before the page updates. */
   function apiIsTicketId(){
+    if(apiIsProblemId() || apiIsChangeId()) return false;
     var p = prefixType(id);
     return p === "" || p === "incident" || p === "request";
   }
@@ -1468,6 +1473,420 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         .catch(function(err){ toast("Could not assign: " + window.NULLTickets.errMessage(err)); saveBtn.disabled = false; });
     });
   }
+  /* ---------- problem + change workstream: API mode ----------
+     Same pattern as tickets above: the record loads from PostgreSQL,
+     every action is confirmed by the backend before the page updates,
+     and backend state is reloaded after each step. Demo mode is
+     untouched. Notes and attachments have no backend endpoint for
+     problems or changes yet, so the composer is disabled with an
+     honest message instead of pretending to save. */
+  var apiProblem = null, apiChange = null, apiRecordUuid = null, apiRecordKind = null;
+  var apiChangeApprovals = [], apiChangeTasks = [];
+  var PROBLEM_TRANSITIONS = { open:["investigating","resolved","closed"], investigating:["root_cause_identified","resolved","closed"], root_cause_identified:["resolved","closed"], resolved:["closed","open"], closed:[] };
+  var CHANGE_PATCH_TRANSITIONS = { draft:["cancelled"], pending_approval:["cancelled"], approved:["scheduled","cancelled"], scheduled:["implementing","cancelled"], implementing:["implemented","failed","rolled_back"], implemented:["closed","rolled_back"], failed:["rolled_back","closed"], rolled_back:["closed"], closed:[], cancelled:[] };
+  function apiIsProblemId(){ return typeParam === "problem" || prefixType(id) === "problem"; }
+  function apiIsChangeId(){ return typeParam === "change" || prefixType(id) === "change"; }
+  function apiResolveProblemUuid(){
+    if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return Promise.resolve(id);
+    return window.NULLTickets.getProblemByNumber(id).then(function(p){ return p.id; });
+  }
+  function apiResolveChangeUuid(){
+    if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return Promise.resolve(id);
+    return window.NULLTickets.getChangeByNumber(id).then(function(c){ return c.id; });
+  }
+  var API_AUDIT_TEXT = {
+    "problem.created": "Problem created.",
+    "problem.updated": "Problem updated.",
+    "problem.known_error_created": "Known error recorded.",
+    "problem.known_error_updated": "Known error updated.",
+    "problem.known_error_linked": "Known error linked.",
+    "change.created": "Change created.",
+    "change.updated": "Change updated.",
+    "change.approved": "Change approved.",
+    "change.rejected": "Change rejected.",
+    "change.executed": "Change execution started."
+  };
+  function apiAuditToActivity(rows){
+    var entries = (rows || []).slice();
+    entries.sort(function(a, b){ return Date.parse(a.created_at || 0) - Date.parse(b.created_at || 0); });
+    return entries.map(function(e){
+      var text = API_AUDIT_TEXT[e.action] || String(e.action || "Update").replace(/\./g, " ").replace(/_/g, " ") + ".";
+      var meta = e.metadata || {};
+      if(meta.status){
+        var st = apiRecordKind === "problem" ? window.NULLTickets.problemStatusLabel(meta.status) : window.NULLTickets.changeStatusLabel(meta.status);
+        text = text.replace(/\.$/, "") + ": status " + st + ".";
+      }
+      return [text, window.NULLTickets.displayName(e.actor_id), window.NULLTickets.relTime(e.created_at), inferKind(text)];
+    });
+  }
+  function apiBuildProblemRec(p, auditRows, knownErrors){
+    var ke = null;
+    if(p.known_error_id) ke = (knownErrors || []).filter(function(k){ return String(k.id) === String(p.known_error_id); })[0] || null;
+    rec = {
+      id: p.number, title: p.title, priority: window.NULLTickets.priLabel(p.priority),
+      status: String(p.status || "open").toLowerCase(),
+      desc: p.description || "", incidents: "—",
+      assignee: p.assignee_id ? window.NULLTickets.displayName(p.assignee_id) : "Unassigned",
+      opened: window.NULLTickets.relTime(p.created_at),
+      updated: window.NULLTickets.relTime(p.updated_at),
+      rootCause: p.root_cause || "", workaround: p.workaround || "",
+      knownErrorCode: ke ? ke.code : "",
+      escalated: false,
+      activity: apiAuditToActivity(auditRows),
+      attachments: [], related: {assets: [], changes: [], problems: []},
+      approvals: [], tasks: []
+    };
+    norm(rec);
+  }
+  function apiChangeWindow(c){
+    var fmt = window.NULLTickets.fmtDateTime;
+    if(c.implementation_window_start && c.implementation_window_end) return fmt(c.implementation_window_start) + " to " + fmt(c.implementation_window_end);
+    if(c.scheduled_at) return fmt(c.scheduled_at);
+    if(c.implementation_window_start) return fmt(c.implementation_window_start);
+    return "—";
+  }
+  function apiBuildChangeRec(c, auditRows, approvals, tasks){
+    var st = String(c.status || "draft").toLowerCase();
+    var decided = (approvals || []).filter(function(a){ return a.status === "approved" || a.status === "rejected"; });
+    var latest = decided.length ? decided[decided.length - 1] : null;
+    var approver = null;
+    if(approvals.length){
+      var last = approvals[approvals.length - 1];
+      if(last.approver_id) approver = window.NULLTickets.displayName(last.approver_id);
+    }
+    rec = {
+      id: c.number, title: c.title,
+      risk: window.NULLTickets.cap(String(c.risk || "medium").toLowerCase()),
+      type: window.NULLTickets.cap(String(c.type || "normal").toLowerCase()),
+      status: st,
+      desc: c.description || "",
+      when: apiChangeWindow(c),
+      cab: st === "pending_approval",
+      cabLabel: st === "pending_approval" ? "Decision pending" : (latest && latest.status === "approved" ? "Approved" : "—"),
+      requestedBy: c.requester_id ? window.NULLTickets.displayName(c.requester_id) : "—",
+      approverLabel: approver || "—",
+      escalated: false,
+      activity: apiAuditToActivity(auditRows),
+      attachments: [], related: {assets: [], changes: [], problems: []},
+      approvals: (approvals || []).map(function(a){
+        return { decision: a.status, by: a.approver_id ? window.NULLTickets.displayName(a.approver_id) : "Unassigned approver", at: window.NULLTickets.relTime(a.decision_at || a.created_at) };
+      }),
+      tasks: tasks || []
+    };
+    norm(rec);
+  }
+  function apiLoadProblem(){
+    var auditRows = [], knownErrors = [];
+    return apiResolveProblemUuid().then(function(uuid){
+      apiRecordUuid = uuid; apiRecordKind = "problem";
+      return Promise.all([
+        window.NULLTickets.getProblem(uuid),
+        window.NULLTickets.listAudit({resource_id: uuid, limit: 200}).catch(function(){ return []; }),
+        window.NULLTickets.listKnownErrors().catch(function(){ return []; }),
+        window.NULLTickets.me()
+      ]);
+    }).then(function(parts){
+      apiProblem = parts[0];
+      auditRows = parts[1] || [];
+      knownErrors = parts[2] || [];
+      apiMyId = parts[3].user_id;
+      return window.NULLTickets.ensureDirectory();
+    }).then(function(){
+      apiBuildProblemRec(apiProblem, auditRows, knownErrors);
+      id = apiProblem.number;
+      shape = "problem";
+      render();
+      apiWireProblemButtons();
+    });
+  }
+  function apiLoadChange(){
+    var auditRows = [], approvals = [], tasks = [];
+    return apiResolveChangeUuid().then(function(uuid){
+      apiRecordUuid = uuid; apiRecordKind = "change";
+      return Promise.all([
+        window.NULLTickets.getChange(uuid),
+        window.NULLTickets.listAudit({resource_id: uuid, limit: 200}).catch(function(){ return []; }),
+        window.NULLTickets.listChangeApprovals(uuid).catch(function(){ return []; }),
+        window.NULLTickets.listChangeTasks(uuid).catch(function(){ return []; }),
+        window.NULLTickets.me()
+      ]);
+    }).then(function(parts){
+      apiChange = parts[0];
+      auditRows = parts[1] || [];
+      approvals = parts[2] || [];
+      tasks = parts[3] || [];
+      apiChangeApprovals = approvals;
+      apiChangeTasks = tasks;
+      apiMyId = parts[4].user_id;
+      return window.NULLTickets.ensureDirectory();
+    }).then(function(){
+      apiBuildChangeRec(apiChange, auditRows, approvals, tasks);
+      id = apiChange.number;
+      shape = "change";
+      render();
+      apiWireChangeButtons();
+    });
+  }
+  function apiReloadProblem(){
+    return apiLoadProblem().catch(function(err){
+      toast("Could not reload the problem: " + window.NULLTickets.errMessage(err));
+    });
+  }
+  function apiReloadChange(){
+    return apiLoadChange().catch(function(err){
+      toast("Could not reload the change: " + window.NULLTickets.errMessage(err));
+    });
+  }
+  function apiDisableComposer(kind){
+    var nt = $("noteText");
+    if(nt) nt.disabled = true;
+    var hint = $("composerHint");
+    if(hint) hint.textContent = "Notes are not saved to the backend for " + kind + "s yet.";
+    var fi = $("fileInput");
+    if(fi){
+      var fi2 = fi.cloneNode(true);
+      fi.parentNode.replaceChild(fi2, fi);
+      fi2.addEventListener("change", function(){
+        toast("Attachments are not saved to the backend for " + kind + "s yet.");
+        this.value = "";
+      });
+    }
+  }
+  function apiOpenRecordAssign(){
+    if(assignModal){ assignModal.remove(); assignModal = null; }
+    var wrap = document.createElement("div");
+    wrap.className = "modal-wrap";
+    wrap.style.display = "flex";
+    wrap.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Assign technician">' +
+      '<h2>Assign technician</h2><p class="msub">Assign this record to a technician.</p>' +
+      '<div class="assign-list" id="asgList"><p class="d-empty">Loading available technicians…</p></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn-ghost" id="asgCancel">Cancel</button>' +
+      '<button type="button" class="btn-primary" id="asgSave">Assign</button></div></div>';
+    document.body.appendChild(wrap);
+    assignModal = wrap;
+    var people = window.NULLTickets.directoryPeople();
+    var list = wrap.querySelector("#asgList");
+    var currentAssignee = apiRecordKind === "problem" ? apiProblem.assignee_id : apiChange.assignee_id;
+    if(!people.length){
+      list.innerHTML = '<p class="d-empty">No directory users are available. Assignment needs the user directory, which this account cannot read.</p>';
+    } else {
+      list.innerHTML = people.map(function(p){
+        var checked = (currentAssignee && String(currentAssignee) === String(p.user_id)) ? " checked" : "";
+        return '<label><input type="radio" name="asg" value="' + esc(p.user_id) + '" data-name="' + esc(p.name) + '"' + checked + '> ' + esc(p.name) + '</label>';
+      }).join("");
+    }
+    wrap.querySelector("#asgCancel").addEventListener("click", function(){ wrap.remove(); assignModal = null; });
+    wrap.addEventListener("click", function(e){ if(e.target === wrap){ wrap.remove(); assignModal = null; } });
+    wrap.querySelector("#asgSave").addEventListener("click", function(){
+      var sel = wrap.querySelector('input[name="asg"]:checked');
+      if(!sel){ toast("Choose a technician first."); return; }
+      var saveBtn = wrap.querySelector("#asgSave");
+      saveBtn.disabled = true;
+      var name = sel.getAttribute("data-name");
+      var num = apiRecordKind === "problem" ? apiProblem.number : apiChange.number;
+      var p = apiRecordKind === "problem"
+        ? window.NULLTickets.updateProblem(apiRecordUuid, {assignee_id: sel.value})
+        : window.NULLTickets.updateChange(apiRecordUuid, {assignee_id: sel.value});
+      p.then(function(){
+        wrap.remove(); assignModal = null;
+        return apiRecordKind === "problem" ? apiReloadProblem() : apiReloadChange();
+      }).then(function(){ toast("Assigned to " + name + "."); })
+        .catch(function(err){ toast("Could not assign " + num + ": " + window.NULLTickets.errMessage(err)); saveBtn.disabled = false; });
+    });
+  }
+  function apiWireProblemButtons(){
+    apiCloneReplace("btnAssign", apiOpenRecordAssign);
+    apiCloneReplace("btnReassign", apiOpenRecordAssign);
+    apiCloneReplace("btnEscalate", function(){
+      var ladder = { low:"medium", medium:"high", high:"critical" };
+      var next = ladder[String(apiProblem.priority || "medium").toLowerCase()];
+      if(!next){ toast("Priority is already Critical."); return; }
+      window.NULLTickets.updateProblem(apiRecordUuid, {priority: next}).then(function(){ return apiReloadProblem(); })
+        .then(function(){ toast("Problem " + apiProblem.number + " priority raised to " + window.NULLTickets.priLabel(next) + "."); })
+        .catch(function(err){ toast("Could not escalate: " + window.NULLTickets.errMessage(err)); });
+    });
+    apiCloneReplace("btnResolve", function(){
+      if(apiProblem.status === "closed"){ toast("This problem is closed. No status changes are available."); return; }
+      var to = (apiProblem.status === "resolved") ? "open" : "resolved";
+      window.NULLTickets.updateProblem(apiRecordUuid, {status: to}).then(function(){ return apiReloadProblem(); })
+        .then(function(){ toast("Problem " + apiProblem.number + (to === "resolved" ? " resolved." : " reopened.")); })
+        .catch(function(err){ toast("Could not update: " + window.NULLTickets.errMessage(err)); });
+    });
+    apiCloneReplace("btnUpdate", function(e){
+      e.stopPropagation();
+      var m = $("updateMenu");
+      if(!m.hidden){ closeMenu(); return; }
+      var opts = PROBLEM_TRANSITIONS[apiProblem.status] || [];
+      var h = '<div class="mh">Set status</div>';
+      if(!opts.length) h += '<div class="d-note">This problem is closed. No status changes are available.</div>';
+      opts.forEach(function(o){
+        h += '<button type="button" data-status="' + o + '">' + esc(window.NULLTickets.problemStatusLabel(o)) + (apiProblem.status === o ? ' &nbsp;&#10003;' : '') + '</button>';
+      });
+      m.innerHTML = h;
+      m.hidden = false;
+      $("btnUpdate").setAttribute("aria-expanded", "true");
+      m.querySelectorAll("[data-status]").forEach(function(b){
+        b.addEventListener("click", function(){
+          var v = b.getAttribute("data-status");
+          closeMenu();
+          window.NULLTickets.updateProblem(apiRecordUuid, {status: v}).then(function(){ return apiReloadProblem(); })
+            .then(function(){ toast("Problem " + apiProblem.number + " is now " + window.NULLTickets.problemStatusLabel(v) + "."); })
+            .catch(function(err){ toast("Could not update status: " + window.NULLTickets.errMessage(err)); });
+        });
+      });
+    });
+    apiCloneReplace("btnAddNote", function(){ toast("Notes are not saved to the backend for problems yet."); });
+    apiCloneReplace("btnSendNote", function(){ toast("Notes are not saved to the backend for problems yet."); });
+    apiCloneReplace("btnLink", function(){ toast("Linking records is not connected to the backend in this build."); });
+    apiDisableComposer("problem");
+    if(apiProblem.status === "closed"){
+      var rb = $("btnResolve");
+      if(rb){ rb.disabled = true; rb.textContent = "Closed"; }
+    }
+  }
+  function apiChangeNextStep(){
+    var st = apiChange.status;
+    if(st === "draft") return { label: "Submit for approval", run: function(){ return window.NULLTickets.submitChange(apiRecordUuid); } };
+    if(st === "pending_approval") return { label: "Approve", run: function(){ return window.NULLTickets.approveChange(apiRecordUuid, ""); } };
+    if(st === "approved") return { label: "Schedule", run: function(){ return window.NULLTickets.updateChange(apiRecordUuid, {status: "scheduled"}); } };
+    if(st === "scheduled") return { label: "Start implementation", run: function(){ return window.NULLTickets.executeChange(apiRecordUuid); } };
+    if(st === "implementing") return { label: "Mark implemented", run: function(){ return window.NULLTickets.updateChange(apiRecordUuid, {status: "implemented"}); } };
+    return null;
+  }
+  function apiRenderChangeApprovals(){
+    var body = $("approvalBody");
+    if(!body) return;
+    var rows = apiChangeApprovals || [];
+    var h = "";
+    if(rows.length){
+      h += rows.map(function(a){
+        var dec = a.status === "approved" ? "Approved" : a.status === "rejected" ? "Rejected" : "Pending";
+        var who = a.approver_id ? window.NULLTickets.displayName(a.approver_id) : "Unassigned approver";
+        var when = window.NULLTickets.relTime(a.decision_at || a.created_at);
+        return '<div class="d-row"><span>' + esc(dec) + ' by ' + esc(who) + '</span><span class="dim">' + esc(when) + (a.comment ? ' · ' + esc(a.comment) : '') + '</span></div>';
+      }).join("");
+    }
+    if(apiChange.status === "pending_approval"){
+      h += '<div class="d-note">This change is awaiting a decision.</div>';
+      h += '<div class="d-inline-form"><button type="button" class="btn-primary" id="btnApprove">Approve</button><button type="button" class="btn-ghost" id="btnReject">Reject</button></div>';
+    } else if(!rows.length){
+      h += '<p class="d-empty">No approvals recorded for this change.</p>';
+    }
+    body.innerHTML = h;
+    var ap = $("btnApprove");
+    if(ap) ap.addEventListener("click", function(){
+      window.NULLTickets.approveChange(apiRecordUuid, "").then(function(){ return apiReloadChange(); })
+        .then(function(){ toast("Change " + apiChange.number + " approved."); })
+        .catch(function(err){ toast("Could not approve: " + window.NULLTickets.errMessage(err)); });
+    });
+    var rj = $("btnReject");
+    if(rj) rj.addEventListener("click", function(){
+      window.NULLTickets.rejectChange(apiRecordUuid, "").then(function(){ return apiReloadChange(); })
+        .then(function(){ toast("Change " + apiChange.number + " rejected. It is back to draft."); })
+        .catch(function(err){ toast("Could not reject: " + window.NULLTickets.errMessage(err)); });
+    });
+  }
+  function apiRenderChangeTasks(){
+    var panel = $("tab-tasks");
+    if(!panel) return;
+    var section = panel.querySelector("section");
+    if(!section) return;
+    var rows = apiChangeTasks || [];
+    var h = '<h2>Tasks (' + rows.length + ')</h2>';
+    if(!rows.length){
+      h += '<p class="d-empty">No tasks recorded for this change.</p>';
+    } else {
+      h += rows.map(function(t){
+        var who = t.assignee_id ? window.NULLTickets.displayName(t.assignee_id) : "Unassigned";
+        return '<div class="d-row"><span>' + esc(t.title) + '</span><span class="dim">' + esc(t.status) + ' · ' + esc(who) + '</span></div>';
+      }).join("");
+    }
+    section.innerHTML = h;
+  }
+  function apiWireChangeButtons(){
+    apiCloneReplace("btnAssign", apiOpenRecordAssign);
+    apiCloneReplace("btnReassign", apiOpenRecordAssign);
+    apiCloneReplace("btnEscalate", function(){
+      var ladder = { low:"medium", medium:"high" };
+      var next = ladder[String(apiChange.risk || "medium").toLowerCase()];
+      if(!next){ toast("Risk is already at the highest level."); return; }
+      window.NULLTickets.updateChange(apiRecordUuid, {risk: next}).then(function(){ return apiReloadChange(); })
+        .then(function(){ toast("Risk escalated to " + window.NULLTickets.cap(next) + "."); })
+        .catch(function(err){ toast("Could not escalate: " + window.NULLTickets.errMessage(err)); });
+    });
+    var next = apiChangeNextStep();
+    var resBtn = $("btnResolve");
+    if(next){
+      if(resBtn) resBtn.textContent = next.label;
+      apiCloneReplace("btnResolve", function(){
+        next.run().then(function(){ return apiReloadChange(); })
+          .then(function(){ toast("Change " + apiChange.number + " advanced."); })
+          .catch(function(err){ toast("Could not advance: " + window.NULLTickets.errMessage(err)); });
+      });
+    } else {
+      if(resBtn){ resBtn.disabled = true; resBtn.textContent = window.NULLTickets.changeStatusLabel(apiChange.status); }
+      apiCloneReplace("btnResolve", function(){ toast("No further step is available for this change."); });
+    }
+    apiCloneReplace("btnUpdate", function(e){
+      e.stopPropagation();
+      var m = $("updateMenu");
+      if(!m.hidden){ closeMenu(); return; }
+      var opts = CHANGE_PATCH_TRANSITIONS[apiChange.status] || [];
+      var h = '<div class="mh">Set status</div>';
+      if(!opts.length) h += '<div class="d-note">No status changes are available from this state.</div>';
+      opts.forEach(function(o){
+        h += '<button type="button" data-status="' + o + '">' + esc(window.NULLTickets.changeStatusLabel(o)) + (apiChange.status === o ? ' &nbsp;&#10003;' : '') + '</button>';
+      });
+      m.innerHTML = h;
+      m.hidden = false;
+      $("btnUpdate").setAttribute("aria-expanded", "true");
+      m.querySelectorAll("[data-status]").forEach(function(b){
+        b.addEventListener("click", function(){
+          var v = b.getAttribute("data-status");
+          closeMenu();
+          window.NULLTickets.updateChange(apiRecordUuid, {status: v}).then(function(){ return apiReloadChange(); })
+            .then(function(){ toast("Change " + apiChange.number + " is now " + window.NULLTickets.changeStatusLabel(v) + "."); })
+            .catch(function(err){ toast("Could not update status: " + window.NULLTickets.errMessage(err)); });
+        });
+      });
+    });
+    apiCloneReplace("btnAddNote", function(){ toast("Notes are not saved to the backend for changes yet."); });
+    apiCloneReplace("btnSendNote", function(){ toast("Notes are not saved to the backend for changes yet."); });
+    apiCloneReplace("btnLink", function(){ toast("Linking records is not connected to the backend in this build."); });
+    apiDisableComposer("change");
+    apiRenderChangeApprovals();
+    apiRenderChangeTasks();
+  }
+  function apiSetNotFound(title, text, href, linkText){
+    var nf = $("notFound");
+    if(!nf) return;
+    var h2 = nf.querySelector("h2");
+    if(h2) h2.textContent = title;
+    var p = nf.querySelector("p");
+    if(p) p.textContent = text;
+    var a = nf.querySelector("a");
+    if(a){ a.href = href; a.textContent = linkText; }
+  }
+  function apiEnterProblem(){
+    if(window.NULLTickets.applyNavGating()) return;
+    window.NULLTickets.initBell();
+    apiMode = true;
+    apiSetNotFound("Problem not found", "No problem with that number exists in this organization, or you do not have permission to view it.", "null-itsm-problem-management.html", "Back to Problems");
+    apiLoadProblem().catch(function(err){
+      render();
+      toast("Could not load the problem: " + window.NULLTickets.errMessage(err));
+    });
+  }
+  function apiEnterChange(){
+    if(window.NULLTickets.applyNavGating()) return;
+    window.NULLTickets.initBell();
+    apiMode = true;
+    apiSetNotFound("Change not found", "No change with that number exists in this organization, or you do not have permission to view it.", "null-itsm-changes.html", "Back to Changes");
+    apiLoadChange().catch(function(err){
+      render();
+      toast("Could not load the change: " + window.NULLTickets.errMessage(err));
+    });
+  }
   function apiEnter(){
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
@@ -1483,7 +1902,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   (function bootDetailApi(){
     if(window.NULLTickets){
       window.NULLTickets.whenReady(function(st){
-        if(st === "api" && apiIsTicketId()) apiEnter();
+        if(st === "api" && apiIsProblemId()) apiEnterProblem();
+        else if(st === "api" && apiIsChangeId()) apiEnterChange();
+        else if(st === "api" && apiIsTicketId()) apiEnter();
         else if(st === "down") window.NULLTickets.showApiBanner("down");
         else if(st === "signedout") window.NULLTickets.showApiBanner("signedout");
       });
