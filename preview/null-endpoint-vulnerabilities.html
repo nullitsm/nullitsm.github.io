@@ -128,6 +128,28 @@ textarea{min-height:70px}
 #notif-panel li:last-child{border-bottom:none}
 .hidden{display:none!important}
 @media(max-width:860px){.shell{grid-template-columns:1fr}.grid,.formgrid{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--side-line)}main{padding:10px 10px 24px}}
+
+/* Appended Dec 10 reconciliation: missing shared-shell selectors from null-endpoint-threats-shared.css (used by this page: .banner .big span, .menu p; rest added for parity with the shared shell). */
+.topbar{display:flex;align-items:center;gap:10px;background:var(--black);color:#fff;padding:7px 14px;flex-wrap:wrap}
+.topbar .sp{flex:1}
+.topbar input[type=search]{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:2px;padding:6px 9px;font:inherit;font-size:12px;width:230px}
+.topbar select{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:2px;padding:6px;font:inherit;font-size:12px}
+.topbar a{color:#ddd;font-size:12px;text-decoration:none}
+.topbar a:hover{color:#fff}
+.iconbtn{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:2px;padding:6px 9px;cursor:pointer;font-size:12px}
+.iconbtn .n{background:var(--verm);border-radius:10px;padding:0 6px;font-size:11px;font-weight:700;margin-left:4px}
+.profile{position:relative}
+.profile>button{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:2px;padding:6px 9px;cursor:pointer;font-size:12px}
+.menu p{font-size:12px;margin:4px 8px;color:var(--ink2)}
+.signout{background:none;border:1px solid #555;color:#fff;border-radius:2px;padding:6px 10px;cursor:pointer;font-size:12px}
+.banner .big span{font-size:12px;font-weight:600}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:5px;flex-wrap:wrap}
+.steps li{font-size:11px;font-weight:700;padding:6px 10px;border:1px solid var(--line2);border-radius:2px;color:var(--muted);background:#fff}
+.steps li.on{background:var(--jade-deep);color:#fff;border-color:var(--jade-deep)}
+.steps li.done{background:var(--jade-pale);color:var(--jade-deep);border-color:var(--jade)}
+.steps li.blocked{opacity:.55}
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.foot{margin-top:14px;font-size:11px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);padding-top:10px}
 </style>
 </head>
 <body>
