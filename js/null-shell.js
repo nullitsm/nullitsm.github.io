@@ -79,7 +79,8 @@
       { label: 'Requests', href: 'null-itsm-requests.html' },
       { label: 'Knowledge Base', href: 'null-itsm-knowledge-base.html' },
       { label: 'Service Catalog', href: 'null-itsm-service-catalog.html' },
-      { label: 'Problem Management', href: 'null-itsm-problem-management.html' }
+      { label: 'Problem Management', href: 'null-itsm-problem-management.html' },
+      { label: 'Service Levels', href: 'null-itsm-sla.html' }
     ] }],
     endpoints: [{ section: 'IT Operations', items: [
       { label: 'Endpoints', href: 'null-itsm-endpoints.html' },

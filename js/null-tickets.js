@@ -578,6 +578,62 @@
   function analyticsOverview(days) {
     return req(q(API + "/analytics/overview", { days: days || 30 }));
   }
+
+  /* ---------------- service level management ---------------- */
+  function listBusinessHours() {
+    return req(API + "/sla/business-hours");
+  }
+  function createBusinessHours(body) {
+    return req(API + "/sla/business-hours", { method: "POST", body: body });
+  }
+  function updateBusinessHours(id, body) {
+    return req(API + "/sla/business-hours/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteBusinessHours(id) {
+    return req(API + "/sla/business-hours/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function setDefaultBusinessHours(id) {
+    return req(API + "/sla/business-hours/" + encodeURIComponent(id) + "/set-default", { method: "POST", body: {} });
+  }
+  function listSlaPolicies() {
+    return req(API + "/sla/policies");
+  }
+  function createSlaPolicy(body) {
+    return req(API + "/sla/policies", { method: "POST", body: body });
+  }
+  function updateSlaPolicy(id, body) {
+    return req(API + "/sla/policies/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteSlaPolicy(id) {
+    return req(API + "/sla/policies/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function setDefaultSlaPolicy(id) {
+    return req(API + "/sla/policies/" + encodeURIComponent(id) + "/set-default", { method: "POST", body: {} });
+  }
+  function listSlaBreaches(params) {
+    return req(q(API + "/sla/breaches", params || {}));
+  }
+  function acknowledgeSlaBreach(id) {
+    return req(API + "/sla/breaches/" + encodeURIComponent(id) + "/acknowledge", { method: "POST", body: {} });
+  }
+  function resolveSlaBreach(id) {
+    return req(API + "/sla/breaches/" + encodeURIComponent(id) + "/resolve", { method: "POST", body: {} });
+  }
+  function listEscalationRules() {
+    return req(API + "/sla/escalation-rules");
+  }
+  function createEscalationRule(body) {
+    return req(API + "/sla/escalation-rules", { method: "POST", body: body });
+  }
+  function updateEscalationRule(id, body) {
+    return req(API + "/sla/escalation-rules/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteEscalationRule(id) {
+    return req(API + "/sla/escalation-rules/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function listEscalationEvents(ruleId) {
+    return req(API + "/sla/escalation-rules/" + encodeURIComponent(ruleId) + "/events");
+  }
   function unreadCount() {
     return req(API + "/notifications/unread-count").then(function (d) {
       if (d && typeof d.unread === "number") return d.unread;
@@ -788,6 +844,7 @@
     "null-itsm-changes.html": "changes",
     "null-itsm-problem-management.html": "problems",
     "null-itsm-analytics.html": "reports",
+    "null-itsm-sla.html": "sla",
     "null-itsm-platform-settings.html": "organizations",
     "null-itsm-assignment-groups.html": "assignment_groups",
     "null-itsm-organization-users.html": "users",
@@ -797,6 +854,7 @@
     knowledge_base: "Knowledge Base", endpoints: "Endpoints", patching: "Patching",
     vulnerabilities: "Vulnerabilities", assets: "CMDB", changes: "Changes",
     problems: "Problem Management", reports: "Reports & Analytics",
+    sla: "Service Level Management",
     organizations: "Platform Settings", assignment_groups: "Assignment Groups",
     users: "Organization Users",
   };
@@ -2096,6 +2154,24 @@
   NS.removeGroupMember = removeGroupMember;
   NS.dashboardsMe = dashboardsMe;
   NS.analyticsOverview = analyticsOverview;
+  NS.listBusinessHours = listBusinessHours;
+  NS.createBusinessHours = createBusinessHours;
+  NS.updateBusinessHours = updateBusinessHours;
+  NS.deleteBusinessHours = deleteBusinessHours;
+  NS.setDefaultBusinessHours = setDefaultBusinessHours;
+  NS.listSlaPolicies = listSlaPolicies;
+  NS.createSlaPolicy = createSlaPolicy;
+  NS.updateSlaPolicy = updateSlaPolicy;
+  NS.deleteSlaPolicy = deleteSlaPolicy;
+  NS.setDefaultSlaPolicy = setDefaultSlaPolicy;
+  NS.listSlaBreaches = listSlaBreaches;
+  NS.acknowledgeSlaBreach = acknowledgeSlaBreach;
+  NS.resolveSlaBreach = resolveSlaBreach;
+  NS.listEscalationRules = listEscalationRules;
+  NS.createEscalationRule = createEscalationRule;
+  NS.updateEscalationRule = updateEscalationRule;
+  NS.deleteEscalationRule = deleteEscalationRule;
+  NS.listEscalationEvents = listEscalationEvents;
   NS.unreadCount = unreadCount;
   NS.listNotifications = listNotifications;
   NS.markRead = markRead;
