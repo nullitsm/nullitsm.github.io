@@ -542,11 +542,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   <div id="tab-attachments" hidden>
     <section class="d-panel">
       <h2>Attachments (<span id="cAttach2">0</span>)</h2>
-      <p class="psub">Files are recorded by name only. On this static demo site there is no server to store file content &mdash; the file itself is not uploaded or kept.</p>
+      <p class="psub" id="attachNote">Files are recorded by name only. On this static demo site there is no server to store file content, so the file itself is not uploaded or kept and there is nothing to download.</p>
       <div id="attachList"></div>
       <div class="d-inline-form d-file">
         <input type="file" id="fileInput" aria-label="Choose a file to record">
-        <span>Recording an attachment saves its name, size, type and time &mdash; not the file content.</span>
+        <span id="attachHint">Recording an attachment saves its name, size, type and time &mdash; not the file content.</span>
       </div>
     </section>
   </div>
@@ -616,6 +616,16 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function toast(msg){ var el=$("toast"); if(!el) return; el.textContent=msg; el.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(function(){ el.classList.remove("show"); },3000); }
   function me(){ try{ var raw=sessionStorage.getItem("null-itsm-session"); if(raw){ var s=JSON.parse(raw); return s.user||s.username||s.name||"J. McQuiller"; } }catch(e){} return "J. McQuiller"; }
   function fmtSize(b){ if(b<1024) return b+" B"; if(b<1048576) return (b/1024).toFixed(1)+" KB"; return (b/1048576).toFixed(1)+" MB"; }
+  function canDeleteAttachment(a){
+    if(!apiMode || !a || !a.id) return false;
+    if(apiMyId && a.uploadedById && String(a.uploadedById) === String(apiMyId)) return true;
+    var nt = window.NULLTickets;
+    if(!nt || !nt.hasPerm) return false;
+    if(nt.hasPerm("*")) return true;
+    if(shape === "problem") return nt.hasPerm("problems:manage");
+    if(shape === "change") return nt.hasPerm("changes:create");
+    return nt.hasPerm("tickets:update");
+  }
 
   /* ---------- URL params ---------- */
   function qp(name){ var m=new RegExp("[?&]"+name+"=([^&]*)").exec(location.search); return m?decodeURIComponent(m[1].replace(/\+/g," ")):""; }
@@ -1068,12 +1078,27 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }
 
     /* attachments */
+    var attachNote = $("attachNote"), attachHint = $("attachHint");
+    if(attachNote) attachNote.textContent = apiMode
+      ? "Files are stored with this record. Download returns the stored file. Delete removes the file and its record permanently; the audit entry remains."
+      : "Files are recorded by name only. On this static demo site there is no server to store file content, so the file itself is not uploaded or kept and there is nothing to download.";
+    if(attachHint) attachHint.textContent = apiMode
+      ? "Up to 1 MB. Upload fails honestly when storage is not configured."
+      : "Recording an attachment saves its name, size, type and time, not the file content.";
     var al = $("attachList");
     if(!rec.attachments.length){
       al.innerHTML = '<p class="d-empty">No attachments recorded for this record.</p>';
     } else {
       al.innerHTML = rec.attachments.map(function(a){
-        return '<div class="d-att"><span class="nm">' + esc(a.name) + '</span><span class="meta">' + esc(a.type || "file") + ' &middot; ' + esc(fmtSize(a.size)) + ' &middot; recorded by ' + esc(a.by) + ' &middot; ' + esc(a.at) + '</span></div>';
+        var actions = "";
+        if(apiMode && a.id){
+          actions = '<span style="margin-left:auto;display:flex;gap:6px">' +
+            '<button type="button" class="btn-ghost" data-download-attachment="' + esc(a.id) + '" data-attachment-name="' + esc(a.name) + '">Download</button>' +
+            (canDeleteAttachment(a)
+              ? '<button type="button" class="btn-ghost" data-delete-attachment="' + esc(a.id) + '" data-attachment-name="' + esc(a.name) + '">Delete</button>'
+              : "") + '</span>';
+        }
+        return '<div class="d-att"><span class="nm">' + esc(a.name) + '</span><span class="meta">' + esc(a.type || "file") + ' &middot; ' + esc(fmtSize(a.size)) + ' &middot; recorded by ' + esc(a.by) + ' &middot; ' + esc(a.at) + '</span>' + actions + '</div>';
       }).join("");
     }
 
@@ -2078,10 +2103,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       render();
       apiPopulateLinkSelect("ticket", apiUuid, graph);
     }).catch(function(){ /* related links stay empty on failure */ });
-    window.NULLTickets.req("/api/v1/tickets/" + encodeURIComponent(apiUuid) + "/attachments").then(function(rows){
+    window.NULLTickets.listTicketAttachments(apiUuid).then(function(rows){
       rec.attachments = (rows || []).map(function(a){
-        return {name: a.filename || a.name || "attachment", size: a.size_bytes || a.size || 0,
-          type: a.content_type || a.type || "file", by: a.uploaded_by_name || a.uploaded_by || "—",
+        return {id: a.id, uploadedById: a.uploaded_by_id || null,
+          name: a.filename || a.name || "attachment", size: a.size_bytes || a.size || 0,
+          type: a.content_type || a.type || "file",
+          by: a.uploaded_by_name || window.NULLTickets.displayName(a.uploaded_by_id) || "—",
           at: window.NULLTickets.relTime(a.created_at)};
       });
       render();
@@ -2319,7 +2346,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     "change.executed": "Change execution started.",
     "change.rolled_back": "Change rolled back.",
     "record.note_added": "Note added.",
-    "record.attachment_created": "Attachment recorded."
+    "record.attachment_created": "Attachment recorded.",
+    "record.attachment_downloaded": "Attachment downloaded.",
+    "record.attachment_deleted": "Attachment deleted."
   };
   function apiAuditToActivity(rows){
     var entries = (rows || []).slice();
@@ -2435,7 +2464,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   function apiAttachmentsMap(rows){
     return (rows || []).map(function(a){
-      return { name: a.filename || "attachment", size: a.size_bytes || 0,
+      return { id: a.id, uploadedById: a.uploaded_by_id || null,
+        name: a.filename || "attachment", size: a.size_bytes || 0,
         type: a.content_type || "file",
         by: a.uploaded_by_name || "—",
         at: window.NULLTickets.relTime(a.created_at) };
@@ -2485,6 +2515,38 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       });
       sel.innerHTML = count ? opts :
         '<option disabled>No other records to link in this organization.</option>';
+    });
+  }
+  var deleteAttachmentModal = null;
+  function openDeleteAttachmentDialog(attachmentId, name, parentId, reloadFn){
+    if(deleteAttachmentModal){ deleteAttachmentModal.remove(); deleteAttachmentModal = null; }
+    var wrap = document.createElement("div");
+    wrap.className = "modal-wrap";
+    wrap.style.display = "flex";
+    wrap.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Delete attachment">' +
+      '<h2>Delete attachment</h2><p class="msub">Delete "' + esc(name) + '" permanently? ' +
+      'The stored file and its attachment record are removed and cannot be recovered. ' +
+      'The audit entry remains.</p>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+      '<button type="button" class="btn-ghost" id="daCancel">Cancel</button>' +
+      '<button type="button" class="btn-primary" id="daDelete">Delete attachment</button></div></div>';
+    document.body.appendChild(wrap);
+    deleteAttachmentModal = wrap;
+    function close(){ wrap.remove(); deleteAttachmentModal = null; }
+    wrap.querySelector("#daCancel").addEventListener("click", close);
+    wrap.addEventListener("click", function(e){ if(e.target === wrap) close(); });
+    wrap.querySelector("#daDelete").addEventListener("click", function(){
+      var btn = wrap.querySelector("#daDelete");
+      btn.disabled = true;
+      var call = (shape === "problem" || shape === "change")
+        ? window.NULLTickets.deleteRecordAttachment(shape, parentId, attachmentId)
+        : window.NULLTickets.deleteTicketAttachment(parentId, attachmentId);
+      call.then(function(){ close(); return reloadFn(); })
+        .then(function(){ toast("Attachment deleted: " + name); })
+        .catch(function(err){
+          toast("Could not delete the attachment: " + window.NULLTickets.errMessage(err));
+          btn.disabled = false;
+        });
     });
   }
   function apiWireRecordExtras(kind, uuid, reloadFn, graph){
@@ -2547,10 +2609,32 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(!apiUnlinkWired){
       apiUnlinkWired = true;
       document.addEventListener("click", function(e){
-        var b = e.target.closest ? e.target.closest("[data-unlink]") : null;
-        if(!b || !apiMode) return;
+        if(!apiMode || !e.target.closest) return;
         var reload = shape === "problem" ? apiReloadProblem :
           shape === "change" ? apiReloadChange : apiReload;
+        var parentId = (shape === "problem" || shape === "change") ? apiRecordUuid : apiUuid;
+        var dl = e.target.closest("[data-download-attachment]");
+        if(dl){
+          dl.disabled = true;
+          var dlCall = (shape === "problem" || shape === "change")
+            ? window.NULLTickets.downloadRecordAttachment(shape, parentId, dl.getAttribute("data-download-attachment"))
+            : window.NULLTickets.downloadTicketAttachment(parentId, dl.getAttribute("data-download-attachment"));
+          dlCall.then(function(payload){
+            window.NULLTickets.saveAttachmentDownload(payload);
+            toast("Downloaded " + (payload.filename || dl.getAttribute("data-attachment-name") || "attachment") + ".");
+          }).catch(function(err){
+            toast("Could not download the file: " + window.NULLTickets.errMessage(err));
+          }).then(function(){ dl.disabled = false; });
+          return;
+        }
+        var del = e.target.closest("[data-delete-attachment]");
+        if(del){
+          openDeleteAttachmentDialog(del.getAttribute("data-delete-attachment"),
+            del.getAttribute("data-attachment-name") || "this attachment", parentId, reload);
+          return;
+        }
+        var b = e.target.closest("[data-unlink]");
+        if(!b) return;
         window.NULLTickets.deleteLink(b.getAttribute("data-unlink"))
           .then(function(){ return reload(); })
           .then(function(){ toast("Link removed."); })

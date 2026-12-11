@@ -298,12 +298,24 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   </div>
 </div>
 
+<div class="modal-wrap" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal">
+    <h2 id="confirmTitle">Confirm</h2>
+    <p class="modal-sub" id="confirmText"></p>
+    <div class="toolbar" style="justify-content:flex-end;margin-top:12px">
+      <button type="button" class="btn" data-close="confirmModal">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirmSave">Confirm</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function () {
   "use strict";
   var apiMode = false;
   var canManage = false;
+  var myId = null;
+  var pendingConfirm = null;
   var canLink = false;
   var canReadLinks = false;
   var loadSeq = 0;
@@ -504,12 +516,21 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     $("noteComposer").hidden = !canManage;
 
     $("attachmentsBody").innerHTML = detail.attachments.length
-      ? tableHtml(["File", "Size", "Uploaded by", "When"], detail.attachments.map(function (a) {
+      ? tableHtml(["File", "Size", "Uploaded by", "When", "Actions"], detail.attachments.map(function (a) {
+          var canDelete = canManage || (myId && a.uploaded_by_id &&
+            String(a.uploaded_by_id) === String(myId));
+          var act = '<button type="button" class="btn btn-small" data-download-attachment="' +
+            esc(a.id) + '" data-attachment-name="' + esc(a.filename) + '">Download</button>' +
+            (canDelete
+              ? ' <button type="button" class="btn btn-small btn-danger" data-delete-attachment="' +
+                esc(a.id) + '" data-attachment-name="' + esc(a.filename) + '">Delete</button>'
+              : "");
           return "<tr>" +
             '<td data-label="File">' + esc(a.filename) + "</td>" +
             '<td data-label="Size">' + esc(String(a.size_bytes)) + " bytes</td>" +
             '<td data-label="Uploaded by">' + esc(a.uploaded_by_name || "Unknown user") + "</td>" +
-            '<td data-label="When">' + esc(fmtTime(a.created_at)) + "</td></tr>";
+            '<td data-label="When">' + esc(fmtTime(a.created_at)) + "</td>" +
+            '<td data-label="Actions"><div class="row-actions">' + act + "</div></td></tr>";
         }).join(""))
       : emptyRow("No attachments on this incident.");
     $("attachmentComposer").hidden = !canManage;
@@ -648,6 +669,19 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   /* ---------- declare / edit dialog ---------- */
   function openModal(id) { $(id).classList.add("open"); }
   function closeModal(id) { $(id).classList.remove("open"); }
+  function askConfirm(title, text, actionLabel, fn) {
+    $("confirmTitle").textContent = title;
+    $("confirmText").textContent = text;
+    $("confirmSave").textContent = actionLabel;
+    pendingConfirm = fn;
+    openModal("confirmModal");
+  }
+  $("confirmSave").addEventListener("click", function () {
+    var fn = pendingConfirm;
+    pendingConfirm = null;
+    closeModal("confirmModal");
+    if (fn) fn();
+  });
   document.querySelectorAll("[data-close]").forEach(function (btn) {
     btn.addEventListener("click", function () { closeModal(btn.getAttribute("data-close")); });
   });
@@ -821,6 +855,28 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       NT.updateMajorIncident(selectedId, { status: st }).then(function () {
         return afterWrite("Major incident moved to " + (STATUS_LABEL[st] || st) + ".");
       }).catch(writeFailed("update the incident status"));
+    } else if (btn.hasAttribute("data-download-attachment")) {
+      if (!apiMode || !selectedId) { show("Sign in with your NULL account to download attachments. The demo view is read-only."); return; }
+      btn.disabled = true;
+      NT.downloadMajorIncidentAttachment(selectedId, btn.getAttribute("data-download-attachment"))
+        .then(function (payload) {
+          NT.saveAttachmentDownload(payload);
+          show("Downloaded " + (payload.filename || btn.getAttribute("data-attachment-name") || "attachment") + ".");
+        }).catch(writeFailed("download the file"))
+        .then(function () { btn.disabled = false; });
+    } else if (btn.hasAttribute("data-delete-attachment")) {
+      if (!apiMode || !selectedId) { show("Sign in with your NULL account to delete attachments. The demo view is read-only."); return; }
+      var attId = btn.getAttribute("data-delete-attachment");
+      var attName = btn.getAttribute("data-attachment-name") || "this attachment";
+      askConfirm("Delete attachment",
+        'Delete "' + attName + '" permanently? The stored file and its attachment record are removed and cannot be recovered. The audit entry remains.',
+        "Delete attachment",
+        function () {
+          NT.deleteMajorIncidentAttachment(selectedId, attId).then(function () {
+            show("Attachment deleted: " + attName);
+            return loadDetail(selectedId);
+          }).catch(writeFailed("delete the attachment"));
+        });
     } else if (btn.hasAttribute("data-unlink")) {
       if (!canLink) { show("Your role cannot remove related-record links."); return; }
       NT.deleteLink(btn.getAttribute("data-unlink")).then(function () {
@@ -844,7 +900,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         if (window.NULLTickets.applyNavGating()) return;
         window.NULLTickets.initBell();
         window.NULLTickets.me().then(function (me) {
-          canManage = window.NULLTickets.hasPerm("incidents:manage");
+          myId = me.user_id;
+          canManage = window.NULLTickets.hasPerm("incidents:manage") ||
+            window.NULLTickets.hasPerm("*");
           canLink = window.NULLTickets.hasPerm("links:manage");
           canReadLinks = window.NULLTickets.hasPerm("links:read") || canLink;
           if (!canManage) {
