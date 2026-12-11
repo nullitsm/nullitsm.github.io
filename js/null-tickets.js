@@ -484,6 +484,48 @@
       method: "POST", body: body,
     });
   }
+  /* Attachment download/delete. Download returns JSON base64 (the
+     frozen API client parses JSON only); saveAttachmentDownload
+     turns that payload into a real browser download. Delete is
+     uploader-or-upload-permission on the backend. */
+  function downloadRecordAttachment(kind, id, attachmentId) {
+    return req(API + "/" + kind + "s/" + encodeURIComponent(id) +
+      "/attachments/" + encodeURIComponent(attachmentId) + "/download");
+  }
+  function deleteRecordAttachment(kind, id, attachmentId) {
+    return req(API + "/" + kind + "s/" + encodeURIComponent(id) +
+      "/attachments/" + encodeURIComponent(attachmentId), { method: "DELETE" });
+  }
+  function listTicketAttachments(id) {
+    return req(API + "/tickets/" + encodeURIComponent(id) + "/attachments");
+  }
+  function createTicketAttachment(id, body) {
+    return req(API + "/tickets/" + encodeURIComponent(id) + "/attachments", {
+      method: "POST", body: body,
+    });
+  }
+  function downloadTicketAttachment(id, attachmentId) {
+    return req(API + "/tickets/" + encodeURIComponent(id) +
+      "/attachments/" + encodeURIComponent(attachmentId) + "/download");
+  }
+  function deleteTicketAttachment(id, attachmentId) {
+    return req(API + "/tickets/" + encodeURIComponent(id) +
+      "/attachments/" + encodeURIComponent(attachmentId), { method: "DELETE" });
+  }
+  function saveAttachmentDownload(payload) {
+    var binary = atob(payload.content_base64 || "");
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    var blob = new Blob([bytes], { type: payload.content_type || "application/octet-stream" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = payload.filename || "attachment";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
   function linkGraph(entityType, entityId) {
     return req(q(API + "/links/graph", { entity_type: entityType, entity_id: entityId }));
   }
@@ -666,6 +708,14 @@
     return req(API + "/problems/incidents/" + encodeURIComponent(id) + "/attachments", {
       method: "POST", body: body,
     });
+  }
+  function downloadMajorIncidentAttachment(id, attachmentId) {
+    return req(API + "/problems/incidents/" + encodeURIComponent(id) +
+      "/attachments/" + encodeURIComponent(attachmentId) + "/download");
+  }
+  function deleteMajorIncidentAttachment(id, attachmentId) {
+    return req(API + "/problems/incidents/" + encodeURIComponent(id) +
+      "/attachments/" + encodeURIComponent(attachmentId), { method: "DELETE" });
   }
 
   /* ---------------- workflows + automation ---------------- */
@@ -2381,6 +2431,13 @@
   NS.createRecordNote = createRecordNote;
   NS.listRecordAttachments = listRecordAttachments;
   NS.createRecordAttachment = createRecordAttachment;
+  NS.downloadRecordAttachment = downloadRecordAttachment;
+  NS.deleteRecordAttachment = deleteRecordAttachment;
+  NS.listTicketAttachments = listTicketAttachments;
+  NS.createTicketAttachment = createTicketAttachment;
+  NS.downloadTicketAttachment = downloadTicketAttachment;
+  NS.deleteTicketAttachment = deleteTicketAttachment;
+  NS.saveAttachmentDownload = saveAttachmentDownload;
   NS.linkGraph = linkGraph;
   NS.createLink = createLink;
   NS.deleteLink = deleteLink;
@@ -2433,6 +2490,8 @@
   NS.createMajorIncidentNote = createMajorIncidentNote;
   NS.listMajorIncidentAttachments = listMajorIncidentAttachments;
   NS.createMajorIncidentAttachment = createMajorIncidentAttachment;
+  NS.downloadMajorIncidentAttachment = downloadMajorIncidentAttachment;
+  NS.deleteMajorIncidentAttachment = deleteMajorIncidentAttachment;
   NS.listWorkflows = listWorkflows;
   NS.createWorkflow = createWorkflow;
   NS.updateWorkflow = updateWorkflow;
