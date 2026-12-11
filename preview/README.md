@@ -30,14 +30,14 @@ alerts, or keys were invented. No Service data appears on any page.
 | 6 | Configuration management: registry, custom scripts, firewall, drive mapping, USB restrictions, security baselines | `preview/null-endpoint-configurations.html` | Built |
 | 7 | Hardware and software inventory: device records, hardware specs, installed applications, licenses, OS, ownership | `preview/null-endpoint-inventory.html` | Built |
 | 8 | Remote access and troubleshooting: remote desktop, diagnostics, system tools, connection history, session management | `preview/null-endpoint-remote.html` | Built |
-| 9 | Application control: allowlisting, blocklisting, groups, execution policies, privilege management | `preview/null-endpoint-application-control.html` | Built |
+| 9 | Application control: allowlisting, blocklisting, groups, execution policies, privilege management, discovery and categorisation, Strict Mode, child-process control, just-in-time access, conditional access (preview UI only, see depth cycle 1) | `preview/null-endpoint-application-control.html` | Built |
 | 10 | Endpoint privilege management: local admin accounts, elevation, exceptions, least-privilege | `preview/null-endpoint-privilege.html` | Built |
 | 11 | Device control: removable storage, trusted devices, blocked peripherals, policies, temporary access | `preview/null-endpoint-device-control.html` | Built |
 | 12 | Endpoint DLP: sensitive file transfers, removable storage permissions, encryption, file activity | `preview/null-endpoint-dlp.html` | Built |
 | 13 | BitLocker management: encryption status, policies, recovery keys | `preview/null-endpoint-bitlocker.html` | Built |
 | 14 | MDM: mobile enrollment, profiles, app management, compliance, remote actions | `preview/null-endpoint-mdm.html` | Built |
 | 15 | OS imaging and deployment: image repositories, templates, driver management, monitoring | `preview/null-endpoint-os-deployment.html` | Built |
-| 16 | EDR: alerts, behavioral detections, incident timelines, process relationships, response actions | `preview/null-endpoint-edr.html` | Built |
+| 16 | EDR: alerts, behavioral detections, incident timelines, process relationships, response actions, engine status and design, telemetry schema and explorer, 30-day retention and threat hunting, insights, threat intel, playbooks, ransomware recovery, patch-driven remediation (preview UI only, see depth cycle 1) | `preview/null-endpoint-edr.html` | Built |
 
 ## References - what was viewed, what was not
 
@@ -77,7 +77,7 @@ wizard steps, desktop and mobile overflow). That is an open item for the parent 
 
 | Module | NULL file | Status |
 |--------|-----------|--------|
-| Browser Security: browser policies, extensions, restrictions, inventory | `preview/null-endpoint-browser-security.html` | Built |
+| Browser Security: browser policies, extensions, restrictions, inventory, web and download filters, lockdown and isolation, traffic routing, runtime rules, customisation, compliance view (preview UI only, see depth cycle 1) | `preview/null-endpoint-browser-security.html` | Built |
 | DEX: device health, performance monitoring, proactive remediation | `preview/null-endpoint-dex.html` | Built |
 | ZTNA: device posture, access policies, protected resources | `preview/null-endpoint-ztna.html` | Built |
 | Administration: users, roles, scopes, integrations, licensing, platform settings | `preview/null-endpoint-admin.html` | Built |
@@ -228,3 +228,47 @@ Built locally in a copy of this preview set. Nothing pushed or merged in this cy
 - New page `preview/null-endpoint-ngav.html`: Next-Generation Antivirus with seven tabs (Overview, Detection Layers, MITRE Forensics, Remediation, File Recovery, Coexistence, Credential Protection) covering multi-layered detection, MITRE TTP forensics, contextual remediation, one-click file recovery, coexistence with existing protection, and credential protection. Single-file, inlined CSS matching the EDR page, Jade accent, sortable tables, working in-page search and select filters with row counts, demo policy forms that save nothing.
 - Honest states: no NGAV engine or API is connected, so protected endpoints read 0 of 2 demo, detections, snapshots, credential events, and the remediation queue are empty, coexistence for both demo endpoints is Unknown / Not set / Never checked, and restore stays disabled with no recovery point. Catalog rows (detection layers, technique mapping, remediation actions, credential controls) are labeled demo defaults or reference data, not telemetry. Technique names and IDs follow the public MITRE ATT&CK catalog.
 - Navigation: every page now carries the same 24-link global set in one order (Home, Configurations, Threats and Patches, Vulnerabilities, Deployment Policies, Software Deployment, OS Deployment, Inventory, DEX, MDM, Admin, Role Admin, Tools, Agent, Browsers, Application Control, Privilege, Device Control, Endpoint DLP, BitLocker, EDR, NGAV, ZTNA, Reports). Pages with the More overflow row keep their 10-link primary row and carry the other 14 in More. Device Record stays a drill-down (no global link) and is linked statically from the Inventory sidebar plus the existing in-page record link. Contextual Related links were added from Application Control to Privilege and NGAV, DLP to Device Control and BitLocker, Software Deployment to OS Deployment and Deployment Policies, and Admin to Role-Based Administration.
+
+
+## Endpoint depth cycle 1 (Dec 11, 2026, local copy)
+
+Preview UI deepening for the three thinnest security areas, built locally in a copy of
+this preview set. Nothing pushed or merged in this cycle. Functional status is
+unchanged: every sub-capability below is still missing in the traceability matrix
+(EP-011 to EP-019, EP-034 to EP-048). This cycle adds preview surface only, with
+demo-labeled rows, honest empty states, and backend actions labeled unavailable.
+
+- EDR (`preview/null-endpoint-edr.html`, 12 tabs): Alerts, Engine, Telemetry,
+  Threat Hunting, Insights, Threat Intel, Playbooks, Recovery, Patch Remediation,
+  Incident Timeline, Exclusions, Respond. Engine tab states plainly that no native
+  engine is built and shows the component design plus a demo detection-rule catalog.
+  Telemetry shows the planned event schema and an honestly empty explorer (no events
+  collected). Threat Hunting shows the 30-day retention design and a query builder
+  that composes query text locally; running a hunt is unavailable. Insights keeps
+  AI-assisted insights named only with no generated output, and labels the
+  correlation design as deterministic rules, not AI. Threat Intel lists no connected
+  feed, accepts demo feed rows that are never fetched, and indicator lookup reports
+  unavailable with no verdict. Playbooks are checkable demo definitions; running one
+  is unavailable. Recovery shows no recovery points and restore stays disabled.
+  Patch Remediation is an empty queue linking the Vulnerabilities and Threats and
+  Patches pages.
+- Browser Security (`preview/null-endpoint-browser-security.html`, 10 tabs):
+  Policies, Web and Download Filters, Lockdown and Isolation, Traffic Routing,
+  Runtime Rules, Customisation, Compliance, Extensions, Restrictions, Browser
+  Inventory. Existing restrictions and extensions tabs are kept. Filter, routing,
+  and runtime tables carry labeled demo defaults with working search and select
+  filters and add-row demo forms; address testing reports unavailable with no
+  verdict. Lockdown is a design form; isolation is stated not built with an empty
+  session table. Customisation previews name, start page, and accent locally.
+  Compliance reads Not reported on every check because no browser reports state.
+- Application Control (`preview/null-endpoint-application-control.html`, 8 tabs):
+  Rules, Discovery, Strict Mode, Child Process, Just-in-Time Access, Conditional
+  Access, Application Groups, Create Rule. Existing allow/block rules, groups, and
+  the Privilege Management link are kept. Discovery rows are labeled demo examples,
+  not scanned software, with category filtering. Strict Mode explains Off, Audit,
+  and Strict locally and enforces nothing. Child-process and conditional access
+  tables carry labeled demo defaults with add-row demo forms. Just-in-time requests
+  can be submitted and approved or denied in the page only; no access is granted.
+- All three pages keep the single-file standalone format, inlined CSS, Jade accent,
+  black navigation, and the shared tab, filter, sort, and toast behavior. Sidebar
+  and tab selection stay in sync and the first tab is shown on load.
