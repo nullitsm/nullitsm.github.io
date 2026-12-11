@@ -551,6 +551,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   (function initStore(){
     var stored = loadStored();
     if(stored){
+      /* Legacy demo changes could carry status "new" for the state every
+         other surface calls Draft; normalize so list and detail agree. */
+      stored.forEach(function(c){
+        if(String(c.status || "").toLowerCase() === "new") c.status = "draft";
+      });
       changes = stored;
     } else {
       /* Absent or older-version store: start empty and save the empty v2 store. */
@@ -580,7 +585,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     implemented:null, failed:null, rolled_back:null, closed:null, cancelled:null
   };
   var STATUS_LABEL = {pending:"Pending", approved:"Approved", scheduled:"Scheduled", in_progress:"In Progress", completed:"Completed",
-    draft:"Draft", pending_approval:"Pending Approval", implementing:"In Progress", implemented:"Completed",
+    draft:"Draft", new:"Draft", pending_approval:"Pending Approval", implementing:"In Progress", implemented:"Completed",
     failed:"Failed", rolled_back:"Rolled Back", closed:"Closed", cancelled:"Cancelled"};
 
   /* Row actions mirror the detail page exactly: reject only while a

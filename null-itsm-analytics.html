@@ -359,7 +359,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
         grid-template-columns: repeat(2, 1fr);
         gap: 12px;
       }
-      @media (min-width: 1200px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+      @media (min-width: 1200px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
       .kpi {
         border: 1px solid var(--border);
         background: var(--surface);
@@ -378,6 +378,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
         line-height: 1;
         font-weight: 600;
       }
+      .kpi .kpi-sub { margin-top: 6px; font-size: 11.5px; color: var(--dim); line-height: 1.45; }
       .delta { font-size: 11px; font-weight: 600; white-space: nowrap; }
       .delta.good { color: var(--green); }
       .delta.bad { color: var(--red); }
@@ -701,7 +702,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
                   <p class="eyebrow">Reports &amp; Analytics</p>
                   <h1>Analytics</h1>
                   <p class="sub">Operational insight for service, security, and compliance.</p>
-                  <p class="sub" id="analyticsNote" style="font-weight:700">Live analytics aggregates are not connected yet. Figures below are empty placeholders, not your organization data.</p>
+                  <p class="sub" id="analyticsNote" style="font-weight:700">Demo view: figures below are empty placeholders, not your organization data. Live aggregates load in API mode.</p>
                 </div>
                 <div class="header-controls">
                   <select class="field" id="range" aria-label="Analytics date range">
@@ -957,6 +958,104 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
         var current = "30";
         var searchTerm = "";
+        var apiMode = false;
+        var liveData = null;
+        var loadSeq = 0;
+
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+        function pct(rate) {
+          return rate == null ? "—" : (Math.round(rate * 1000) / 10).toFixed(1) + "%";
+        }
+        function duration(seconds) {
+          if (seconds == null) return "—";
+          if (seconds < 3600) return Math.round(seconds / 60) + " min";
+          var hours = seconds / 3600;
+          return (Math.round(hours * 10) / 10).toFixed(1) + " hrs";
+        }
+        function placeholderView() {
+          var d = DATA[current];
+          return {
+            live: false,
+            label: d.label,
+            volume: d.volume,
+            resolved: 0,
+            resolutionRate: null,
+            firstSeconds: null,
+            firstSample: 0,
+            resolutionSeconds: null,
+            resolutionSample: 0,
+            breachRate: null,
+            breached: 0,
+            evaluated: 0,
+            changeRate: null,
+            changeSuccessful: 0,
+            changeEvaluated: 0,
+            changesAvailable: false,
+            categories: CATS.map(function (cat) {
+              return { name: cat, tickets: 0, share: 0, resolved: 0, rate: null, avgSeconds: null, sample: 0 };
+            }),
+            trend: d.trend,
+            trendLabels: d.trendLabels,
+            groups: []
+          };
+        }
+        function apiView(data) {
+          var s = data.summary || {};
+          var trend = (data.trend || []).map(function (p) { return p.created || 0; });
+          var labels = (data.trend || []).map(function (p) {
+            var parts = String(p.date || "").split("-");
+            return parts.length === 3 ? parts[1] + "/" + parts[2] : String(p.date || "");
+          });
+          if (current === "90") {
+            var weekly = [];
+            var weeklyLabels = [];
+            for (var i = 0; i < trend.length; i += 7) {
+              weekly.push(trend.slice(i, i + 7).reduce(function (a, b) { return a + b; }, 0));
+              weeklyLabels.push(labels[i]);
+            }
+            trend = weekly;
+            labels = weeklyLabels;
+          }
+          return {
+            live: true,
+            label: DATA[current].label,
+            scope: data.scope || "organization",
+            window: data.window || {},
+            volume: s.ticket_volume || 0,
+            resolved: s.tickets_resolved || 0,
+            resolutionRate: s.resolution_rate,
+            firstSeconds: s.avg_first_response_seconds,
+            firstSample: s.first_response_sample_size || 0,
+            resolutionSeconds: s.avg_resolution_seconds,
+            resolutionSample: s.resolution_sample_size || 0,
+            breachRate: s.sla_breach_rate,
+            breached: s.sla_breached_tickets || 0,
+            evaluated: s.sla_evaluated_tickets || 0,
+            changeRate: s.change_success_rate,
+            changeSuccessful: s.change_successful || 0,
+            changeEvaluated: s.change_evaluated || 0,
+            changesAvailable: !!s.changes_available,
+            categories: (data.categories || []).map(function (c) {
+              return {
+                name: c.category, tickets: c.tickets || 0, share: c.share,
+                resolved: c.resolved || 0, rate: c.resolution_rate,
+                avgSeconds: c.avg_resolution_seconds, sample: c.resolution_sample_size || 0
+              };
+            }),
+            trend: trend,
+            trendLabels: labels,
+            groups: (data.assignment_groups || []).map(function (g) {
+              return { name: g.group, tickets: g.tickets || 0, share: g.share, rate: g.resolution_rate };
+            })
+          };
+        }
+        function currentView() {
+          return apiMode && liveData ? apiView(liveData) : placeholderView();
+        }
 
         function fmt(n) { return n.toLocaleString("en-US"); }
         function deltaHTML(value, suffix, invert) {
@@ -993,29 +1092,41 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
         /* ---------- KPIs ---------- */
         function renderKpis(d) {
-          var hasData = d.volume > 0;
           var cards = [
-            { label: "Ticket Volume", value: fmt(d.volume), delta: hasData ? deltaHTML(d.volumeDelta, "%", false) : "" },
-            { label: "Resolution Rate", value: hasData ? overallResolution(d) + "%" : "—", delta: hasData ? deltaHTML(d.resolutionDelta, " pts", false) : "" },
-            { label: "MTTR", value: hasData && d.mttr != null ? d.mttr + " hrs" : "—", delta: hasData ? deltaHTML(d.mttrDelta, "%", true) : "" },
-            { label: "Change Success", value: d.change != null ? d.change + "%" : "—", delta: hasData ? deltaHTML(d.changeDelta, " pts", false) : "" }
+            { label: "Ticket Volume", value: fmt(d.volume),
+              sub: "Tickets created in the " + d.label.toLowerCase() + "." },
+            { label: "Resolution Rate", value: pct(d.resolutionRate),
+              sub: fmt(d.resolved) + " of " + fmt(d.volume) + " created tickets are resolved or closed." },
+            { label: "Avg. First Response", value: duration(d.firstSeconds),
+              sub: d.firstSample ? "Across " + fmt(d.firstSample) + " tickets with a recorded first public reply." : "No recorded first public replies in this window yet." },
+            { label: "Avg. Resolution", value: duration(d.resolutionSeconds),
+              sub: d.resolutionSample ? "Across " + fmt(d.resolutionSample) + " resolved tickets with a recorded resolution time." : "No resolved tickets with a recorded resolution time in this window yet." },
+            { label: "SLA Breach Rate", value: pct(d.breachRate),
+              sub: d.evaluated ? fmt(d.breached) + " of " + fmt(d.evaluated) + " tickets with an evaluated SLA leg breached." : "No tickets with an evaluated SLA leg in this window yet." },
+            { label: "Change Success", value: pct(d.changeRate),
+              sub: !d.live ? "Placeholder. Live change outcomes are not connected in this view."
+                : !d.changesAvailable ? "Your role does not include change read access, so this figure is not shown."
+                : d.changeEvaluated ? fmt(d.changeSuccessful) + " of " + fmt(d.changeEvaluated) + " evaluated change outcomes were implemented. Closed changes are excluded."
+                : "No evaluated change outcomes in this window yet." }
           ];
           document.getElementById("kpiGrid").innerHTML = cards.map(function (c) {
             return '<div class="kpi"><p class="eyebrow">' + c.label + '</p>' +
-              '<p class="value-row"><span class="value">' + c.value + "</span>" + c.delta + "</p></div>";
+              '<p class="value-row"><span class="value">' + c.value + "</span></p>" +
+              '<p class="kpi-sub">' + esc(c.sub) + "</p></div>";
           }).join("");
         }
 
         /* ---------- trend bar chart (hand-authored SVG) ---------- */
         function renderTrend(d) {
           if (!d.volume) {
-            document.getElementById("trendChart").innerHTML = '<p style="color:#6f6455;font-size:13px;margin:0;padding:18px 8px">No ticket activity in this period yet — the trend will appear here once tickets are recorded.</p>';
+            document.getElementById("trendChart").innerHTML = '<p style="color:#6f6455;font-size:13px;margin:0;padding:18px 8px">No tickets were created in this period yet. The trend will appear here once tickets are recorded.</p>';
             document.getElementById("trendCaption").textContent = current === "7" ? "Opened per day" : current === "90" ? "Opened per week" : "Opened per day";
             return;
           }
           var W = 560, H = 236, top = 10, bottom = 26, left = 34, right = 6;
           var plotH = H - top - bottom, plotW = W - left - right;
-          var max = d.trendMax;
+          var peak = Math.max.apply(null, d.trend.concat([0]));
+          var max = Math.max(3, Math.ceil(peak / 3) * 3);
           var ticks = [0, max / 3, (2 * max) / 3, max];
           var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Bar chart of tickets opened over the period">';
           ticks.forEach(function (t) {
@@ -1034,9 +1145,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             svg += '<rect class="bar" data-i="' + i + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) +
               '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + fill + '"><title>' +
               d.trendLabels[i] + ": " + v + " tickets opened</title></rect>";
-            if (n <= 7 || i % 2 === 0 || i === n - 1) {
+            if (n <= 14 || i % 5 === 0 || i === n - 1) {
               svg += '<text x="' + (left + slot * i + slot / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10.5" fill="#6f6455">' +
-                d.trendLabels[i].replace("Day ", "D") + "</text>";
+                esc(d.trendLabels[i]) + "</text>";
             }
           });
           svg += "</svg>";
@@ -1069,47 +1180,46 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         /* ---------- category donut (hand-authored SVG) ---------- */
         function renderDonut(d) {
           var r = 62, c = 2 * Math.PI * r, size = 190;
-          var cts = counts(d);
-          var sum = cts.reduce(function (a, b) { return a + b; }, 0) || 1;
+          var sum = d.categories.reduce(function (a, row) { return a + row.tickets; }, 0) || 1;
           var offset = 0;
           var svg = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 168 168" role="img" aria-label="Donut chart of tickets by category" style="width:100%;height:100%">';
           svg += '<circle cx="84" cy="84" r="' + r + '" fill="none" stroke="#e7dfca" stroke-width="26"/>';
-          cts.forEach(function (count, i) {
-            var frac = count / sum;
+          d.categories.forEach(function (row, i) {
+            var frac = row.tickets / sum;
             var dash = frac * c;
-            svg += '<circle cx="84" cy="84" r="' + r + '" fill="none" stroke="' + DONUT_COLORS[i] +
+            svg += '<circle cx="84" cy="84" r="' + r + '" fill="none" stroke="' + DONUT_COLORS[i % DONUT_COLORS.length] +
               '" stroke-width="26" stroke-dasharray="' + Math.max(dash - 2, 0).toFixed(1) + " " + c.toFixed(1) +
               '" stroke-dashoffset="' + (-offset).toFixed(1) + '" transform="rotate(-90 84 84)"><title>' +
-              CATS[i] + ": " + d.shares[i] + "%</title></circle>";
+              esc(row.name) + ": " + pct(row.share) + "</title></circle>";
             offset += dash;
           });
           svg += "</svg>";
           document.getElementById("donutChart").innerHTML = svg;
           document.getElementById("donutTotal").textContent = fmt(d.volume);
-          document.getElementById("donutLegend").innerHTML = CATS.map(function (cat, i) {
-            return '<li><span class="dot" style="background:' + DONUT_COLORS[i] + '"></span>' +
-              '<span class="cat">' + cat + '</span><span class="pct">' + d.shares[i] + "%</span></li>";
-          }).join("");
+          document.getElementById("donutLegend").innerHTML = d.categories.length ? d.categories.map(function (row, i) {
+            return '<li><span class="dot" style="background:' + DONUT_COLORS[i % DONUT_COLORS.length] + '"></span>' +
+              '<span class="cat">' + esc(row.name) + '</span><span class="pct">' + pct(row.share) + "</span></li>";
+          }).join("") : '<li><span class="cat">No tickets in this window yet.</span></li>';
         }
 
         /* ---------- breakdown table ---------- */
         function renderTable(d) {
-          var cts = counts(d);
-          var res = resolvedCounts(d);
-          var rows = CATS.map(function (cat, i) {
-            if (searchTerm && cat.toLowerCase().indexOf(searchTerm) === -1) return "";
+          var rows = d.categories.map(function (row, i) {
+            if (searchTerm && row.name.toLowerCase().indexOf(searchTerm) === -1) return "";
             return "<tr>" +
-              '<td class="cat-cell" data-label="Category"><span class="swatch" style="background:' + DONUT_COLORS[i] + '"></span>' + cat + "</td>" +
-              '<td data-label="Tickets"><span class="num">' + fmt(cts[i]) + "</span></td>" +
-              '<td data-label="Share"><span class="num">' + d.shares[i] + "%</span></td>" +
-              '<td data-label="Resolved"><span class="num">' + fmt(res[i]) + "</span></td>" +
-              '<td data-label="Resolution"><span class="num">' + rateOf(res[i], cts[i]) + "%</span></td>" +
-              '<td data-label="Avg. Resolution">' + AVG_RES[i] + "</td>" +
+              '<td class="cat-cell" data-label="Category"><span class="swatch" style="background:' + DONUT_COLORS[i % DONUT_COLORS.length] + '"></span>' + esc(row.name) + "</td>" +
+              '<td data-label="Tickets"><span class="num">' + fmt(row.tickets) + "</span></td>" +
+              '<td data-label="Share"><span class="num">' + pct(row.share) + "</span></td>" +
+              '<td data-label="Resolved"><span class="num">' + fmt(row.resolved) + "</span></td>" +
+              '<td data-label="Resolution"><span class="num">' + pct(row.rate) + "</span></td>" +
+              '<td data-label="Avg. Resolution">' + duration(row.avgSeconds) + "</td>" +
               "</tr>";
           }).join("");
-          if (!rows) rows = '<tr class="empty-row"><td colspan="6">No category matches \u201c' + searchTerm.replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }) + '\u201d.</td></tr>';
+          if (!rows) rows = '<tr class="empty-row"><td colspan="6">' +
+            (searchTerm ? "No category matches \u201c" + esc(searchTerm) + "\u201d." : "No tickets in this window yet.") +
+            "</td></tr>";
           document.getElementById("breakdownBody").innerHTML = rows;
-          document.getElementById("breakdownCaption").textContent = fmt(d.volume) + " tickets · " + d.label.toLowerCase();
+          document.getElementById("breakdownCaption").textContent = fmt(d.volume) + " tickets created · " + d.label.toLowerCase();
         }
 
         /* ---------- assignment groups ---------- */
@@ -1119,53 +1229,98 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             return;
           }
           document.getElementById("groupBody").innerHTML = d.groups.map(function (g) {
-            return '<div class="group-row"><div class="top"><span class="gname">' + g[0] + '</span>' +
-              '<span class="gnum">' + fmt(g[1]) + " · " + g[2] + "%</span></div>" +
-              '<div class="bar"><i style="width:' + g[2] * 2 + '%"></i></div>' +
-              '<p class="meta">Resolution rate ' + g[3].toFixed(1) + "%</p></div>";
+            return '<div class="group-row"><div class="top"><span class="gname">' + esc(g.name) + '</span>' +
+              '<span class="gnum">' + fmt(g.tickets) + " · " + pct(g.share) + "</span></div>" +
+              '<div class="bar"><i style="width:' + Math.min(100, Math.max(0, (g.share || 0) * 100)) + '%"></i></div>' +
+              '<p class="meta">Resolution rate ' + pct(g.rate) + "</p></div>";
           }).join("");
         }
 
+        function setNote(text) {
+          var note = document.getElementById("analyticsNote");
+          if (note) note.textContent = text;
+        }
         function render() {
-          var d = DATA[current];
+          var d = currentView();
           renderKpis(d);
           renderTrend(d);
           renderDonut(d);
           renderTable(d);
           renderGroups(d);
-          document.getElementById("footRange").textContent = d.label.toUpperCase();
+          document.getElementById("footRange").textContent = d.label.toUpperCase() + (d.live ? " · UTC" : "");
+        }
+        function loadAnalytics() {
+          var seq = ++loadSeq;
+          var days = current;
+          return window.NULLTickets.analyticsOverview(days).then(function (data) {
+            if (seq !== loadSeq || days !== current) return;
+            liveData = data;
+            var scope = data.scope === "organization" ? "organization-wide"
+              : data.scope === "team" ? "your team scope"
+              : data.scope === "assigned" ? "tickets assigned to or submitted by you"
+              : "your visible ticket scope";
+            setNote("Live organization data for tickets created in the " + DATA[current].label.toLowerCase() +
+              " (UTC calendar days, " + scope + "). Averages and rates show a dash when no ticket qualifies yet.");
+            render();
+          }).catch(function (err) {
+            if (seq !== loadSeq) return;
+            liveData = null;
+            setNote("Live analytics could not be loaded: " + window.NULLTickets.errMessage(err) +
+              " Figures below are empty placeholders, not your organization data.");
+            render();
+          });
         }
 
         document.getElementById("range").addEventListener("change", function (e) {
           current = e.target.value;
-          render();
+          if (apiMode) loadAnalytics();
+          else render();
         });
         /* The old top-bar search is gone; the shell fires null-shell:search on Enter.
            Filter the category breakdown the same way the old search did. */
         document.addEventListener('null-shell:search', function (ev) {
           searchTerm = (ev.detail && ev.detail.query) ? String(ev.detail.query).trim().toLowerCase() : '';
-          renderTable(DATA[current]);
+          renderTable(currentView());
         });
 
         /* ---------- export: download the figures on screen as CSV ---------- */
+        function csvCell(value) {
+          var text = String(value == null ? "" : value);
+          return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+        }
         document.getElementById("exportBtn").addEventListener("click", function () {
-          var d = DATA[current];
-          var cts = counts(d);
-          var res = resolvedCounts(d);
+          var d = currentView();
           var lines = [
-            "NULL ITSM Analytics (placeholder figures, live aggregates not connected) - " + d.label,
+            d.live
+              ? "NULL ITSM Analytics (live organization data, tickets created in window, UTC) - " + d.label
+              : "NULL ITSM Analytics (placeholder figures, live aggregates not connected) - " + d.label,
             "metric,value",
-            "ticket_volume," + d.volume,
-            "resolution_rate_pct," + overallResolution(d),
-            "mttr_hrs," + (d.mttr == null ? "—" : d.mttr),
-            "change_success_pct," + (d.change == null ? "—" : d.change),
+            "ticket_volume_created," + d.volume,
+            "tickets_resolved_or_closed," + d.resolved,
+            "resolution_rate," + (d.resolutionRate == null ? "" : d.resolutionRate),
+            "avg_first_response_seconds," + (d.firstSeconds == null ? "" : d.firstSeconds),
+            "first_response_sample_size," + d.firstSample,
+            "avg_resolution_seconds," + (d.resolutionSeconds == null ? "" : d.resolutionSeconds),
+            "resolution_sample_size," + d.resolutionSample,
+            "sla_breach_rate," + (d.breachRate == null ? "" : d.breachRate),
+            "sla_breached_tickets," + d.breached,
+            "sla_evaluated_tickets," + d.evaluated,
+            "change_success_rate," + (d.changeRate == null ? "" : d.changeRate),
+            "change_successful," + d.changeSuccessful,
+            "change_evaluated," + d.changeEvaluated,
             "",
-            "period,tickets_opened"
+            "period,tickets_created"
           ];
-          d.trend.forEach(function (v, i) { lines.push(d.trendLabels[i] + "," + v); });
-          lines.push("", "category,tickets,share_pct,resolved,resolution_rate_pct,avg_resolution");
-          CATS.forEach(function (cat, i) {
-            lines.push(cat + "," + cts[i] + "," + d.shares[i] + "," + res[i] + "," + rateOf(res[i], cts[i]) + "," + AVG_RES[i]);
+          d.trend.forEach(function (v, i) { lines.push(csvCell(d.trendLabels[i]) + "," + v); });
+          lines.push("", "category,tickets,share,resolved,resolution_rate,avg_resolution_seconds,resolution_sample_size");
+          d.categories.forEach(function (row) {
+            lines.push([csvCell(row.name), row.tickets, row.share == null ? "" : row.share, row.resolved,
+              row.rate == null ? "" : row.rate, row.avgSeconds == null ? "" : row.avgSeconds, row.sample].join(","));
+          });
+          lines.push("", "assignment_group,tickets,share,resolution_rate");
+          d.groups.forEach(function (row) {
+            lines.push([csvCell(row.name), row.tickets, row.share == null ? "" : row.share,
+              row.rate == null ? "" : row.rate].join(","));
           });
           var blob = new Blob([lines.join("\n")], { type: "text/csv" });
           var url = URL.createObjectURL(blob);
@@ -1179,6 +1334,30 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         });
 
         render();
+        /* This inline script runs before js/null-tickets.js loads, so poll
+           for the shared client the way the Knowledge Base page does. */
+        var apiBootTries = 0;
+        (function bootAnalyticsApi() {
+          if (!window.NULLTickets || !window.NULLTickets.whenReady) {
+            if (++apiBootTries < 100) setTimeout(bootAnalyticsApi, 100);
+            return;
+          }
+          window.NULLTickets.whenReady(function (st) {
+            if (st === "api") {
+              apiMode = true;
+              if (window.NULLTickets.applyNavGating()) return;
+              window.NULLTickets.initBell();
+              window.NULLTickets.me().catch(function () {});
+              loadAnalytics();
+            } else if (st === "down") {
+              window.NULLTickets.showApiBanner("down");
+              setNote("The backend is unreachable, so live analytics cannot load. Figures below are empty placeholders, not your organization data.");
+            } else if (st === "signedout") {
+              window.NULLTickets.showApiBanner("signedout");
+              setNote("Sign in with your NULL account to load live analytics. Figures below are empty placeholders, not your organization data.");
+            }
+          });
+        })();
       })();
     </script>
     <script>

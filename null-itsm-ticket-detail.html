@@ -763,6 +763,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     return "update";
   }
   function norm(r){
+    /* Legacy demo changes could carry status "new" while other surfaces
+       labeled the same state Draft. Normalize once so the header pill,
+       details status, stepper, and actions all agree. */
+    if(r && /^CHG-/.test(r.ref || r.id || "") && String(r.status || "").toLowerCase() === "new") r.status = "draft";
     if(!r.activity) r.activity = [];
     r.activity = r.activity.map(function(a){
       if(typeof a==="string") return [a, "System", "", "update"];
@@ -804,7 +808,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
   /* ---------- labels ---------- */
   var TICKET_STATUS = { open:"Open", in_progress:"In Progress", pending:"Pending", resolved:"Resolved" };
-  var CHANGE_STATUS = { pending:"Pending", approved:"Approved", scheduled:"Scheduled", in_progress:"In Progress", completed:"Completed", draft:"Draft", pending_approval:"Pending Approval", implementing:"In Progress", implemented:"Completed", failed:"Failed", rolled_back:"Rolled Back", closed:"Closed", cancelled:"Cancelled" };
+  var CHANGE_STATUS = { pending:"Pending", approved:"Approved", scheduled:"Scheduled", in_progress:"In Progress", completed:"Completed", draft:"Draft", new:"Draft", pending_approval:"Pending Approval", implementing:"In Progress", implemented:"Completed", failed:"Failed", rolled_back:"Rolled Back", closed:"Closed", cancelled:"Cancelled" };
   /* API status keys (lowercase) map to the same labels; demo statuses are
      already labels and pass through unchanged. */
   var PROBLEM_STATUS_LABEL = { open:"Open", investigating:"Investigating", root_cause_identified:"Root Cause Identified", resolved:"Resolved", closed:"Closed" };
