@@ -13,6 +13,66 @@ with its own login entry point in the design. There is no merged
 Command Center home here, and no launcher, portal, new URL, or pricing
 was invented.
 
+## Reference clarification applied Dec 10, 19:03 EST
+
+- Endpoint primary reference: the Endpoint Central functional reference
+  file in `~/workspace/user/files/Endpoint_Central_Features_0_7wp7.html`
+  (16 areas, read Dec 8, 2026) and the approved home layout in
+  `IMG_3818.png`. Primary accent Jade `#A0BA9F` (darker Jade used for
+  text, buttons, and active-tab underlines, for contrast). The approved
+  login layout `IMG_3817.png` was NOT found in the workspace, so the
+  Endpoint login in this preview follows the existing NULL dark
+  sign-in pattern instead; that file is still needed to verify the
+  login against the approved layout.
+- Service primary reference: the ServiceNow functional reference file
+  in `~/workspace/user/files/ServiceNow_Features.html` (16 areas, read
+  Dec 9, 2026). Primary accent Sakura `#DDB2BC` (darker Sakura used for
+  text, buttons, and active-tab underlines, for contrast). The Service
+  login and dashboard in this preview are original NULL designs in
+  that accent; no reference text or numbers were copied.
+- No vendor names and no copied numbers appear in either home page.
+  The reference files were used only to list the 16 functional areas
+  per platform and to follow the layout pattern.
+
+### Endpoint 16-area map (from the functional reference file)
+
+Security: Patch and update management; Endpoint detection and response;
+Vulnerability remediation; Next-generation antivirus; Browser security;
+Application control and privilege management; Data security (DLP,
+device control, encryption); Zero Trust Network Access.
+Management: Asset management; Application distribution; Digital
+employee experience; Remote access and troubleshooting; Mobile device
+management; OS imaging and deployment; Configuration management;
+Reporting and auditing.
+This home page covers the Summary view only. All 16 areas still need
+their own modules, built from the reference file, before Endpoint is
+complete. The reference file is also needed for: patch deployment
+windows and approval flows, EDR detection and containment, CIS/STIG
+hardening rules, NGAV and browser policy details, DLP and encryption
+controls, ZTNA access rules, asset and DEX data models, OS imaging,
+and reporting/audit formats.
+
+### Service 16-area map (from the functional reference file)
+
+Core processes: Incident Management; Major Incident Management;
+On-Call Management; Problem Management; Change Management; Request
+Management and Service Catalog; Service Level Management.
+Self-service and AI: Employee Center; Knowledge Center; Virtual
+Agent; AI Assistant.
+Data and platform: CMDB; Asset Management; Platform Analytics;
+Workflow Automation; Mobile.
+This home page covers the Workspace Overview only. All 16 areas still
+need their own modules, built from the reference file, before Service
+is complete. The reference file is also needed for: incident lifecycle
+states and calculated priority, major incident workbench and
+communications, on-call schedules and escalation, problem states and
+known errors, change approval and risk and CAB flows, request
+fulfilment (Request, Requested Items, Catalog Tasks), SLA timers and
+breach warnings, Employee Center portal structure, Knowledge Center
+authoring and feedback, Virtual Agent handoff, CMDB health, asset
+records, Platform Analytics dashboards, Workflow Studio patterns, and
+mobile technician flows.
+
 ### NULL Endpoint — `preview/null-endpoint-home.html`
 
 - Own login: "Sign in to NULL Endpoint". Any password signs in, demo only.
