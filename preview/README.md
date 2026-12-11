@@ -72,6 +72,88 @@ their individual doc pages. Read those doc pages before building the live versio
 Not verified: live browser check (login flow, tab switching, table sorting and filtering,
 wizard steps, desktop and mobile overflow). That is an open item for the parent agent.
 
+
+## Expanded modules (Dec 10, 19:32 EST)
+
+| Module | NULL file | Status |
+|--------|-----------|--------|
+| Browser Security: browser policies, extensions, restrictions, inventory | `preview/null-endpoint-browser-security.html` | Built |
+| DEX: device health, performance monitoring, proactive remediation | `preview/null-endpoint-dex.html` | Built |
+| ZTNA: device posture, access policies, protected resources | `preview/null-endpoint-ztna.html` | Built |
+| Administration: users, roles, scopes, integrations, licensing, platform settings | `preview/null-endpoint-admin.html` | Built |
+| Automated patch deployment policies: deployment policies, maintenance windows, reboot behavior, test groups, approval workflows | `preview/null-endpoint-deployment-policies.html` | Built |
+| Agent management: agent installation, communication status, remote offices, upgrades, troubleshooting; Managing Mac Computers | `preview/null-endpoint-agent.html` | Built |
+| Individual device record: inventory, security, configuration, deployment history | `preview/null-endpoint-device-record.html` | Built |
+| Role-Based Administration: technician roles, device scopes, access restrictions, delegated administration | `preview/null-endpoint-role-admin.html` | Built |
+| Enterprise reporting, Scheduled Reports: predefined reports, custom queries, scheduled delivery, export | `preview/null-endpoint-reports.html` | Built |
+
+## Global navigation (Dec 10, 19:32 EST)
+
+NULL ENDPOINT, Home, Configurations, Threats and Patches, Software Deployment, Inventory, MDM,
+Admin, Tools, Agent, Browsers, Application Control, Endpoint DLP, BitLocker, EDR, ZTNA, Reports.
+Secondary tabs on Home: Summary, Security Dashboard, Analytics, Useful Links. Every module page
+in this set uses this navigation.
+
+## Reference library corrections (Dec 10, 19:32 EST)
+
+These corrections are recorded here and must be applied before any of these references goes
+into a permanent reference library. Nothing below was added to a permanent library in this run.
+
+- Vulnerability investigation: the linked reference is a CIS compliance page, not a dedicated
+  CVE investigation interface. REPLACE it with a dedicated vulnerability investigation
+  interface showing CVSS, exploit status, patch availability, affected devices, KEV, and EPSS.
+- EDR: the linked reference covers malware exclusions, not an incident investigation workspace.
+  REPLACE it with an EDR incident investigation workspace showing alerts, timelines, process
+  relationships, and response actions.
+- MDM: the linked reference is a third-party listing. REPLACE it with official administrative
+  console screenshots for MDM.
+- Device control: obtain actual policy and exception-management screens. The current preview
+  was built from the module description only.
+- OS deployment: include image creation and deployment interfaces, not just image replication.
+  The current preview covers the repository, templates, and deployment monitoring structure.
+- Standardize references around a consistent product release where possible. Capture individual
+  record views, creation forms, settings, approvals, and execution results for each module.
+- All 16 images.openai.com screenshot URLs from the Dec 10, 19:29 EST message remain
+  UNVERIFIED: a text fetch cannot render an image, and one direct fetch attempt returned no
+  extractable content. Do not add them to a permanent reference library until they are viewed
+  and checked against a consistent release.
+- Per-module docs for application control, endpoint privilege management, device control, DLP,
+  MDM, OS deployment, and EDR exclusions were not read directly in this run. Those pages were
+  built from the module descriptions and the console docs structure. Read those doc pages
+  before building the live versions.
+
+## Backend functionality requirement (Dec 10, 19:32 EST)
+
+No button, filter, form, policy, or administrative action in this preview is wired to a
+backend, and none is claimed to be functional. Every control in these files is honestly
+labeled preview-only in its action message (for example: "Demo only: no deployment was
+started. Nothing was changed on any device."). Before any control goes live it must be
+functional, permission-controlled, and tested against a real backend. Required backend
+contracts for the four named actions:
+
+- Scan for patches: the agent executes an authorized scan and returns results. The preview
+  "Run Patch Scan" control does not scan anything.
+- Deploy software: an authenticated deployment job that verifies installation per device.
+  The preview deployment wizards do not deploy anything.
+- Block USB storage: apply a device control policy and record enforcement per device.
+  The preview policy form does not apply or enforce anything.
+- Remote connection: an authorized, encrypted, audited session, with user permission first.
+  The preview Connect controls do not open any session.
+
+The same rule applies to every other action in the set: patch approval, configuration
+deployment, application control rules, DLP policies, BitLocker policies, ZTNA policies,
+role and scope changes, agent upgrades, OS deployment, EDR response actions, report
+runs, and scheduled reports. All are preview-only until wired, permission-checked, and
+tested.
+
+## Priority override
+
+A PRIORITY OVERRIDE directive covering the expanded modules, the new navigation, and these
+reference corrections was sent separately to the NULL development chat to append to the
+hourly NULL development task. This preview set is the first build under that expanded
+direction. The scheduled task and repository documentation update itself is handled in
+that chat, not in this preview branch.
+
 ## Apply plan (after Miah approves)
 
 Apply module by module to the live Endpoint pages, one file at a time, re-checking the live
