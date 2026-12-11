@@ -83,7 +83,8 @@
       { label: 'Service Levels', href: 'null-itsm-sla.html' },
       { label: 'Major Incidents', href: 'null-itsm-major-incidents.html' },
       { label: 'Workflows', href: 'null-itsm-workflows.html' },
-      { label: 'Forms', href: 'null-itsm-forms.html' }
+      { label: 'Forms', href: 'null-itsm-forms.html' },
+      { label: 'Reporting', href: 'null-itsm-reporting.html' }
     ] }],
     endpoints: [{ section: 'IT Operations', items: [
       { label: 'Endpoints', href: 'null-itsm-endpoints.html' },

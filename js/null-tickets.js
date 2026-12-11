@@ -761,6 +761,75 @@
       method: "POST", body: { values: values },
     });
   }
+  /* ---------------- reporting: dashboards, reports, schedules ---------------- */
+  function listDashboards() {
+    return req(q(API + "/dashboards", { limit: 500 }));
+  }
+  function createDashboard(body) {
+    return req(API + "/dashboards", { method: "POST", body: body });
+  }
+  function updateDashboard(id, body) {
+    return req(API + "/dashboards/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteDashboard(id) {
+    return req(API + "/dashboards/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function addDashboardWidget(dashboardId, body) {
+    return req(API + "/dashboards/" + encodeURIComponent(dashboardId) + "/widgets", {
+      method: "POST", body: body,
+    });
+  }
+  function updateDashboardWidget(dashboardId, widgetId, body) {
+    return req(API + "/dashboards/" + encodeURIComponent(dashboardId) + "/widgets/" +
+      encodeURIComponent(widgetId), { method: "PATCH", body: body });
+  }
+  function deleteDashboardWidget(dashboardId, widgetId) {
+    return req(API + "/dashboards/" + encodeURIComponent(dashboardId) + "/widgets/" +
+      encodeURIComponent(widgetId), { method: "DELETE" });
+  }
+  function dashboardData(id) {
+    return req(API + "/dashboards/" + encodeURIComponent(id) + "/data");
+  }
+  function listReports() {
+    return req(q(API + "/reports", { limit: 500 }));
+  }
+  function reportRegistry() {
+    return req(API + "/reports/registry");
+  }
+  function createReport(body) {
+    return req(API + "/reports", { method: "POST", body: body });
+  }
+  function updateReport(id, body) {
+    return req(API + "/reports/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteReport(id) {
+    return req(API + "/reports/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function generateReport(id) {
+    return req(q(API + "/reports/" + encodeURIComponent(id) + "/generate", { format: "json" }),
+      { method: "POST", body: {} });
+  }
+  function listSchedules() {
+    return req(q(API + "/reports/schedules", { limit: 500 }));
+  }
+  function createSchedule(reportId, body) {
+    return req(API + "/reports/" + encodeURIComponent(reportId) + "/schedules", {
+      method: "POST", body: body,
+    });
+  }
+  function updateSchedule(reportId, scheduleId, body) {
+    return req(API + "/reports/" + encodeURIComponent(reportId) + "/schedules/" +
+      encodeURIComponent(scheduleId), { method: "PATCH", body: body });
+  }
+  function deleteSchedule(reportId, scheduleId) {
+    return req(API + "/reports/" + encodeURIComponent(reportId) + "/schedules/" +
+      encodeURIComponent(scheduleId), { method: "DELETE" });
+  }
+  function runSchedule(reportId, scheduleId) {
+    return req(API + "/reports/" + encodeURIComponent(reportId) + "/schedules/" +
+      encodeURIComponent(scheduleId) + "/run", { method: "POST", body: {} });
+  }
+
   function unreadCount() {
     return req(API + "/notifications/unread-count").then(function (d) {
       if (d && typeof d.unread === "number") return d.unread;
@@ -975,6 +1044,7 @@
     "null-itsm-major-incidents.html": "incidents",
     "null-itsm-workflows.html": "workflows",
     "null-itsm-forms.html": "forms",
+    "null-itsm-reporting.html": "reports",
     "null-itsm-platform-settings.html": "organizations",
     "null-itsm-assignment-groups.html": "assignment_groups",
     "null-itsm-organization-users.html": "users",
@@ -985,7 +1055,7 @@
     vulnerabilities: "Vulnerabilities", assets: "CMDB", changes: "Changes",
     problems: "Problem Management", reports: "Reports & Analytics",
     sla: "Service Level Management", incidents: "Major Incidents",
-    workflows: "Workflows", forms: "Forms",
+    workflows: "Workflows", forms: "Forms", reporting: "Reporting",
     organizations: "Platform Settings", assignment_groups: "Assignment Groups",
     users: "Organization Users",
   };
@@ -2338,6 +2408,25 @@
   NS.listFormTicketValues = listFormTicketValues;
   NS.submitFormTicketValues = submitFormTicketValues;
   NS.listServiceRequests = listServiceRequests;
+  NS.listDashboards = listDashboards;
+  NS.createDashboard = createDashboard;
+  NS.updateDashboard = updateDashboard;
+  NS.deleteDashboard = deleteDashboard;
+  NS.addDashboardWidget = addDashboardWidget;
+  NS.updateDashboardWidget = updateDashboardWidget;
+  NS.deleteDashboardWidget = deleteDashboardWidget;
+  NS.dashboardData = dashboardData;
+  NS.listReports = listReports;
+  NS.reportRegistry = reportRegistry;
+  NS.createReport = createReport;
+  NS.updateReport = updateReport;
+  NS.deleteReport = deleteReport;
+  NS.generateReport = generateReport;
+  NS.listSchedules = listSchedules;
+  NS.createSchedule = createSchedule;
+  NS.updateSchedule = updateSchedule;
+  NS.deleteSchedule = deleteSchedule;
+  NS.runSchedule = runSchedule;
   NS.unreadCount = unreadCount;
   NS.listNotifications = listNotifications;
   NS.markRead = markRead;
