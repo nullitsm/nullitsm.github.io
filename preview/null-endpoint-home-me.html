@@ -32,11 +32,18 @@ a{color:var(--jade-deep)}
 .login-error{font-size:13px;color:#f0b4b8;margin:12px 0 0}
 .login-foot{padding:18px 20px;text-align:center;font-size:13px;color:#9aa0ad}
 .login-foot b{color:#d7dae0}
-/* ---- Console header, one compact integrated header ---- */
-.console-head{background:var(--black);color:#fff}
+/* ---- Console header, one compact integrated header, sticky ---- */
+.console-head{background:var(--black);color:#fff;position:sticky;top:0;z-index:50}
+.icon-btn{background:none;border:none;color:#ddd;border-radius:3px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;position:relative;padding:0}
+.icon-btn:hover{color:#fff;background:#22252c}
+.icon-btn svg{display:block}
+.icon-btn .dot{position:absolute;top:2px;right:2px;background:var(--verm);color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 5px}
+.icon-btn.avatar{width:auto;padding:0 6px 0 0;gap:6px;font:inherit;font-size:13px;font-weight:600}
+.avatar-circle{width:26px;height:26px;border-radius:50%;background:var(--jade);color:#14161a;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.console-head-row{flex-wrap:nowrap;overflow-x:auto}
 .console-head-row{display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:wrap}
 .wordmark{font-weight:800;letter-spacing:.02em;font-size:16px;white-space:nowrap}.wordmark span{color:var(--jade);font-weight:600;font-size:11px;letter-spacing:.08em;margin-left:6px}
-.hsearch{flex:1;min-width:160px;max-width:340px;display:flex;align-items:center;gap:6px;background:#22252c;border:1px solid #3a3d47;border-radius:3px;padding:5px 8px}
+.hsearch{flex:1;min-width:140px;max-width:340px;display:flex;align-items:center;gap:6px;background:#22252c;border:1px solid #3a3d47;border-radius:3px;padding:5px 8px}
 .hsearch input{flex:1;background:none;border:none;color:#fff;font:inherit;font-size:13px;outline:none;min-width:0}
 .hsearch input::placeholder{color:#9aa0ad}
 .hselect{background:#22252c;color:#ddd;border:1px solid #3a3d47;border-radius:3px;font:inherit;font-size:12px;padding:6px 6px;max-width:170px}
@@ -93,7 +100,29 @@ td .sub2{display:block;font-size:12px;color:var(--muted)}
 .health-row .hval{font-weight:700}
 .dotk{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
 .dot-jade{background:var(--jade)}.dot-gold{background:var(--gold)}.dot-verm{background:var(--verm)}.dot-grey{background:#bbb}
+.dash-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--line);border-radius:2px;padding:6px 8px;margin-bottom:10px}
+.dash-toolbar select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line2);border-radius:2px;background:#fff}
+.dash-toolbar .tbtn{background:#fff;color:var(--ink);border:1px solid var(--line2);border-radius:2px;padding:6px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.dash-toolbar .tbtn:hover{background:var(--jade-pale)}
+.dash-toolbar .sp{flex:1}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#ececea;color:var(--muted);font-size:10px;font-weight:700;cursor:help;vertical-align:middle;margin-left:4px}
+.more-link{font-size:12px}
+.panel .head a::after{content:" \203a"}
+.chart-wrap{position:relative;padding-left:22px}
+.yaxis{position:absolute;left:0;top:8px;bottom:22px;display:flex;flex-direction:column;justify-content:space-between;font-size:10px;color:var(--muted);text-align:right;width:18px}
+.cols.gridlines{background:repeating-linear-gradient(to top,transparent 0,transparent 21px,#ececea 21px,#ececea 22px)}
+.cols.narrow .col .cbar{width:34px;max-width:40%}
+.donut-wrap{display:flex;gap:14px;align-items:center}
+.donut-wrap svg{flex:none}
+.legend{list-style:none;margin:0;padding:0;flex:1}
+.legend li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #ececea;font-size:13px}
+.legend li:last-child{border-bottom:none}
+.legend .hval{font-weight:700}
+.sev-row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #ececea;font-size:13px}
+.comp-bar{height:10px;border-radius:2px;background:#ececea;overflow:hidden;margin:8px 0 4px}
+.comp-bar span{display:block;height:100%;width:0;background:var(--jade)}
+.col-btn{background:none;border:none;padding:0;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;width:100%}
 .toolbar input[type=search],.toolbar select{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line2);border-radius:2px;background:#fff}
 .btn{background:var(--jade-deep);color:#fff;border:none;border-radius:2px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;font-size:13px}
 .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line2)}
@@ -102,7 +131,7 @@ td .sub2{display:block;font-size:12px;color:var(--muted)}
 .badge.gold{background:#fdf6dd;color:var(--gold-deep);border-color:#e8d48a}.badge.verm{background:#fbe9ea;color:var(--verm);border-color:#e8b7ba}.badge.grey{background:#eee;color:var(--muted);border-color:var(--line)}
 .foot{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);padding-top:10px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:11px 20px;border-radius:3px;font-size:13px;font-weight:600;z-index:80;display:none;max-width:90vw}
-#notif-panel{position:absolute;right:12px;top:52px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:3px;min-width:300px;max-width:92vw;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:70;padding:10px 12px;display:none}
+#notif-panel{position:fixed;right:12px;top:48px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:3px;min-width:300px;max-width:92vw;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:70;padding:10px 12px;display:none}
 #notif-panel.open{display:block}
 #notif-panel h4{margin:0 0 8px;font-size:13px}
 #notif-panel ul{margin:0;padding:0;list-style:none}
@@ -151,17 +180,20 @@ td .sub2{display:block;font-size:12px;color:var(--muted)}
     <div class="console-head-row">
       <div class="wordmark">NULL<span>ENDPOINT</span></div>
       <label class="hsearch"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#9aa0ad" stroke-width="1.6" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><line x1="9.5" y1="9.5" x2="13" y2="13"/></svg><input id="global-search" type="search" placeholder="Search devices, patches, configurations" aria-label="Global search" /></label>
-      <select class="hselect" id="org-select" aria-label="Organization"><option>NULL Release Test</option><option>Default Organization</option></select>
-      <select class="hselect" id="group-filter" aria-label="Device group"><option value="all">All device groups</option><option value="macos">macOS devices</option><option value="ios">iOS devices</option></select>
-      <select class="hselect" id="scope-select" aria-label="Administrative scope"><option value="all">All scopes</option><option value="release-test">NULL Release Test scope</option><option value="default">Default scope</option></select>
-      <button class="agent-pill unknown" id="agent-status" type="button" title="Agent communication status">Agent: Unknown</button>
-      <button class="hbtn" id="refresh-btn" type="button">Refresh</button>
-      <button class="hbtn" id="customize-btn" type="button">Customize</button>
+      <button class="icon-btn" id="notif-btn" type="button" aria-label="Notifications" title="Notifications"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot hidden" id="notif-count">0</span></button>
+      <button class="icon-btn" id="launcher-btn" type="button" aria-label="Applications" title="Applications" aria-haspopup="true" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+      <button class="icon-btn" id="help-btn" type="button" aria-label="Help" title="Help" aria-haspopup="true" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
       <div class="menuwrap">
-        <button class="hbtn" id="notif-btn" type="button" aria-label="Notifications">Notifications<span class="dot hidden" id="notif-count">0</span></button>
+        <button class="icon-btn avatar" id="profile-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Account"><span class="avatar-circle" id="profile-initials">N</span><span id="profile-name">Signed in</span><span aria-hidden="true">&#9662;</span></button>
+        <div class="menu" id="profile-menu" role="menu">
+          <h4 id="profile-menu-name">Account</h4>
+          <p class="mnote" id="profile-menu-org">Organization: not set</p>
+          <button type="button" id="profile-settings">Profile settings</button>
+          <button type="button" id="signout">Sign out</button>
+          <p class="mnote">Profile settings are not wired in this preview. Sign out ends the session and returns to the Endpoint login.</p>
+        </div>
       </div>
       <div class="menuwrap">
-        <button class="hbtn" id="launcher-btn" type="button" aria-haspopup="true" aria-expanded="false">Apps</button>
         <div class="menu" id="launcher-menu" role="menu">
           <h4>NULL applications</h4>
           <a href="null-endpoint-home-me.html">NULL Endpoint (this console)</a>
@@ -170,23 +202,12 @@ td .sub2{display:block;font-size:12px;color:var(--muted)}
         </div>
       </div>
       <div class="menuwrap">
-        <button class="hbtn" id="help-btn" type="button" aria-haspopup="true" aria-expanded="false">Help</button>
         <div class="menu" id="help-menu" role="menu">
           <h4>Help</h4>
           <button type="button" data-help="docs">Documentation</button>
           <button type="button" data-help="support">Contact support</button>
           <button type="button" data-help="about">About NULL Endpoint</button>
           <p class="mnote">Help articles are not wired in this preview. Documentation will open the Endpoint docs when the docs site is live.</p>
-        </div>
-      </div>
-      <div class="menuwrap">
-        <button class="hbtn" id="profile-btn" type="button" aria-haspopup="true" aria-expanded="false"><span id="profile-name">Signed in</span> &#9662;</button>
-        <div class="menu" id="profile-menu" role="menu">
-          <h4 id="profile-menu-name">Account</h4>
-          <p class="mnote" id="profile-menu-org">Organization: not set</p>
-          <button type="button" id="profile-settings">Profile settings</button>
-          <button type="button" id="signout">Sign out</button>
-          <p class="mnote">Profile settings are not wired in this preview. Sign out ends the session and returns to the Endpoint login.</p>
         </div>
       </div>
     </div>
@@ -226,6 +247,17 @@ td .sub2{display:block;font-size:12px;color:var(--muted)}
   </div>
 
   <main>
+
+    <div class="dash-toolbar" aria-label="Dashboard controls">
+      <select id="org-select" aria-label="Organization"><option>NULL Release Test</option><option>Default Organization</option></select>
+      <select id="group-filter" aria-label="Device group"><option value="all">All device groups</option><option value="macos">macOS devices</option><option value="ios">iOS devices</option></select>
+      <select id="scope-select" aria-label="Administrative scope"><option value="all">All scopes</option><option value="release-test">NULL Release Test scope</option><option value="default">Default scope</option></select>
+      <button class="tbtn" id="agent-status" type="button" title="Agent communication status">Agent: Unknown</button>
+      <span class="sp"></span>
+      <button class="tbtn" id="refresh-btn" type="button">Refresh</button>
+      <button class="tbtn" id="customize-btn" type="button">Customize</button>
+    </div>
+
     <div class="statusbar" id="statusbar" role="status">
       <span id="status-text">Loading Endpoint records...</span>
       <span class="sp"></span>
@@ -239,39 +271,42 @@ td .sub2{display:block;font-size:12px;color:var(--muted)}
     </div>
 
     <div class="banners" data-tabs="summary" data-searchable>
-      <div class="banner"><div class="lab">Managed endpoints</div><div class="big"><a href="null-endpoint-inventory.html" data-drill="inventory">2</a> <span>Managed endpoints</span></div><div class="note">macOS 26.6.2: 1, iOS 27.3: 1. Enrolled devices. Demo only until verified against the live API.</div></div>
-      <div class="banner"><div class="lab">Patch compliance</div><div class="big val-gold">Not available</div><div class="note">No patch scan has reported results. <a href="null-endpoint-threats-patches.html" data-drill="patches">Open Threats and Patches</a></div></div>
-      <div class="banner"><div class="lab">System health</div><div class="big val-unknown">Unknown</div><div class="note">2 enrolled endpoints have not had a compliance assessment. Enrollment does not mean secure or compliant.</div></div>
-      <div class="banner"><div class="lab">Open vulnerabilities</div><div class="big val-unknown">Not assessed</div><div class="note">No vulnerability assessment has run. <a href="null-endpoint-vulnerabilities.html" data-drill="vulnerabilities">Open Vulnerabilities</a></div></div>
+      <div class="banner"><div class="lab">Managed endpoints</div><div class="big"><a href="null-endpoint-inventory.html" data-drill="inventory">2</a> <span>Managed endpoints</span></div><div class="note">macOS 26.6.2: 1, iOS 27.3: 1. Demo only.</div></div>
+      <div class="banner"><div class="lab">Patch compliance</div><div class="big val-gold">Not available</div><div class="note">Awaiting patch scan. <a href="null-endpoint-threats-patches.html" data-drill="patches">Open Threats and Patches</a></div></div>
+      <div class="banner"><div class="lab">System health</div><div class="big val-unknown">Unknown</div><div class="note">Assessment pending.</div></div>
+      <div class="banner"><div class="lab">Open vulnerabilities</div><div class="big val-unknown">Not assessed</div><div class="note">Not assessed. <a href="null-endpoint-vulnerabilities.html" data-drill="vulnerabilities">Open Vulnerabilities</a></div></div>
     </div>
 
     <div class="grid">
       <section class="panel" data-tabs="summary" data-panel="config-summary" data-searchable>
         <div class="head"><h3>Configuration Summary</h3><a href="null-endpoint-configurations.html" data-drill="configurations">View all configurations</a></div>
-        <div class="cols" role="img" aria-label="Configuration counts: Draft 0, Approved 0, In Progress 0, Applied 0, Failed 0">
-          <div class="col"><span class="cval">0</span><span class="cbar grey" style="height:2px"></span><span class="clab">Draft</span></div>
-          <div class="col"><span class="cval">0</span><span class="cbar" style="height:2px"></span><span class="clab">Approved</span></div>
-          <div class="col"><span class="cval">0</span><span class="cbar gold" style="height:2px"></span><span class="clab">In Progress</span></div>
-          <div class="col"><span class="cval">0</span><span class="cbar" style="height:2px"></span><span class="clab">Applied</span></div>
-          <div class="col"><span class="cval">0</span><span class="cbar verm" style="height:2px"></span><span class="clab">Failed</span></div>
+        <div class="chart-wrap">
+          <div class="yaxis" aria-hidden="true"><span>5</span><span>3</span><span>0</span></div>
+          <div class="cols gridlines" role="img" aria-label="Configuration counts: Draft 0, Approved 0, In Progress 0, Applied 0, Failed 0" style="height:88px">
+            <div class="col"><button type="button" class="col-btn" data-config-status="Draft" title="Draft configurations: 0"><span class="cval">0</span><span class="cbar grey" style="height:2px"></span><span class="clab">Draft</span></button></div>
+            <div class="col"><button type="button" class="col-btn" data-config-status="Approved" title="Approved configurations: 0"><span class="cval">0</span><span class="cbar" style="height:2px"></span><span class="clab">Approved</span></button></div>
+            <div class="col"><button type="button" class="col-btn" data-config-status="In Progress" title="Configurations in progress: 0"><span class="cval">0</span><span class="cbar gold" style="height:2px"></span><span class="clab">In Progress</span></button></div>
+            <div class="col"><button type="button" class="col-btn" data-config-status="Applied" title="Applied configurations: 0"><span class="cval">0</span><span class="cbar" style="height:2px"></span><span class="clab">Applied</span></button></div>
+            <div class="col"><button type="button" class="col-btn" data-config-status="Failed" title="Failed configurations: 0"><span class="cval">0</span><span class="cbar verm" style="height:2px"></span><span class="clab">Failed</span></button></div>
+          </div>
         </div>
-        <p class="note">No configurations deployed. Counts are 0 because no Endpoint configurations exist in demo, not because a scan found none.</p>
+        <p class="note">No configuration records.<span class="info" title="Counts are 0 because no Endpoint configurations exist in demo, not because a scan found none.">i</span></p>
       </section>
 
       <section class="panel" data-tabs="summary" data-panel="recent-configs" data-searchable>
         <div class="head"><h3>Recently Added / Modified Configurations</h3><a href="null-endpoint-configurations.html" data-drill="configurations">View all configurations</a></div>
         <table data-sortable><thead><tr><th>Configuration</th><th>Status</th><th>Modified</th></tr></thead>
         <tbody><tr><td colspan="3" class="empty">No configuration records.</td></tr></tbody></table>
-        <p class="note">No configurations have been added or modified in demo. New configurations will appear here after they are created.</p>
+        <p class="note">No configuration records.</p>
       </section>
 
       <section class="panel" data-tabs="summary" data-panel="os-chart" data-searchable>
         <div class="head"><h3>Endpoints by Operating System</h3><a href="null-endpoint-inventory.html" data-drill="inventory">View inventory</a></div>
-        <div class="cols" role="img" aria-label="Endpoints by operating system: macOS 26.6.2, 1; iOS 27.3, 1">
-          <div class="col"><span class="cval"><a href="null-endpoint-inventory.html" data-drill="inventory-macos">1</a></span><span class="cbar" style="height:64px"></span><span class="clab">macOS 26.6.2</span></div>
-          <div class="col"><span class="cval"><a href="null-endpoint-inventory.html" data-drill="inventory-ios">1</a></span><span class="cbar" style="height:64px"></span><span class="clab">iOS 27.3</span></div>
+        <div class="cols narrow" role="img" aria-label="Endpoints by operating system: macOS 26.6.2, 1; iOS 27.3, 1">
+          <div class="col"><span class="cval"><a href="null-endpoint-inventory.html" data-drill="inventory-macos">1</a></span><span class="cbar" style="height:64px"></span><span class="clab"><svg width="14" height="10" viewBox="0 0 16 11" fill="none" stroke="#667085" stroke-width="1.4" aria-hidden="true"><rect x="1" y="1" width="14" height="8" rx="1"/><line x1="5" y1="10" x2="11" y2="10"/></svg> macOS 26.6.2</span></div>
+          <div class="col"><span class="cval"><a href="null-endpoint-inventory.html" data-drill="inventory-ios">1</a></span><span class="cbar" style="height:64px"></span><span class="clab"><svg width="9" height="12" viewBox="0 0 10 14" fill="none" stroke="#667085" stroke-width="1.4" aria-hidden="true"><rect x="1" y="1" width="8" height="12" rx="1.5"/><line x1="4" y1="11.5" x2="6" y2="11.5"/></svg> iOS 27.3</span></div>
         </div>
-        <p class="note" id="os-note">2 managed endpoints in demo: 1 macOS, 1 iOS. Counts are enrolled devices only, not verified health or compliance.</p>
+        <p class="note" id="os-note">2 enrolled devices.<span class="info" title="Counts are enrolled devices only, not verified health or compliance.">i</span></p>
       </section>
 
       <section class="panel" data-tabs="summary" data-panel="software-summary" data-searchable>
@@ -283,32 +318,43 @@ td .sub2{display:block;font-size:12px;color:var(--muted)}
           <tr><td>Underlicensed software</td><td class="num val-unknown">Awaiting inventory</td></tr>
           <tr><td>Prohibited software</td><td class="num val-unknown">Awaiting inventory</td></tr>
         </tbody></table>
-        <p class="note">No software inventory has been collected. These rows cannot be counted until the agent reports installed software.</p>
+        <p class="note">Awaiting software inventory.<span class="info" title="Rows cannot be counted until the agent reports installed software.">i</span></p>
       </section>
 
       <section class="panel" data-tabs="summary security" data-panel="system-health" data-searchable>
         <div class="head"><h3>System Health</h3><a href="null-endpoint-inventory.html" data-drill="inventory">View inventory</a></div>
-        <div class="health-row"><span><span class="dotk dot-jade"></span>Healthy</span><span class="hval val-unknown">Not assessed</span></div>
-        <div class="health-row"><span><span class="dotk dot-gold"></span>Vulnerable</span><span class="hval val-unknown">Not assessed</span></div>
-        <div class="health-row"><span><span class="dotk dot-verm"></span>Critical</span><span class="hval val-unknown">Not assessed</span></div>
-        <div class="health-row"><span><span class="dotk dot-grey"></span>Unknown</span><span class="hval"><a href="null-endpoint-inventory.html" data-drill="inventory">2</a></span></div>
-        <p class="note">Health is unknown for both enrolled endpoints. No compliance assessment has run, so no endpoint is shown as healthy.</p>
+        <div class="donut-wrap">
+          <svg width="110" height="110" viewBox="0 0 110 110" role="img" aria-label="System health: 2 endpoints, both unassessed">
+            <circle cx="55" cy="55" r="42" fill="none" stroke="#ececea" stroke-width="16"/>
+            <circle cx="55" cy="55" r="42" fill="none" stroke="#bbb" stroke-width="16" stroke-dasharray="264 264" transform="rotate(-90 55 55)"/>
+            <text x="55" y="52" text-anchor="middle" font-size="18" font-weight="700" fill="#1a1a1a">2</text>
+            <text x="55" y="68" text-anchor="middle" font-size="10" fill="#667085">unassessed</text>
+          </svg>
+          <ul class="legend">
+            <li><span><span class="dotk dot-jade"></span>Healthy</span><span class="hval val-unknown">Not assessed</span></li>
+            <li><span><span class="dotk dot-gold"></span>Vulnerable</span><span class="hval val-unknown">Not assessed</span></li>
+            <li><span><span class="dotk dot-verm"></span>Critical</span><span class="hval val-unknown">Not assessed</span></li>
+            <li><span><span class="dotk dot-grey"></span>Unknown</span><span class="hval"><a href="null-endpoint-inventory.html" data-drill="inventory">2</a></span></li>
+            <li><span><span class="dotk dot-grey"></span>Offline</span><span class="hval">0</span></li>
+          </ul>
+        </div>
+        <p class="note">Assessment pending.<span class="info" title="Health is unknown for both enrolled endpoints. No compliance assessment has run, so no endpoint is shown as healthy. Enrollment does not mean secure or compliant.">i</span></p>
       </section>
 
       <section class="panel" data-tabs="summary security" data-panel="patch-status" data-searchable>
         <div class="head"><h3>Network Patch Status</h3><a href="null-endpoint-threats-patches.html" data-drill="patches">Open Threats and Patches</a></div>
-        <table><tbody>
-          <tr><td>Critical patches</td><td class="num val-gold">Awaiting scan</td></tr>
-          <tr><td>Important patches</td><td class="num val-gold">Awaiting scan</td></tr>
-          <tr><td>Moderate patches</td><td class="num val-gold">Awaiting scan</td></tr>
-          <tr><td>Failed deployments</td><td class="num val-gold">Awaiting scan</td></tr>
-        </tbody></table>
-        <p class="note">Awaiting patch scan results. Last synchronized: Not available. No patch data has been received from the agent or the API.</p>
+        <div class="comp-bar" role="img" aria-label="Patch compliance: not available, awaiting scan"><span></span></div>
+        <div class="sev-row"><span><span class="dotk dot-verm"></span>Critical patches</span><span class="hval val-gold">Awaiting scan</span></div>
+        <div class="sev-row"><span><span class="dotk dot-gold"></span>Important patches</span><span class="hval val-gold">Awaiting scan</span></div>
+        <div class="sev-row"><span><span class="dotk dot-jade"></span>Moderate patches</span><span class="hval val-gold">Awaiting scan</span></div>
+        <div class="sev-row"><span>Missing updates</span><span class="hval val-gold">Awaiting scan</span></div>
+        <div class="sev-row"><span>Failed deployments</span><span class="hval val-gold">Awaiting scan</span></div>
+        <p class="note">Awaiting patch scan.<span class="info" title="Last synchronized: Not available. No patch data has been received from the agent or the API.">i</span></p>
       </section>
 
       <section class="panel" data-tabs="security" data-panel="open-vulns" data-searchable>
         <div class="head"><h3>Open Vulnerabilities</h3><a href="null-endpoint-vulnerabilities.html" data-drill="vulnerabilities">Open Vulnerabilities</a></div>
-        <p class="empty">Not assessed. No vulnerability assessment has run, so open vulnerabilities cannot be counted.</p>
+        <p class="empty">Not assessed.</p>
       </section>
 
       <section class="panel" data-tabs="security" data-panel="edr-alerts" data-searchable>
@@ -318,8 +364,8 @@ td .sub2{display:block;font-size:12px;color:var(--muted)}
 
       <section class="panel" data-tabs="analytics" data-panel="analytics" data-searchable>
         <h3>Analytics</h3>
-        <p class="empty">Insights are not available yet. NULL Endpoint has no analytics backend for insights, so there is nothing to show here.</p>
-        <p class="note">Analytics will be computed from actual Endpoint records once the API and agent telemetry are live.</p>
+        <p class="empty">Not available yet.</p>
+        <p class="note">Awaiting API and agent telemetry.</p>
       </section>
 
       <section class="panel" data-tabs="links" data-panel="useful-links" data-searchable>
@@ -338,11 +384,11 @@ td .sub2{display:block;font-size:12px;color:var(--muted)}
         <h3>Endpoint Modules: 16 Areas</h3>
         <p class="note" style="margin-top:0">Security: Patch and update management; Endpoint detection and response; Vulnerability remediation; Next-generation antivirus; Browser security; Application control and privilege management; Data security (DLP, device control, encryption); Zero Trust Network Access.</p>
         <p class="note">Management: Asset management; Application distribution; Digital employee experience; Remote access and troubleshooting; Mobile device management; OS imaging and deployment; Configuration management; Reporting and auditing.</p>
-        <p class="note">Each area is a separate Endpoint module preview file in this set. Module pages are preview only until they are connected to authenticated application routes.</p>
+        <p class="note">Module pages are preview only.</p>
       </section>
     </div>
 
-    <p class="foot">Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, enrolled, compliance unassessed. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout follows the approved home and login references, NULL branding only.</p>
+    <p class="foot">NULL Endpoint &middot; Demo data only.</p>
   </main>
 </div>
 
@@ -448,6 +494,8 @@ function showApp(session){
   var name=(session&&session.user)||'Signed in';
   var org=(session&&session.org)||'';
   document.getElementById('profile-name').textContent=name;
+  var initials=name.split(/\s+/).map(function(w){return w.charAt(0);}).join('').slice(0,2).toUpperCase()||'N';
+  document.getElementById('profile-initials').textContent=initials;
   document.getElementById('profile-menu-name').textContent=name;
   document.getElementById('profile-menu-org').textContent='Organization: '+(org||'not set');
   document.getElementById('login-view').classList.add('hidden');
@@ -635,6 +683,15 @@ document.getElementById('customize-btn').addEventListener('click',function(){
 });
 document.getElementById('customize-close').addEventListener('click',function(){
   document.getElementById('customize-panel').classList.add('hidden');
+});
+
+/* ---------- Config chart: interactive status categories ---------- */
+document.querySelectorAll('[data-config-status]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var status=btn.getAttribute('data-config-status');
+    var val=btn.querySelector('.cval')?btn.querySelector('.cval').textContent.trim():'0';
+    toast(status+' configurations: '+val+' record'+(val==='1'?'':'s')+' in demo.');
+  });
 });
 
 /* ---------- Sortable tables (used by the configurations table) ---------- */
