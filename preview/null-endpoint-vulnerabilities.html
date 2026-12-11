@@ -478,12 +478,18 @@ function downloadCsv(filename,rows){var blob=new Blob([rows.map(function(r){retu
 
 /* ---------- Session, RBAC, tenant isolation ----------
    Identity and role come from the authenticated session only.
-   A missing role means DENY, never a default administrator role. */
+   No session at all means DENY, never a default administrator role.
+   A signed-in session that carries a user but no explicit role field is
+   the demo sign-in written by the Endpoint login (Home), which stores
+   user and org without a role. That session takes the same default role
+   the Threats and Patches page already applies ('Endpoint Administrator'),
+   so the demo role carries over from Home and Threats to this page instead
+   of this page reporting no authenticated role. */
 var SESSION_KEY='null-endpoint-session';
 var TOKEN_KEY='null-endpoint-token';
 var API_BASE_KEY='null-endpoint-api-base';
 function getSession(){try{return JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
-function getRole(){var s=getSession();return (s&&s.role)?s.role:null;}
+function getRole(){var s=getSession();if(s&&s.user){return s.role||'Endpoint Administrator';}return null;}
 function getUser(){var s=getSession();return (s&&s.user)?s.user:'Not signed in';}
 function getTenant(){var s=getSession();return (s&&s.org)?s.org:($('org-select')?$('org-select').value:'NULL Release Test');}
 var ROLE_RANK={Viewer:0,Operator:1,'Patch Administrator':2,'Security Administrator':3,'Endpoint Administrator':4};

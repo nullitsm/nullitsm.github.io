@@ -271,7 +271,7 @@ td .sub2{display:block;font-size:12px;color:var(--muted)}
     </div>
 
     <div class="banners" data-tabs="summary" data-searchable>
-      <div class="banner"><div class="lab">Managed endpoints</div><div class="big"><a href="null-endpoint-inventory.html" data-drill="inventory">2</a> <span>Managed endpoints</span></div><div class="note">macOS 26.6.2: 1, iOS 27.3: 1. Demo only.</div></div>
+      <div class="banner"><div class="lab">Managed endpoints</div><div class="big"><a href="null-endpoint-inventory.html" data-drill="inventory" id="endpoint-banner-count">2</a> <span id="endpoint-banner-label">Managed endpoints</span></div><div class="note" id="endpoint-banner-note">macOS 26.6.2: 1, iOS 27.3: 1. Demo only.</div></div>
       <div class="banner"><div class="lab">Patch compliance</div><div class="big val-gold">Not available</div><div class="note">Awaiting patch scan. <a href="null-endpoint-threats-patches.html" data-drill="patches">Open Threats and Patches</a></div></div>
       <div class="banner"><div class="lab">System health</div><div class="big val-unknown">Unknown</div><div class="note">Assessment pending.</div></div>
       <div class="banner"><div class="lab">Open vulnerabilities</div><div class="big val-unknown">Not assessed</div><div class="note">Not assessed. <a href="null-endpoint-vulnerabilities.html" data-drill="vulnerabilities">Open Vulnerabilities</a></div></div>
@@ -610,6 +610,18 @@ function applyFilters(){
   if(group==='macos'){osNote.textContent='Filtered to macOS devices: 1 managed endpoint in demo. iOS devices are hidden by this filter.';}
   else if(group==='ios'){osNote.textContent='Filtered to iOS devices: 1 managed endpoint in demo. macOS devices are hidden by this filter.';}
   else{osNote.textContent='2 managed endpoints in demo: 1 macOS, 1 iOS. Counts are enrolled devices only, not verified health or compliance.';}
+  /* The Managed endpoints banner is the scope summary for the selected
+     device group: its count, label and note must follow the group filter,
+     not keep showing all groups after the filter changes. */
+  var groupLabel=group==='macos'?'macOS devices':(group==='ios'?'iOS devices':'All device groups');
+  var countEl=document.getElementById('endpoint-banner-count');
+  var labelEl=document.getElementById('endpoint-banner-label');
+  var noteEl=document.getElementById('endpoint-banner-note');
+  if(countEl&&labelEl&&noteEl){
+    if(group==='macos'){countEl.textContent='1';labelEl.textContent='Managed endpoint';noteEl.textContent='macOS 26.6.2: 1. Demo only. Filtered to macOS devices.';}
+    else if(group==='ios'){countEl.textContent='1';labelEl.textContent='Managed endpoint';noteEl.textContent='iOS 27.3: 1. Demo only. Filtered to iOS devices.';}
+    else{countEl.textContent='2';labelEl.textContent='Managed endpoints';noteEl.textContent='macOS 26.6.2: 1, iOS 27.3: 1. Demo only.';}
+  }
   document.querySelectorAll('#os-chart .col, [data-panel="os-chart"] .col').forEach(function(c){
     var lab=c.querySelector('.clab');
     if(!lab)return;
@@ -618,7 +630,7 @@ function applyFilters(){
   });
   setApiStatus(apiClient.status==='connected'?'connected':(apiClient.status==='loading'?'loading':'unavailable'),
     apiClient.status==='connected'?'Connected to the Endpoint API. Showing live tenant records.':
-    'API unavailable: showing demo data for ' + org + ', scope ' + scope + '. The live Endpoint API is not hosted yet.');
+    'API unavailable: showing demo data for ' + org + ', scope ' + scope + ', device group ' + groupLabel + '. The live Endpoint API is not hosted yet.');
 }
 document.getElementById('group-filter').addEventListener('change',applyFilters);
 document.getElementById('scope-select').addEventListener('change',applyFilters);

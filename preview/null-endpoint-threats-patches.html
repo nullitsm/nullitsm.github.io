@@ -568,6 +568,14 @@ function applyFilters(changed){
   });
   var c=document.getElementById(tableId+'Count');
   if(c){c.textContent=count+' of '+total+' records shown.';}
+  /* Release focus from the changed filter control. A native select keeps
+     focus after its value changes, and a lingering focus on the select can
+     swallow the next click on the page, so the first click on a patch tab
+     after changing a filter did nothing and only a second click switched
+     the view. Blurring here makes the first click after a filter change
+     land on its target. The search box is not blurred: it fires on every
+     keystroke and blurring it would break typing. */
+  if(changed&&changed.tagName==='SELECT'&&changed.blur){changed.blur();}
 }
 function initColumnChooser(tableId,storageKey){
   var box=document.getElementById(tableId+'Cols');if(!box)return;
