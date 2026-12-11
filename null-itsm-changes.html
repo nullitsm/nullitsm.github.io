@@ -591,15 +591,37 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
      transition map allows (draft, pending, pending_approval, approved,
      scheduled; the demo "pending" state is the pending_approval
      equivalent). */
-  function canReject(c){ return c.status === "pending_approval" || (c.status === "pending" && !!c.cab); }
+  function canReject(c){
+    if(c.status === "pending_approval") return !!apiMyId && (c.pendingApproverIds || []).indexOf(apiMyId) !== -1;
+    return c.status === "pending" && !!c.cab;
+  }
+  function canAdvance(c){
+    if(c.status === "pending_approval") return canReject(c);
+    return !!NEXT[c.status];
+  }
   function canRollback(c){ return ["implementing","implemented","failed","in_progress","completed"].indexOf(c.status) !== -1; }
   function canCancel(c){ return ["draft","pending","pending_approval","approved","scheduled"].indexOf(c.status) !== -1; }
   function meName(){ try{ var raw = sessionStorage.getItem("null-itsm-session"); if(raw){ var s = JSON.parse(raw); return s.user || s.username || s.name || "Jamiah McQuiller"; } }catch(e){} return "Jamiah McQuiller"; }
+  function demoApprovalRound(c){ return c.approvalRound || 1; }
+  function demoApprovalsReceived(c){
+    var round = demoApprovalRound(c);
+    return (c.approvals || []).filter(function(a){ return a.decision === "approved" && (a.round || round) === round; }).length;
+  }
+  function demoPendingApproval(c){
+    var round = demoApprovalRound(c);
+    return (c.approvals || []).filter(function(a){ return a.decision === "pending" && (a.round || round) === round; })[0] || null;
+  }
+  function cabCell(c){
+    if(apiMode) return (c.approvalsReceived || 0) + " of " + (c.approvalQuorum || 1);
+    if(!c.cab) return "No";
+    return demoApprovalsReceived(c) + " of " + (c.approvalQuorum || 1);
+  }
 
   var activeTab = "all";
   var searchTerm = "";
   var apiMode = false;       /* true once the live backend takes over the list */
   var apiChangesRaw = [];    /* ChangeOut[] in API mode, for id lookup by number */
+  var apiMyId = null;        /* signed-in user id, for pending-approval row actions */
 
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 
@@ -646,7 +668,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         rows.map(function(c){
           var next = NEXT[c.status];
           var acts = "";
-          if(next) acts += '<button type="button" class="row-action" data-advance="'+esc(c.ref)+'">'+next.label+' →</button>';
+          if(next && canAdvance(c)) acts += '<button type="button" class="row-action" data-advance="'+esc(c.ref)+'">'+next.label+' →</button>';
           if(canReject(c)) acts += ' <button type="button" class="row-action" data-reject="'+esc(c.ref)+'">Reject</button>';
           if(canRollback(c)) acts += ' <button type="button" class="row-action" data-rollback="'+esc(c.ref)+'">Roll Back</button>';
           if(canCancel(c)) acts += ' <button type="button" class="row-action" data-cancel="'+esc(c.ref)+'">Cancel</button>';
@@ -656,8 +678,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             '<td data-label="Risk"><span class="chip risk-'+esc(c.risk)+'">'+esc(c.risk)+'</span></td>'+
             '<td data-label="Type" class="nowrap">'+esc(c.type)+'</td>'+
             '<td data-label="Status"><span class="chip st-'+esc(c.status)+'">'+STATUS_LABEL[c.status]+'</span></td>'+
-            '<td data-label="CAB">'+(c.cab==="\u2014"?"\u2014":(c.cab?"Yes":"No"))+'</td>'+
-            '<td data-label="Scheduled" class="nowrap dim">'+esc(c.when)+'</td>'+
+            '<td data-label="CAB">'+esc(cabCell(c))+'</td>'+
+            '<td data-label="Scheduled" class="nowrap dim">'+esc(c.when || "—")+'</td>'+
             '<td data-label="Action">'+(acts || '<span class="dim">—</span>')+'</td>'+
           '</tr>';
         }).join("")+
@@ -687,6 +709,45 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(!c || !NEXT[c.status]) return;
     if(apiMode){ apiAdvance(c); return; }
     var target = NEXT[c.status].to;
+    if(c.status === "draft"){
+      /* Demo resubmit starts a fresh approval round. Old pending rows
+         stay as superseded history and do not carry over. */
+      c.approvalRound = demoApprovalRound(c) + 1;
+      if(!c.approvals) c.approvals = [];
+      c.approvals.forEach(function(a){ if(a.decision === "pending") a.decision = "superseded"; });
+      if(c.cab){
+        if(!c.assignedApprovers || !c.assignedApprovers.length) c.assignedApprovers = [meName()];
+        c.approvals.push({decision:"pending", by:c.assignedApprovers[0], at:"Just now", comment:"", round:c.approvalRound});
+      }
+      c.status = "pending";
+      save(); render();
+      toast(ref + " moved to " + STATUS_LABEL[c.status] + ".");
+      return;
+    }
+    if(c.status === "pending" && c.cab){
+      if(!c.approvals) c.approvals = [];
+      var pending = demoPendingApproval(c);
+      var already = c.approvals.some(function(a){ return a.decision === "approved" && (a.round || demoApprovalRound(c)) === demoApprovalRound(c); });
+      if(already){
+        toast(ref + " is still pending approval: " + demoApprovalsReceived(c) + " of " + (c.approvalQuorum || 1) + " approvals received.");
+        return;
+      }
+      if(pending){
+        pending.decision = "approved"; pending.at = "Just now";
+      } else {
+        c.approvals.push({decision:"approved", by:meName(), at:"Just now", comment:"", round:demoApprovalRound(c)});
+      }
+      if(demoApprovalsReceived(c) >= (c.approvalQuorum || 1)){
+        c.status = "approved";
+        c.approvals.forEach(function(a){ if(a.decision === "pending" && (a.round || demoApprovalRound(c)) === demoApprovalRound(c)) a.decision = "superseded"; });
+        save(); render();
+        toast(ref + " moved to " + STATUS_LABEL[c.status] + ".");
+      } else {
+        save(); render();
+        toast(ref + " approval recorded. It is still pending approval: " + demoApprovalsReceived(c) + " of " + (c.approvalQuorum || 1) + ".");
+      }
+      return;
+    }
     if(target === "in_progress" || target === "completed"){
       var openTasks = (c.tasks || []).filter(function(t){ return t.status !== "done"; }).length;
       if(openTasks){
@@ -714,7 +775,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     else return;
     p.then(function(){ return apiLoad(); }).then(function(){
       var now = changes.filter(function(x){ return x.ref===c.ref; })[0];
-      toast(c.ref + " moved to " + STATUS_LABEL[now ? now.status : c.status] + ".");
+      if(now && now.status === "pending_approval" && c.status === "pending_approval"){
+        toast(c.ref + " approval recorded. It is still pending approval: " + (now.approvalsReceived || 0) + " of " + (now.approvalQuorum || 1) + ".");
+      } else {
+        toast(c.ref + " moved to " + STATUS_LABEL[now ? now.status : c.status] + ".");
+      }
     }).catch(function(err){ toast("Could not advance " + c.ref + ": " + T.errMessage(err)); });
   }
   /* Row-level reject / rollback: the same flows as the detail page,
@@ -750,7 +815,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         return;
       }
       if(!c.approvals) c.approvals = [];
-      c.approvals.push({decision:"rejected", by:meName(), at:"Just now", comment:comment});
+      var pendingRow = demoPendingApproval(c);
+      if(pendingRow){
+        pendingRow.decision = "rejected"; pendingRow.at = "Just now"; pendingRow.comment = comment;
+      } else {
+        c.approvals.push({decision:"rejected", by:meName(), at:"Just now", comment:comment, round:demoApprovalRound(c)});
+      }
+      c.approvals.forEach(function(a){ if(a.decision === "pending") a.decision = "superseded"; });
       if(!c.activity) c.activity = [];
       c.activity.push(["CAB approval rejected by " + meName() + ". Change back to Draft for rework." + (comment ? " Comment: " + comment : ""), meName(), "Just now", "approval"]);
       c.status = "draft";
@@ -857,9 +928,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
            d.toLocaleTimeString("en-US",{hour:"numeric", minute:"2-digit"});
   }
   function openModal(){
-    var now = new Date(Date.now() + 86400000);
-    var pad = function(n){ return String(n).padStart(2,"0"); };
-    var local = now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate())+"T"+pad(now.getHours())+":"+pad(now.getMinutes());
+    var eligibleApprovers = null;
     modalRoot.innerHTML =
       '<div class="modal-back" id="modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="New Change">'+
         '<div class="modal-head"><h2>New Change</h2><button type="button" id="modal-close" aria-label="Close dialog" style="font-size:22px;line-height:1;padding:4px 8px">×</button></div>'+
@@ -870,22 +939,50 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             '<label class="f-label"><span class="eyebrow">Risk</span><select class="field" id="f-risk"><option>Low</option><option selected>Normal</option><option>Medium</option><option>High</option></select></label>'+
             '<label class="f-label"><span class="eyebrow">Type</span><select class="field" id="f-type"><option selected>Normal</option><option>Standard</option><option>Emergency</option><option>Major</option></select></label>'+
           '</div>'+
-          '<label class="f-label"><span class="eyebrow">Scheduled start</span><input class="field" id="f-when" type="datetime-local" value="'+local+'" /></label>'+
+          '<label class="f-label"><span class="eyebrow">Scheduled start</span><input class="field" id="f-when" type="datetime-local" /></label>'+
           '<label class="checkline"><input type="checkbox" id="f-cab" /> Requires CAB approval</label>'+
+          '<div class="f-label"><span class="eyebrow">Assigned approvers</span><div id="f-approvers"></div>'+
+          '<p class="dim" id="f-approver-help" style="margin:4px 0 0;font-size:12.5px"></p></div>'+
+          '<label class="f-label"><span class="eyebrow">Approval quorum</span><input class="field" id="f-quorum" type="number" min="1" step="1" value="1" /></label>'+
+          '<p class="form-err" id="f-approval-error" hidden></p>'+
           '<div class="modal-actions"><button type="button" class="btn-cancel" id="modal-cancel">Cancel</button>'+
           '<button type="submit" class="btn-primary">Create Change</button></div>'+
         '</form></div></div>';
     document.getElementById("f-title").focus();
+    var approverBox = document.getElementById("f-approvers");
+    var approverHelp = document.getElementById("f-approver-help");
     if(apiMode){
       /* The backend only accepts low / medium / high risk and normal /
-         standard / emergency types; CAB approval is not a backend field,
-         so the checkbox is hidden in API mode. */
+         standard / emergency types. Every submitted backend change
+         goes through assigned approval, so the demo CAB checkbox is
+         hidden and the approver picker is shown instead. */
       var rSel = document.getElementById("f-risk");
       if(rSel) rSel.innerHTML = '<option>Low</option><option selected>Medium</option><option>High</option>';
       var tSel = document.getElementById("f-type");
       if(tSel) tSel.innerHTML = '<option selected>Normal</option><option>Standard</option><option>Emergency</option>';
       var cabBox = document.getElementById("f-cab");
       if(cabBox && cabBox.closest("label")) cabBox.closest("label").style.display = "none";
+      approverBox.innerHTML = '<p class="dim" style="margin:0">Loading eligible approvers.</p>';
+      approverHelp.textContent = "Choose approvers, or leave all unchecked to use every eligible approver except the requester when the change is submitted.";
+      window.NULLTickets.listChangeApprovers().then(function(rows){
+        eligibleApprovers = rows || [];
+        if(!document.getElementById("f-approvers")) return;
+        if(!eligibleApprovers.length){
+          approverBox.innerHTML = '<p class="dim" style="margin:0">No eligible approvers were found. The requester will be assigned on submit so the change does not deadlock.</p>';
+          return;
+        }
+        approverBox.innerHTML = eligibleApprovers.map(function(u){
+          return '<label class="checkline"><input type="checkbox" name="f-approver" value="' + esc(u.id) + '" /> ' + esc(u.full_name) + ' <span class="dim">' + esc(u.email) + '</span></label>';
+        }).join("");
+      }).catch(function(err){
+        eligibleApprovers = [];
+        if(document.getElementById("f-approvers")){
+          approverBox.innerHTML = '<p class="dim" style="margin:0">Eligible approvers could not be loaded: ' + esc(window.NULLTickets.errMessage(err)) + '. Leave approvers unchosen and the submit fallback will assign them.</p>';
+        }
+      });
+    } else {
+      approverBox.innerHTML = '<label class="checkline"><input type="checkbox" id="f-demo-approver" checked disabled /> ' + esc(meName()) + '</label>';
+      approverHelp.textContent = "Demo mode has one signed-in user, so that user is the only approver. A quorum above 1 cannot be met in demo mode.";
     }
     document.getElementById("modal-close").addEventListener("click", closeModal);
     document.getElementById("modal-cancel").addEventListener("click", closeModal);
@@ -894,8 +991,35 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       e.preventDefault();
       var title = document.getElementById("f-title").value.trim();
       if(!title){ document.getElementById("f-error").hidden = false; return; }
+      var quorum = parseInt(document.getElementById("f-quorum").value, 10);
+      var approvalError = document.getElementById("f-approval-error");
+      function failApproval(message){
+        approvalError.textContent = message;
+        approvalError.hidden = false;
+      }
+      approvalError.hidden = true;
+      if(!quorum || quorum < 1){ failApproval("Approval quorum must be at least 1."); return; }
       if(apiMode){
         var T = window.NULLTickets;
+        var selected = Array.prototype.map.call(
+          document.querySelectorAll('input[name="f-approver"]:checked'),
+          function(box){ return box.value; }
+        );
+        if(selected.length && quorum > selected.length){
+          failApproval("Approval quorum cannot exceed the assigned approver count.");
+          return;
+        }
+        if(eligibleApprovers === null && quorum > 1){
+          failApproval("Wait for eligible approvers to load before setting a quorum above 1.");
+          return;
+        }
+        if(!selected.length && eligibleApprovers && eligibleApprovers.length){
+          var fallbackCount = eligibleApprovers.length > 1 ? eligibleApprovers.length - 1 : 1;
+          if(quorum > fallbackCount){
+            failApproval("Approval quorum cannot exceed the fallback approver count. Choose approvers or lower the quorum.");
+            return;
+          }
+        }
         var riskMap = {Low:"low", Normal:"medium", Medium:"medium", High:"high"};
         var typeMap = {Normal:"normal", Standard:"standard", Emergency:"emergency", Major:"normal"};
         var whenVal = document.getElementById("f-when").value;
@@ -903,7 +1027,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           title: title,
           risk: riskMap[document.getElementById("f-risk").value] || "medium",
           type: typeMap[document.getElementById("f-type").value] || "normal",
-          scheduled_at: whenVal ? new Date(whenVal).toISOString() : null
+          scheduled_at: whenVal ? new Date(whenVal).toISOString() : null,
+          assigned_approver_ids: selected,
+          approval_quorum: quorum
         }).then(function(created){
           return apiLoad().then(function(){ return created; });
         }).then(function(created){
@@ -913,15 +1039,29 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         }).catch(function(err){ toast("Could not create the change: " + T.errMessage(err)); });
         return;
       }
+      if(quorum > 1){
+        failApproval("Demo mode has one signed-in user, so a quorum of " + quorum + " cannot be met here. Set the quorum to 1 or use API mode with assigned approvers.");
+        return;
+      }
       var nums = changes.map(function(c){ return parseInt(c.ref.replace("CHG-",""),10) || 0; });
       var ref = "CHG-" + (Math.max.apply(null, nums.concat([6400])) + 1);
+      var cab = document.getElementById("f-cab").checked;
+      var demoWhen = document.getElementById("f-when").value;
+      var scheduledAt = demoWhen ? new Date(demoWhen).toISOString() : null;
       changes.unshift({
         ref: ref, title: title,
         risk: document.getElementById("f-risk").value,
         type: document.getElementById("f-type").value,
         status: "pending",
-        cab: document.getElementById("f-cab").checked,
-        when: fmtWhen(document.getElementById("f-when").value)
+        cab: cab,
+        assignedApprovers: cab ? [meName()] : [],
+        approvalQuorum: quorum,
+        approvalRound: 1,
+        approvals: cab ? [{decision:"pending", by:meName(), at:"Just now", comment:"", round:1}] : [],
+        scheduledAt: scheduledAt,
+        windowStart: null,
+        windowEnd: null,
+        when: scheduledAt ? fmtWhen(demoWhen) : "—"
       });
       save();
       activeTab = "all"; searchTerm = ""; var sEl = document.getElementById("search"); if (sEl) sEl.value = "";
@@ -957,6 +1097,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
     apiMode = true;
+    window.NULLTickets.me().then(function(me){ apiMyId = me.user_id; render(); }).catch(function(){});
     var notes = document.querySelectorAll(".screen-note p");
     if(notes.length > 1) notes[1].textContent = "Changes you add or advance here are stored in PostgreSQL.";
     apiLoad().catch(function(err){ toast("Could not load live changes: " + window.NULLTickets.errMessage(err)); });
