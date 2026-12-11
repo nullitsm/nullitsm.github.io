@@ -260,6 +260,18 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
 .tl .who{font-size:12px;color:var(--muted);margin-top:2px}
 .d-note{font-size:12.5px;color:var(--muted);background:var(--paper2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-top:12px;line-height:1.5}
 .d-empty{color:var(--muted);font-size:13.5px;padding:14px 0;text-align:center}
+.cf-form{border-top:1px solid var(--line2);padding:14px 0 6px}
+.cf-form:first-child{border-top:none;padding-top:2px}
+.cf-form h3{margin:0 0 2px;font-size:15px}
+.cf-state{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0;color:var(--muted)}
+.cf-desc{color:var(--ink2);font-size:13.5px;margin:0 0 10px}
+.cf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.cf-field label{display:block;font-size:11px;text-transform:uppercase;font-weight:700;color:var(--ink2);margin-bottom:5px}
+.cf-field input,.cf-field select{width:100%;border:1px solid var(--line2);border-radius:6px;background:var(--card);padding:6px 10px;font-family:var(--sans);font-size:14px;color:var(--ink)}
+.cf-meta{font-size:12px;color:var(--muted);margin-top:4px}
+.cf-check{display:flex;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.cf-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 8px}
+.cf-note{font-size:12.5px;color:var(--muted)}
 .d-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .d-row:last-child{border-bottom:0}
 .d-row .n{font-weight:600}
@@ -485,6 +497,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     <button type="button" role="tab" class="tab" data-tab="activity" aria-selected="false">Activity (<span id="cActivity">0</span>)</button>
     <button type="button" role="tab" class="tab" data-tab="attachments" aria-selected="false">Attachments (<span id="cAttach">0</span>)</button>
     <button type="button" role="tab" class="tab" data-tab="related" aria-selected="false">Related (<span id="cRelated">0</span>)</button>
+    <button type="button" role="tab" class="tab" data-tab="forms" aria-selected="false">Custom fields (<span id="cForms">0</span>)</button>
     <button type="button" role="tab" class="tab" data-tab="approvals" aria-selected="false">Approvals</button>
     <button type="button" role="tab" class="tab" data-tab="tasks" aria-selected="false">Tasks (<span id="cTasks">0</span>)</button>
   </div>
@@ -563,6 +576,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     </section>
   </div>
 
+  <div id="tab-forms" hidden>
+    <section class="d-panel">
+      <h2>Custom fields</h2>
+      <p class="psub" id="formsNote">Custom forms defined for tickets, with the values saved on this ticket.</p>
+      <div id="formsBody"></div>
+    </section>
+  </div>
+
   <div id="tab-approvals" hidden>
     <section class="d-panel">
       <h2>Approvals</h2>
@@ -634,6 +655,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   /* API mode (ticket workstream): the ticket is loaded from PostgreSQL and
      every action below goes through the backend. Demo mode is untouched. */
   var apiMode = false, apiTicket = null, apiMyId = null, apiUuid = null, apiTicketGraph = null;
+  var apiForms = null, apiFormsError = "", apiFormsNoAccess = false, cfRenderedKey = "";
   var mentionHandle = null;
   function prefixType(x){ if(/^INC-/.test(x)) return "incident"; if(/^REQ-/.test(x)) return "request"; if(/^CHG-/.test(x)) return "change"; if(/^PRB-/.test(x)) return "problem"; return ""; }
 
@@ -896,7 +918,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       $("dPills").innerHTML = "";
       $("dActions").style.display = "none";
       $("dTabs").style.display = "none";
-      ["tab-details","tab-activity","tab-attachments","tab-related","tab-approvals","tab-tasks","composer"].forEach(function(x){ var e=$(x); if(e) e.style.display="none"; });
+      ["tab-details","tab-activity","tab-attachments","tab-related","tab-forms","tab-approvals","tab-tasks","composer"].forEach(function(x){ var e=$(x); if(e) e.style.display="none"; });
       $("notFound").hidden = false;
       return;
     }
@@ -906,7 +928,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
        read-only after the ticket loads. */
     $("dActions").style.display = "flex";
     $("dTabs").style.display = "";
-    ["tab-details","tab-activity","tab-attachments","tab-related","tab-approvals","tab-tasks","composer"].forEach(function(x){ var e=$(x); if(e) e.style.display=""; });
+    ["tab-details","tab-activity","tab-attachments","tab-related","tab-forms","tab-approvals","tab-tasks","composer"].forEach(function(x){ var e=$(x); if(e) e.style.display=""; });
     $("notFound").hidden = true;
     var listHref = shape==="change" ? "null-itsm-changes.html" : shape==="problem" ? "null-itsm-problem-management.html" : "null-itsm-tickets.html";
     var listWord = shape==="change" ? "Changes" : shape==="problem" ? "Problems" : (labelType==="request" ? "Requests" : "Tickets");
@@ -936,6 +958,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     $("cAttach2").textContent = rec.attachments.length;
     $("cRelated").textContent = relCount;
     $("cTasks").textContent = rec.tasks.length;
+    if(cfStateKey() !== cfRenderedKey) renderCustomFields();
 
     /* details panel */
     if(shape==="ticket"){
@@ -1407,13 +1430,219 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       b.classList.toggle("active", on);
       b.setAttribute("aria-selected", on?"true":"false");
     });
-    ["details","activity","attachments","related","approvals","tasks"].forEach(function(n){
+    ["details","activity","attachments","related","forms","approvals","tasks"].forEach(function(n){
       var p = $("tab-"+n); if(p) p.hidden = (n!==name);
     });
   }
   document.querySelectorAll("#dTabs .tab").forEach(function(b){
     b.addEventListener("click", function(){ showTab(b.getAttribute("data-tab")); });
   });
+
+  /* ---------- custom form fields (API tickets only) ----------
+     Values come from one aggregate call: every active ticket form
+     with this ticket's stored values, plus inactive forms that
+     still hold values here. Saving reuses the Forms page submit
+     path and its forms:submit permission. Demo mode and problem or
+     change records show honest notes and no invented values. */
+  function cfCanRead(){
+    var nt = window.NULLTickets;
+    if(!nt || !nt.hasPerm) return false;
+    return nt.hasPerm("*") || nt.hasPerm("forms:read") ||
+      nt.hasPerm("forms:submit") || nt.hasPerm("forms:manage");
+  }
+  function cfCanSubmit(){
+    var nt = window.NULLTickets;
+    if(!nt || !nt.hasPerm) return false;
+    return nt.hasPerm("*") || nt.hasPerm("forms:submit") || nt.hasPerm("forms:manage");
+  }
+  function cfPersonOptions(selectedId){
+    var rows = (window.NULLTickets && window.NULLTickets.directoryPeople)
+      ? window.NULLTickets.directoryPeople().slice() : [];
+    rows.sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); });
+    var found = rows.some(function(p){ return p.user_id === selectedId; });
+    var html = '<option value="">Not set</option>';
+    if(selectedId && !found){
+      html += '<option value="' + esc(selectedId) + '" selected>Unknown user</option>';
+    }
+    html += rows.map(function(p){
+      return '<option value="' + esc(p.user_id) + '"' +
+        (p.user_id === selectedId ? " selected" : "") + ">" + esc(p.name) + "</option>";
+    }).join("");
+    return html;
+  }
+  function cfFieldHtml(form, field, stored, editable){
+    var value = stored ? stored.value : null;
+    var id = "cf-" + form.id + "-" + field.key;
+    var dis = editable ? "" : " disabled";
+    var label = '<label for="' + esc(id) + '">' + esc(field.label) +
+      (field.required ? " (required)" : "") + "</label>";
+    var input = "";
+    if(field.field_type === "text"){
+      input = '<input id="' + esc(id) + '" data-cf-key="' + esc(field.key) +
+        '" maxlength="10000" value="' + esc(value == null ? "" : value) + '"' + dis + " />";
+    } else if(field.field_type === "number"){
+      input = '<input id="' + esc(id) + '" type="number" step="any" data-cf-key="' +
+        esc(field.key) + '" value="' + esc(value == null ? "" : value) + '"' + dis + " />";
+    } else if(field.field_type === "select"){
+      input = '<select id="' + esc(id) + '" data-cf-key="' + esc(field.key) + '"' + dis + ">" +
+        '<option value="">Not set</option>' +
+        (field.options || []).map(function(o){
+          return '<option value="' + esc(o) + '"' + (o === value ? " selected" : "") + ">" + esc(o) + "</option>";
+        }).join("") + "</select>";
+    } else if(field.field_type === "multi_select"){
+      var chosen = Array.isArray(value) ? value : [];
+      input = '<div id="' + esc(id) + '">' + (field.options || []).map(function(o){
+        return '<label class="cf-check"><input type="checkbox" data-cf-multi="' +
+          esc(field.key) + '" value="' + esc(o) + '"' +
+          (chosen.indexOf(o) !== -1 ? " checked" : "") + dis + " /> " + esc(o) + "</label>";
+      }).join("") + "</div>";
+    } else if(field.field_type === "date"){
+      input = '<input id="' + esc(id) + '" type="date" data-cf-key="' +
+        esc(field.key) + '" value="' + esc(value == null ? "" : value) + '"' + dis + " />";
+    } else if(field.field_type === "boolean"){
+      input = '<select id="' + esc(id) + '" data-cf-key="' + esc(field.key) + '"' + dis + ">" +
+        '<option value="">Not set</option>' +
+        '<option value="true"' + (value === true ? " selected" : "") + ">Yes</option>" +
+        '<option value="false"' + (value === false ? " selected" : "") + ">No</option></select>";
+    } else if(field.field_type === "user"){
+      input = '<select id="' + esc(id) + '" data-cf-key="' + esc(field.key) + '"' + dis + ">" +
+        cfPersonOptions(value || "") + "</select>";
+    }
+    var meta = stored
+      ? '<div class="cf-meta">Saved by ' +
+        esc(window.NULLTickets.displayName(stored.submitted_by_id) || "Unknown user") +
+        " on " + esc(window.NULLTickets.fmtDateTime(stored.updated_at)) + ".</div>"
+      : "";
+    return '<div class="cf-field">' + label + input + meta + "</div>";
+  }
+  function cfStateKey(){
+    return [apiMode ? "api" : "demo", shape || "", apiForms ? apiForms.length : -1,
+      apiFormsError, apiFormsNoAccess ? "noaccess" : ""].join("|");
+  }
+  function renderCustomFields(){
+    var body = $("formsBody");
+    if(!body) return;
+    cfRenderedKey = cfStateKey();
+    var count = $("cForms");
+    if(!apiMode){
+      if(count) count.textContent = "0";
+      body.innerHTML = '<p class="d-empty">No custom fields in the demo view. Sign in to a live workspace to see the forms defined for tickets and the values saved on this ticket.</p>';
+      return;
+    }
+    if(shape !== "ticket"){
+      if(count) count.textContent = "0";
+      body.innerHTML = '<p class="d-empty">Custom forms apply to tickets only, so there are no custom fields on this ' +
+        esc(TYPE_WORD.toLowerCase()) + " record.</p>";
+      return;
+    }
+    if(apiFormsNoAccess){
+      if(count) count.textContent = "0";
+      body.innerHTML = '<p class="d-empty">Your role does not have form access, so custom field values are not shown. Ask an administrator for form read access.</p>';
+      return;
+    }
+    if(apiFormsError){
+      if(count) count.textContent = "0";
+      body.innerHTML = '<p class="d-empty">Custom fields could not be loaded: ' + esc(apiFormsError) + "</p>";
+      return;
+    }
+    if(!apiForms){
+      body.innerHTML = '<p class="d-empty">Loading custom fields.</p>';
+      return;
+    }
+    if(count) count.textContent = String(apiForms.length);
+    if(!apiForms.length){
+      body.innerHTML = '<p class="d-empty">No custom forms are defined for tickets in this organization yet. Forms are designed on the Forms page.</p>';
+      return;
+    }
+    var canSubmit = cfCanSubmit();
+    body.innerHTML = apiForms.map(function(entry){
+      var form = entry.form || {};
+      var storedByKey = {};
+      (entry.values || []).forEach(function(v){ storedByKey[v.field_key] = v; });
+      var fields = (form.fields || []).slice().sort(function(a, b){
+        return (a.position - b.position) || String(a.key).localeCompare(String(b.key));
+      });
+      var editable = !!(form.is_active && canSubmit);
+      var fieldsHtml = fields.length
+        ? '<div class="cf-grid">' + fields.map(function(f){
+            return cfFieldHtml(form, f, storedByKey[f.key] || null, editable);
+          }).join("") + "</div>"
+        : '<p class="d-empty">This form has no fields yet.</p>';
+      var actions = "";
+      if(!form.is_active){
+        actions = '<p class="cf-note">This form is inactive, so its saved values are read-only history. Activate it on the Forms page to accept new values.</p>';
+      } else if(canSubmit && fields.length){
+        actions = '<div class="cf-actions"><button type="button" class="btn-primary" data-cf-save="' +
+          esc(form.id) + '">Save values</button>' +
+          '<span class="cf-note">Blank optional fields clear their saved value. Required fields must have a value.</span></div>';
+      } else if(fields.length){
+        actions = '<p class="cf-note">Your role can view these values but not change them. Saving needs form submit access.</p>';
+      }
+      return '<div class="cf-form" data-cf-form="' + esc(form.id) + '">' +
+        "<h3>" + esc(form.name) + ' <span class="cf-state">' +
+        (form.is_active ? "Active" : "Inactive") + "</span></h3>" +
+        (form.description ? '<p class="cf-desc">' + esc(form.description) + "</p>" : "") +
+        fieldsHtml + actions + "</div>";
+    }).join("");
+    body.querySelectorAll("[data-cf-save]").forEach(function(btn){
+      btn.addEventListener("click", function(){ saveCustomFields(btn.getAttribute("data-cf-save")); });
+    });
+  }
+  function saveCustomFields(formId){
+    var entry = (apiForms || []).filter(function(e){ return e.form && e.form.id === formId; })[0];
+    if(!entry || !apiUuid) return;
+    var form = entry.form;
+    if(!form.is_active){ toast("This form is inactive and no longer accepts values."); return; }
+    var wrap = document.querySelector('[data-cf-form="' + formId + '"]');
+    if(!wrap) return;
+    var values = [], problem = null;
+    (form.fields || []).forEach(function(field){
+      var value = null;
+      if(field.field_type === "multi_select"){
+        var checked = [];
+        wrap.querySelectorAll('[data-cf-multi="' + field.key + '"]:checked')
+          .forEach(function(input){ checked.push(input.value); });
+        value = checked.length ? checked : null;
+      } else {
+        var input = wrap.querySelector('[data-cf-key="' + field.key + '"]');
+        var raw = input ? input.value : "";
+        if(raw === "") value = null;
+        else if(field.field_type === "number") value = Number(raw);
+        else if(field.field_type === "boolean") value = raw === "true";
+        else value = raw;
+      }
+      if(field.required && (value === null || value === "" ||
+          (Array.isArray(value) && !value.length))){
+        problem = field.label + " is required.";
+      }
+      values.push({ field_key: field.key, value: value });
+    });
+    if(problem){ toast(problem); return; }
+    window.NULLTickets.submitFormTicketValues(form.id, apiUuid, values)
+      .then(function(){ return loadTicketForms(); })
+      .then(function(){ toast("Custom field values saved."); })
+      .catch(function(err){
+        toast("Could not save custom field values: " + window.NULLTickets.errMessage(err));
+      });
+  }
+  function loadTicketForms(){
+    if(!apiMode || shape !== "ticket" || !apiUuid){ renderCustomFields(); return Promise.resolve(); }
+    if(!cfCanRead()){
+      apiForms = null; apiFormsError = ""; apiFormsNoAccess = true;
+      renderCustomFields();
+      return Promise.resolve();
+    }
+    apiFormsNoAccess = false;
+    return window.NULLTickets.listTicketForms(apiUuid).then(function(rows){
+      apiForms = Array.isArray(rows) ? rows : [];
+      apiFormsError = "";
+      renderCustomFields();
+    }).catch(function(err){
+      apiForms = null;
+      apiFormsError = window.NULLTickets.errMessage(err);
+      renderCustomFields();
+    });
+  }
 
   /* ---------- update menu ---------- */
   function closeMenu(){ var m=$("updateMenu"); m.hidden = true; $("btnUpdate").setAttribute("aria-expanded","false"); }
@@ -2067,6 +2296,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
   }
   function apiBuildRec(t, tl){
+    shape = "ticket";
     var m = window.NULLTickets.mapTicket(t, apiMyId);
     var cls = t.classification || {};
     var orig = t.original_submission || {};
@@ -2113,6 +2343,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       });
       render();
     }).catch(function(){ /* attachments stay empty on failure */ });
+    loadTicketForms();
   }
   function apiLoadFull(){
     var tl = null;

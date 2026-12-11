@@ -185,6 +185,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     <button type="button" class="tab" data-tab="policies" role="tab" aria-selected="false">Policies</button>
     <button type="button" class="tab" data-tab="hours" role="tab" aria-selected="false">Business hours</button>
     <button type="button" class="tab" data-tab="rules" role="tab" aria-selected="false">Escalation rules</button>
+    <button type="button" class="tab" data-tab="matrix" role="tab" aria-selected="false">Priority matrix</button>
   </div>
 
   <section class="panel" id="panel-breaches">
@@ -267,6 +268,19 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     <div class="body">
       <p class="panel-note">Rules run in the same five-minute sweep that detects breaches. Each rule fires at most once per ticket. Acknowledging a breach does not stop a rule from firing.</p>
       <div id="rulesBody"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-matrix" hidden>
+    <header>
+      <div>
+        <p class="eyebrow">Impact and urgency</p>
+        <h2>Priority matrix</h2>
+      </div>
+    </header>
+    <div class="body">
+      <p class="panel-note">When a ticket comes in through guided intake or email intake, the backend sets its priority from the impact and urgency using this matrix. Changes apply to tickets created after the change; existing tickets keep the priority they already have. Cells marked as customized differ from the default matrix.</p>
+      <div id="matrixBody"></div>
     </div>
   </section>
 
@@ -413,6 +427,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var canManage = false;
   var loadSeq = 0;
   var data = { breaches: [], policies: [], hours: [], rules: [], tickets: [], truncated: false, cap: 10000 };
+  var matrixState = { loaded: false, error: "", orgId: "", matrix: null, overrides: {}, defaults: {} };
+  var IMPACTS = ["high", "medium", "low"];
+  var URGENCIES = ["high", "medium", "low"];
   var editing = { policy: null, hours: null, rule: null };
   var confirmAction = null;
   var PRIORITIES = ["critical", "high", "medium", "low"];
@@ -751,6 +768,145 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     $("rulesBody").innerHTML = tableHtml(["Rule", "Trigger", "Conditions", "Actions taken", "Order", "Manage"], html);
   }
 
+  function renderMatrix() {
+    var body = $("matrixBody");
+    if (!apiMode) {
+      body.innerHTML = emptyRow("No priority matrix in the demo view. Sign in to a live workspace to view and change the matrix.");
+      return;
+    }
+    if (!canManage) {
+      body.innerHTML = emptyRow("The priority matrix needs SLA manage access to view or change. Your role can view the rest of service levels, but the backend guards the matrix, including reads, with SLA manage.");
+      return;
+    }
+    if (matrixState.error) {
+      body.innerHTML = emptyRow("The priority matrix could not be loaded: " + matrixState.error);
+      return;
+    }
+    if (!matrixState.loaded || !matrixState.matrix) {
+      body.innerHTML = emptyRow("Loading the priority matrix.");
+      return;
+    }
+    var rows = IMPACTS.map(function (impact) {
+      var cells = URGENCIES.map(function (urgency) {
+        var key = impact + ":" + urgency;
+        var value = matrixState.matrix[key] || "";
+        var customized = matrixState.defaults[key] && value !== matrixState.defaults[key];
+        var options = PRIORITIES.map(function (p) {
+          return '<option value="' + p + '"' + (p === value ? " selected" : "") + ">" + cap(p) + "</option>";
+        }).join("");
+        return '<td data-label="' + cap(urgency) + ' urgency">' +
+          '<select class="field" data-matrix-key="' + key + '" aria-label="' +
+          cap(impact) + " impact, " + urgency + ' urgency priority">' + options + "</select>" +
+          (customized
+            ? '<div class="cell-sub">Customized. Default is ' + esc(cap(matrixState.defaults[key])) + ".</div>"
+            : '<div class="cell-sub">Default.</div>') +
+          "</td>";
+      }).join("");
+      return '<tr><td data-label="Impact"><span class="cell-main">' + cap(impact) + " impact</span></td>" + cells + "</tr>";
+    }).join("");
+    var overrideCount = Object.keys(matrixState.overrides || {}).length;
+    body.innerHTML =
+      tableHtml(["Impact", "High urgency", "Medium urgency", "Low urgency"], rows) +
+      '<p class="panel-note" style="margin-top:10px">' +
+      (overrideCount
+        ? overrideCount + (overrideCount === 1 ? " cell differs" : " cells differ") + " from the default matrix."
+        : "This organization uses the default matrix with no customized cells.") +
+      " Saving replaces the customized cells with the values above. A cell set back to its default stops being customized.</p>" +
+      '<div class="toolbar" style="margin-top:10px">' +
+      '<button type="button" class="btn btn-primary" id="matrixSaveBtn">Save priority matrix</button>' +
+      '<button type="button" class="btn" id="matrixResetBtn">Reset to default matrix</button>' +
+      "</div>";
+    $("matrixSaveBtn").addEventListener("click", saveMatrix);
+    $("matrixResetBtn").addEventListener("click", resetMatrix);
+  }
+
+  function matrixOverridesFromGrid() {
+    var overrides = {};
+    document.querySelectorAll("[data-matrix-key]").forEach(function (sel) {
+      var key = sel.getAttribute("data-matrix-key");
+      if (matrixState.defaults[key] && sel.value !== matrixState.defaults[key]) {
+        overrides[key] = sel.value;
+      }
+    });
+    return overrides;
+  }
+
+  function saveMatrix() {
+    if (!guardManage()) return;
+    var overrides = matrixOverridesFromGrid();
+    var changed = [];
+    IMPACTS.forEach(function (impact) {
+      URGENCIES.forEach(function (urgency) {
+        var key = impact + ":" + urgency;
+        var next = overrides[key] || matrixState.defaults[key];
+        if (next && next !== matrixState.matrix[key]) {
+          changed.push(cap(impact) + " impact, " + urgency + " urgency: " +
+            cap(matrixState.matrix[key] || "") + " to " + cap(next));
+        }
+      });
+    });
+    if (!changed.length) {
+      show("No changes to save. The grid already matches the saved matrix.");
+      return;
+    }
+    askConfirm("Save priority matrix",
+      "Save these changes? " + changed.join("; ") +
+      ". New tickets from guided intake and email intake will use the new matrix. Existing tickets keep their current priority.",
+      function () {
+        window.NULLTickets.setPriorityMatrix(matrixState.orgId, overrides)
+          .then(function (res) {
+            applyMatrixResponse(res);
+            show("Priority matrix saved. It applies to new intake tickets.");
+          })
+          .catch(writeFailed("save the priority matrix"));
+      }, "Save matrix");
+  }
+
+  function resetMatrix() {
+    if (!guardManage()) return;
+    if (!Object.keys(matrixState.overrides || {}).length) {
+      show("This organization already uses the default matrix.");
+      return;
+    }
+    askConfirm("Reset priority matrix",
+      "Clear every customized cell and return to the default matrix? New tickets from guided intake and email intake will use the default matrix. Existing tickets keep their current priority.",
+      function () {
+        window.NULLTickets.setPriorityMatrix(matrixState.orgId, {})
+          .then(function (res) {
+            applyMatrixResponse(res);
+            show("Priority matrix reset to the default.");
+          })
+          .catch(writeFailed("reset the priority matrix"));
+      }, "Reset matrix");
+  }
+
+  function applyMatrixResponse(res) {
+    matrixState.loaded = true;
+    matrixState.error = "";
+    matrixState.orgId = (res && res.organization_id) || matrixState.orgId;
+    matrixState.matrix = (res && res.matrix) || null;
+    matrixState.overrides = (res && res.overrides) || {};
+    matrixState.defaults = (res && res.defaults) || {};
+    renderMatrix();
+  }
+
+  function loadMatrix() {
+    if (!apiMode || !canManage) { renderMatrix(); return Promise.resolve(); }
+    var NT = window.NULLTickets;
+    return NT.me().then(function (me) {
+      var orgId = me && me.organization_id;
+      if (!orgId) throw new Error("organization is not available for this session");
+      matrixState.orgId = orgId;
+      return NT.getPriorityMatrix(orgId);
+    }).then(function (res) {
+      applyMatrixResponse(res);
+    }).catch(function (err) {
+      matrixState.loaded = false;
+      matrixState.error = window.NULLTickets.errMessage(err);
+      renderMatrix();
+    });
+  }
+
   function renderAll() {
     renderKpis();
     renderBreaches();
@@ -758,6 +914,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     renderPolicies();
     renderHours();
     renderRules();
+    renderMatrix();
     document.querySelectorAll("[data-manage]").forEach(function (el) {
       el.hidden = apiMode && !canManage;
     });
@@ -827,9 +984,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       document.querySelectorAll(".modal-wrap.open").forEach(function (w) { w.classList.remove("open"); });
     }
   });
-  function askConfirm(title, text, action) {
+  function askConfirm(title, text, action, yesLabel) {
     $("confirmTitle").textContent = title;
     $("confirmText").textContent = text;
+    $("confirmYes").textContent = yesLabel || "Delete";
     confirmAction = action;
     openModal("confirmModal");
   }
@@ -1136,7 +1294,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         t.classList.toggle("active", t === tab);
         t.setAttribute("aria-selected", t === tab ? "true" : "false");
       });
-      ["breaches", "atrisk", "policies", "hours", "rules"].forEach(function (key) {
+      ["breaches", "atrisk", "policies", "hours", "rules", "matrix"].forEach(function (key) {
         $("panel-" + key).hidden = key !== tab.getAttribute("data-tab");
       });
     });
@@ -1144,6 +1302,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("breachStatus").addEventListener("change", renderBreaches);
   $("slaRefresh").addEventListener("click", function () {
     if (!apiMode) { show("Demo view: nothing live to refresh. Sign in to a live workspace to load service levels."); return; }
+    loadMatrix();
     loadSla().then(function () { show("Service levels refreshed."); });
   });
   $("newPolicyBtn").addEventListener("click", function () { openPolicyDialog(null); });
@@ -1262,9 +1421,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           if (!canManage) {
             var note = $("slaPermNote");
             note.hidden = false;
-            note.textContent = "Your role can view service levels but not change them. Policy, calendar, rule, acknowledge, and resolve actions need SLA manage access.";
+            note.textContent = "Your role can view service levels but not change them. Policy, calendar, rule, acknowledge, resolve, and priority matrix actions need SLA manage access.";
           }
           renderAll();
+          loadMatrix();
         }).catch(function () {});
         loadSla();
       } else if (st === "down") {
