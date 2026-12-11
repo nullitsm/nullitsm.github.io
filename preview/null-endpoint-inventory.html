@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hardware and Software Inventory - NULL Endpoint (Preview)</title>
+<style>
+:root{--black:#080808;--pearl:#F3EFE3;--jade:#A0BA9F;--jade-deep:#3d5a43;--jade-soft:#dce8dc;--jade-pale:#eef3ee;--gold:#CEB04E;--gold-deep:#6b5510;--gold-soft:#fdf6dd;--verm:#AA393D;--verm-soft:#fbe9ea;--ink:#1a1a1a;--ink2:#444;--muted:#667085;--line:#d9d9d9;--line2:#c9c9c9;--card:#fff;--paper:#f7f7f5;--side:#f4f4f2;--side-line:#e3e3e0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);font-size:13px;line-height:1.45}
+a{color:var(--jade-deep)}
+h1{font-size:18px;margin:4px 0 2px}h2{font-size:14px;margin:0}h3{font-size:14px;margin:0}
+p{margin:6px 0}button{font:inherit}
+.console-head{background:var(--black);color:#fff;position:sticky;top:0;z-index:50}
+.console-head-row{display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:nowrap;overflow-x:auto}
+.wordmark{font-weight:800;letter-spacing:.02em;font-size:16px;white-space:nowrap}.wordmark span{color:var(--jade);font-weight:600;font-size:11px;letter-spacing:.08em;margin-left:6px}
+.hsearch{flex:1;min-width:140px;max-width:340px;display:flex;align-items:center;gap:6px;background:#22252c;border:1px solid #3a3d47;border-radius:3px;padding:5px 8px}
+.hsearch input{flex:1;background:none;border:none;color:#fff;font:inherit;font-size:13px;outline:none;min-width:0}
+.hsearch input::placeholder{color:#9aa0ad}
+.icon-btn{background:none;border:none;color:#ddd;border-radius:3px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;position:relative;padding:0}
+.icon-btn:hover{color:#fff;background:#22252c}
+.icon-btn svg{display:block}
+.icon-btn .dot{position:absolute;top:2px;right:2px;background:var(--verm);color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 5px}
+.icon-btn.avatar{width:auto;padding:0 6px 0 0;gap:6px;font:inherit;font-size:13px;font-weight:600}
+.avatar-circle{width:26px;height:26px;border-radius:50%;background:var(--jade);color:#14161a;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:3px;min-width:220px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:60;padding:6px;display:none}
+.menu.open{display:block}
+.menu h4{margin:6px 8px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.menu a,.menu button{display:block;width:100%;text-align:left;background:none;border:none;padding:8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;border-radius:2px}
+.menu a:hover,.menu button:hover{background:var(--jade-pale)}
+.menu .mnote{padding:6px 8px;font-size:12px;color:var(--muted);line-height:1.5}
+nav.global{display:flex;gap:2px;overflow-x:auto;padding:0 8px;border-top:1px solid #2a2a2a}
+nav.global a,nav.global button{background:none;border:none;color:#ccc;text-decoration:none;padding:9px 11px;font-size:13px;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent;cursor:pointer;font-family:inherit}
+nav.global a:hover,nav.global button:hover{color:#fff}
+nav.global a.on{color:#fff;border-bottom-color:var(--jade)}
+.shell{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;min-height:60vh}
+aside{background:var(--side);border-right:1px solid var(--side-line);padding:10px 8px}
+aside h2{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 8px 8px}
+aside ul{list-style:none;margin:0 0 12px;padding:0}
+aside li button{display:block;width:100%;text-align:left;background:none;border:none;border-left:3px solid transparent;padding:7px 9px;font-size:12px;color:var(--ink);cursor:pointer;border-radius:0 2px 2px 0}
+aside li button:hover{background:#e9e9e5}
+aside li button.on{background:var(--jade-pale);border-left-color:var(--jade);font-weight:700}
+aside li button .cnt{float:right;color:var(--muted);font-weight:400}
+main{padding:10px 12px 30px;min-width:0}
+.eyebrow{font-size:10px;letter-spacing:.08em;font-weight:700;color:var(--jade-deep);text-transform:uppercase}
+.sub{color:var(--ink2);font-size:12px;margin:0 0 4px}
+.statusbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:2px;padding:8px 10px;font-size:12px;color:var(--ink2);margin:10px 0}
+.statusbar.loading{border-left-color:var(--jade)}
+.statusbar.error{border-left-color:var(--verm)}
+.statusbar .sp{flex:1}
+.modebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:2px;padding:8px 10px;font-size:12px;margin-bottom:10px}
+.modebar .synth{background:var(--gold-soft);border:1px solid #e8d48a;border-radius:2px;padding:4px 8px;font-weight:700;color:var(--gold-deep)}
+.modebar .genuine{background:var(--jade-pale);border:1px solid var(--jade-soft);border-radius:2px;padding:4px 8px;font-weight:700;color:var(--jade-deep)}
+.banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.banner{background:#fff;border:1px solid var(--line);border-radius:2px;padding:10px 12px;cursor:pointer}
+.banner .lab{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.banner .big{font-size:21px;font-weight:700;margin-top:4px}
+.banner .note{font-size:11px;color:var(--muted);margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:2px;padding:10px 12px;margin-top:10px}
+.panel .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.panel .head h3{margin:0}
+.empty{padding:14px 6px;color:var(--muted);font-size:12px;margin:0}
+.note{font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+.warn{border:1px solid #e8d48a;background:var(--gold-soft);border-radius:2px;padding:8px 10px;font-size:12px;margin-top:10px}
+.err{border:1px solid #e8b7ba;background:var(--verm-soft);border-radius:2px;padding:8px 10px;font-size:12px;margin-top:10px}
+.ok{border:1px solid var(--jade-soft);background:var(--jade-pale);border-radius:2px;padding:8px 10px;font-size:12px;margin-top:10px}
+table{width:100%;border-collapse:collapse}
+th,td{font-size:12px;text-align:left;padding:6px 5px;border-bottom:1px solid #ececea;vertical-align:top}
+th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;white-space:nowrap}
+th.num,td.num{text-align:right;font-weight:700}
+tr.sel td{background:var(--jade-pale)}
+tr{cursor:pointer}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.toolbar input[type=text],.toolbar input[type=search],.toolbar select{font-size:12px;padding:7px 9px;border:1px solid var(--line2);border-radius:2px;background:#fff}
+.btn{background:var(--jade-deep);color:#fff;border:none;border-radius:2px;padding:8px 13px;font-weight:700;cursor:pointer;font-size:12px}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line2)}
+.btn.gold{background:var(--gold);color:#1a1a1a}
+.btn.verm{background:var(--verm)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 9px;font-size:11px}
+label{display:block;font-size:12px;font-weight:600;margin:10px 0 3px}
+input[type=text],input[type=url],input[type=number],input[type=date],select,textarea{font-size:12px;padding:8px 9px;border:1px solid var(--line2);border-radius:2px;background:#fff;width:100%}
+textarea{min-height:70px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line2);margin-top:12px}
+.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:7px 11px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--jade)}
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:var(--jade-pale);color:var(--jade-deep);border:1px solid var(--jade-soft)}
+.badge.gold{background:var(--gold-soft);color:var(--gold-deep);border-color:#e8d48a}
+.badge.verm{background:var(--verm-soft);color:var(--verm);border-color:#e8b7ba}
+.badge.grey{background:#eee;color:var(--muted);border-color:var(--line)}
+.badge.black{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:4px 10px;font-size:12px;margin:6px 0}
+.kv dt{color:var(--muted);font-weight:600}
+.kv dd{margin:0}
+.colchart{display:flex;align-items:flex-end;gap:12px;height:110px;padding:8px 4px 0;border-bottom:1px solid var(--line2)}
+.colchart .col{flex:1;text-align:center}
+.colchart .col .bar{margin:0 auto;width:34px;background:var(--jade)}
+.colchart .col .bar.gold{background:var(--gold)}
+.colchart .col .bar.verm{background:var(--verm)}
+.colchart .col .bar.grey{background:#c9c9c9}
+.colchart .col .v{font-weight:700;font-size:12px}
+.colchart .col .l{font-size:10px;color:var(--muted);margin-top:3px}
+.colchart .col button{background:none;border:none;padding:0;font:inherit;cursor:pointer}
+.donut-wrap{display:flex;gap:14px;align-items:center}
+.donut-wrap svg{flex:none}
+.legend{list-style:none;margin:0;padding:0;flex:1}
+.legend li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #ececea;font-size:12px}
+.legend li:last-child{border-bottom:none}
+.dotk{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.dot-jade{background:var(--jade)}.dot-gold{background:var(--gold)}.dot-verm{background:var(--verm)}.dot-grey{background:#bbb}
+.sev-row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #ececea;font-size:12px}
+.pager{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px}
+.info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#ececea;color:var(--muted);font-size:10px;font-weight:700;cursor:help;vertical-align:middle;margin-left:4px}
+code{background:#f1f1ee;border:1px solid var(--line);border-radius:2px;padding:1px 5px;font-size:11px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:10px 18px;border-radius:2px;font-size:12px;font-weight:600;z-index:80;display:none;max-width:90vw}
+#notif-panel{position:fixed;right:12px;top:48px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:3px;min-width:300px;max-width:92vw;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:70;padding:10px 12px;display:none}
+#notif-panel.open{display:block}
+#notif-panel h4{margin:0 0 8px;font-size:13px}
+#notif-panel ul{margin:0;padding:0;list-style:none}
+#notif-panel li{padding:7px 0;border-bottom:1px solid #ececea;font-size:13px}
+#notif-panel li:last-child{border-bottom:none}
+.hidden{display:none!important}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.grid,.formgrid{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--side-line)}main{padding:10px 10px 24px}}
+</style>
+</head>
+<body>
+<header class="console-head">
+<div class="console-head-row">
+<div class="wordmark">NULL<span>ENDPOINT</span></div>
+<label class="hsearch"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#9aa0ad" stroke-width="1.6" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><line x1="9.5" y1="9.5" x2="13" y2="13"/></svg><input id="global-search" type="search" placeholder="Search devices, software, licenses, owners" aria-label="Global search" /></label>
+<button class="icon-btn" id="notif-btn" type="button" aria-label="Notifications" title="Notifications"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot hidden" id="notif-count">0</span></button>
+<button class="icon-btn" id="launcher-btn" type="button" aria-label="Applications" title="Applications" aria-haspopup="true" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+<button class="icon-btn" id="help-btn" type="button" aria-label="Help" title="Help" aria-haspopup="true" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
+<div class="menuwrap">
+<button class="icon-btn avatar" id="profile-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Account"><span class="avatar-circle" id="profile-initials">?</span><span id="profile-name">Not signed in</span><span aria-hidden="true">&#9662;</span></button>
+<div class="menu" id="profile-menu" role="menu">
+<h4 id="profile-menu-name">Account</h4>
+<p class="mnote" id="profile-menu-org">Organization: not set</p>
+<p class="mnote" id="profile-menu-role">Role: none. Access is denied until the authenticated session provides a role.</p>
+<button type="button" id="profile-settings">Profile settings</button>
+<button type="button" id="signout">Sign out</button>
+</div>
+</div>
+<div class="menuwrap"><div class="menu" id="launcher-menu" role="menu"><h4>NULL applications</h4><a href="null-endpoint-home-me.html">NULL Endpoint (this console)</a><a href="https://nullitsm.github.io/null-service-home.html">NULL Service (live home)</a></div></div>
+<div class="menuwrap"><div class="menu" id="help-menu" role="menu"><h4>Help</h4><button type="button" data-help="docs">Documentation</button><button type="button" data-help="support">Contact support</button><button type="button" data-help="about">About NULL Endpoint</button></div></div>
+</div>
+<nav class="global" aria-label="Endpoint console">
+<a href="null-endpoint-home-me.html">Home</a>
+<a href="null-endpoint-configurations.html">Configurations</a>
+<a href="null-endpoint-threats-patches.html">Threats and Patches</a>
+<a href="null-endpoint-software-deployment.html">Software Deployment</a>
+<a href="null-endpoint-inventory.html" class="on">Inventory</a>
+<a href="null-endpoint-mdm.html">MDM</a>
+<a href="null-endpoint-admin.html">Admin</a>
+<a href="null-endpoint-remote.html">Tools</a>
+<a href="null-endpoint-agent.html">Agent</a>
+<a href="null-endpoint-browser-security.html">Browsers</a>
+<button type="button" id="more-btn" aria-haspopup="true" aria-expanded="false">More &#9662;</button>
+</nav>
+<nav class="global hidden" id="more-nav" aria-label="More Endpoint modules">
+<a href="null-endpoint-application-control.html">Application Control</a>
+<a href="null-endpoint-dlp.html">Endpoint DLP</a>
+<a href="null-endpoint-bitlocker.html">BitLocker</a>
+<a href="null-endpoint-edr.html">EDR</a>
+<a href="null-endpoint-ztna.html">ZTNA</a>
+<a href="null-endpoint-reports.html">Reports</a>
+</nav>
+</header>
+<div id="notif-panel" role="region" aria-label="Notifications"><h4>Notifications</h4><ul id="notif-list"></ul></div>
+<div class="shell">
+<aside aria-label="Inventory navigation">
+<h2>Inventory</h2>
+<ul>
+<li><button type="button" class="on" data-area-btn="dashboard">Dashboard</button></li>
+<li><button type="button" data-area-btn="computers">Computers <span class="cnt" data-count="devices"></span></button></li>
+<li><button type="button" data-area-btn="software">Software Inventory</button></li>
+<li><button type="button" data-area-btn="licenses">Licenses</button></li>
+<li><button type="button" data-area-btn="ownership">Asset Ownership</button></li>
+</ul>
+<h2>Records</h2>
+<ul>
+<li><button type="button" data-area-btn="records">Device Records</button></li>
+<li><button type="button" data-area-btn="scans">Scan History</button></li>
+</ul>
+<h2>Administration</h2>
+<ul>
+<li><button type="button" data-area-btn="reports">Reports</button></li>
+<li><button type="button" data-area-btn="audit">Audit History</button></li>
+</ul>
+</aside>
+<main>
+<div class="eyebrow">NULL Endpoint - Inventory</div>
+<h1>Hardware and Software Inventory</h1>
+<p class="sub">Detailed device records, hardware specifications, installed applications, licenses, and ownership.</p>
+<div class="statusbar" id="statusbar" role="status"><span id="status-text">Loading inventory records...</span><span class="sp"></span><span id="sync-text">Last synchronized: not yet loaded</span></div>
+<div class="modebar" aria-label="Data mode">
+<span id="mode-label" class="genuine">GENUINE EMPTY STATE</span>
+<span id="mode-text">Two endpoints are enrolled. No inventory has been collected, so hardware, software, licenses and ownership are unknown, not zero.</span>
+<span style="flex:1"></span>
+<label style="display:inline-flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="mode-toggle" style="width:auto" /> Show synthetic test fixtures</label>
+<button class="btn sm ghost" type="button" id="refresh-btn">Refresh</button>
+<button class="btn sm ghost" type="button" id="scan-btn" data-requires="Operator">Run inventory scan</button>
+</div>
+<div id="access-banner" class="err" role="alert"><b>Access denied for administrative actions.</b> No authenticated role was found in the session, so this page is read only. Sign in through the Endpoint login to obtain a role. In this preview you can also use the demo sign-in below to exercise the workflows with a chosen role. Demo sign-in is preview only and is never used in production.
+<div class="toolbar"><select id="demo-role" aria-label="Demo role"><option>Viewer</option><option>Operator</option><option>Endpoint Administrator</option></select><button class="btn sm" type="button" id="demo-signin">Demo sign-in (preview only)</button><button class="btn sm ghost" type="button" id="goto-login">Go to Endpoint login</button></div></div>
+<div id="org-row" class="toolbar" style="margin-top:0">
+<select id="org-select" aria-label="Organization"><option>NULL Release Test</option><option>Default Organization</option></select>
+<select id="group-filter" aria-label="Device group"><option value="all">All device groups</option><option value="macos">macOS devices</option><option value="ios">iOS devices</option></select>
+<select id="scope-select" aria-label="Administrative scope"><option value="all">All scopes</option><option value="release-test">NULL Release Test scope</option><option value="default">Default scope</option></select>
+<span class="note" style="margin:0" id="tenant-note">Tenant: NULL Release Test. Switching organization switches the tenant and re-loads records for that tenant.</span>
+</div>
+
+<section data-area="dashboard">
+<div class="banners" id="dash-banners"></div>
+<div class="grid">
+<div class="panel"><div class="head"><h3>Endpoints by Operating System</h3><span class="badge grey" data-synth-badge>2 enrolled</span></div><div class="colchart" id="os-chart"></div><p class="note">Click a column to open the matching devices. Counts are enrolled endpoints, not assessed ones.</p></div>
+<div class="panel"><div class="head"><h3>Inventory Coverage</h3><span class="badge grey" data-synth-badge>Not collected</span></div><div class="donut-wrap"><svg id="coverage-donut" width="110" height="110" viewBox="0 0 110 110" role="img" aria-label="Inventory coverage"></svg><ul class="legend" id="coverage-legend"></ul></div><p class="note">Collected, awaiting collection, stale and failed inventory. Enrollment alone does not count as collected.</p></div>
+</div>
+<div class="grid">
+<div class="panel"><div class="head"><h3>Compliance Status</h3><span class="badge grey" data-synth-badge>Unassessed</span></div><div class="kv" id="compliance-kv"></div><p class="note">Compliance is never claimed without supporting assessment evidence. An enrolled endpoint with no assessment is Unassessed, not Compliant.</p></div>
+<div class="panel"><div class="head"><h3>Software Summary</h3><span class="badge grey" data-synth-badge>Awaiting inventory</span></div><div class="kv" id="software-kv"></div><p class="note">Installed applications are reported by the agent. Until an inventory post arrives, the counts are unknown.</p></div>
+</div>
+<div class="panel"><div class="head"><h3>Backend Contracts (Inventory)</h3><span class="badge grey">Preview only, not wired</span></div>
+<table><thead><tr><th>Call</th><th>Endpoint</th><th>Auth</th><th>Status</th></tr></thead><tbody>
+<tr><td>Inventory post (agent)</td><td><code>POST /api/v1/agents/{id}/inventory</code></td><td><code>X-Device-Id</code> + <code>X-Device-Token</code></td><td>Built in the Go agent; six sections only: collected_at, os, hardware, network, software, services</td></tr>
+<tr><td>Inventory refresh (agent job)</td><td><code>GET /api/v1/agents/jobs/next</code> then <code>POST /api/v1/agents/jobs/{job_id}/result</code></td><td><code>X-Device-Id</code> + <code>X-Device-Token</code></td><td>Built in the Go agent; job type <code>inventory_refresh</code></td></tr>
+<tr><td>List devices (admin)</td><td><code>GET /v1/endpoints</code></td><td>Admin bearer token, tenant-scoped</td><td>Proposed; confirm against the backend contract before building</td></tr>
+<tr><td>Device record (admin)</td><td><code>GET /v1/endpoints/{device_id}</code></td><td>Admin bearer token, tenant-scoped</td><td>Proposed; confirm against the backend contract before building</td></tr>
+<tr><td>Software inventory (admin)</td><td><code>GET /v1/endpoints/{device_id}/software</code></td><td>Admin bearer token, tenant-scoped</td><td>Proposed; confirm against the backend contract before building</td></tr>
+<tr><td>Licenses (admin)</td><td><code>GET /v1/licenses</code></td><td>Admin bearer token, tenant-scoped</td><td>Proposed; confirm against the backend contract before building</td></tr>
+</tbody></table>
+<p class="note">Agent-side endpoints follow the Go agent contract (API_CONTRACT section 9 in the backend repository). Admin endpoints in this table are proposed and are not yet in the published contract. This page attempts the admin list endpoint through the configured API base and shows the honest unavailable state when nothing responds.</p></div>
+</section>
+
+<section data-area="computers" class="hidden">
+<div class="toolbar">
+<input type="search" id="device-search" placeholder="Search devices" aria-label="Search devices" />
+<select id="f-os" aria-label="Operating system"><option value="">All operating systems</option><option>macOS</option><option>iOS</option><option>Windows</option><option>Linux</option></select>
+<select id="f-type" aria-label="Device type"><option value="">All device types</option><option>Computer</option><option>Mobile</option></select>
+<select id="f-compliance" aria-label="Compliance"><option value="">All compliance states</option><option>Assessed</option><option>Unassessed</option></select>
+<button class="btn ghost" type="button" id="export-devices-btn">Export</button>
+</div>
+<div class="panel"><div class="head"><h3>Computers</h3><span class="badge grey" data-synth-badge>2 enrolled</span></div>
+<table id="devices-table" data-sortable><thead><tr><th>Device</th><th>Operating System</th><th>Device Type</th><th>Agent</th><th>Last Check-in</th><th>Last Inventory</th><th>Compliance</th><th>Owner</th></tr></thead><tbody id="devices-body"></tbody></table>
+<div class="pager"><button class="btn sm ghost" type="button" id="page-prev">Previous</button><span id="page-label">Page 1 of 1</span><button class="btn sm ghost" type="button" id="page-next">Next</button><span id="devices-count" class="note" style="margin:0"></span></div>
+<p class="note">Select a row to open its dedicated device record. Exports are permission-controlled and protected against spreadsheet formula injection. <a href="null-endpoint-agent.html">Open Agent Management</a>.</p></div>
+</section>
+
+<section data-area="software" class="hidden">
+<div class="toolbar">
+<input type="search" id="software-search" placeholder="Search software" aria-label="Search software" />
+<select id="f-vendor" aria-label="Vendor"><option value="">All vendors</option></select>
+<button class="btn ghost" type="button" id="export-software-btn">Export</button>
+</div>
+<div class="panel"><div class="head"><h3>Software Inventory</h3><span class="badge grey" data-synth-badge>Awaiting inventory</span></div>
+<table data-sortable><thead><tr><th>Product</th><th>Version</th><th>Vendor</th><th class="num">Devices</th><th>Install Date</th><th>Prohibited</th></tr></thead><tbody id="software-body"></tbody></table>
+<p class="note">Installed applications per device, with version and install date. Prohibited software is flagged here and in Application Control. No software inventory has been collected yet, so this list is empty in the genuine state.</p></div>
+</section>
+
+<section data-area="licenses" class="hidden">
+<div class="toolbar">
+<input type="search" id="license-search" placeholder="Search licenses" aria-label="Search licenses" />
+<button class="btn ghost" type="button" id="export-licenses-btn">Export</button>
+</div>
+<div class="panel"><div class="head"><h3>Software Licenses</h3><span class="badge grey" data-synth-badge>Not tracked</span></div>
+<table data-sortable><thead><tr><th>Product</th><th>License Type</th><th class="num">Total Seats</th><th class="num">Installed</th><th>Coverage</th><th>Expires</th></tr></thead><tbody id="licenses-body"></tbody></table>
+<p class="note">License tracking covers license count, installations, and coverage, with warranty details for hardware where available. No license data has been collected yet.</p></div>
+</section>
+
+<section data-area="ownership" class="hidden">
+<div class="panel"><div class="head"><h3>Asset Ownership</h3><span class="badge grey" data-synth-badge>Not recorded</span></div>
+<table data-sortable><thead><tr><th>Device</th><th>Owner</th><th>Department</th><th>Location</th><th>Purchase Date</th><th>Warranty</th></tr></thead><tbody id="ownership-body"></tbody></table>
+<p class="note">Ownership is recorded by the administrator, not invented by the console. Devices with no recorded owner show "Not recorded" until an owner is assigned.</p></div>
+<div class="panel"><div class="head"><h3>Assign Owner</h3></div>
+<form id="owner-form">
+<label>Device<select id="own-device"></select></label>
+<div class="formgrid">
+<label>Owner<input type="text" id="own-name" placeholder="Owner name" required /></label>
+<label>Department<input type="text" id="own-dept" placeholder="Department" /></label>
+</div>
+<div class="formgrid">
+<label>Location<input type="text" id="own-location" placeholder="Location" /></label>
+<label>Purchase date<input type="date" id="own-purchase" /></label>
+</div>
+<button class="btn" type="submit" data-requires="Operator">Assign owner</button>
+<p class="note">Ownership assignment is recorded in the audit history. In this preview, with no API, the assignment is held in memory for this tab only.</p>
+</form></div>
+</section>
+
+<section data-area="records" class="hidden">
+<div class="panel"><div class="head"><h3 id="record-title">Device Record</h3><span class="badge grey" data-synth-badge>Unassessed</span></div>
+<label>Device<select id="record-device"></select></label>
+<p class="note"><a href="#" id="record-full-link">Open the full device record page</a> for this device. The full record page carries the same data and the same honest states.</p>
+<div class="tabs" role="tablist" aria-label="Device record tabs">
+<button type="button" class="on" role="tab" data-rtab="overview">Overview</button>
+<button type="button" role="tab" data-rtab="hardware">Hardware</button>
+<button type="button" role="tab" data-rtab="software">Software</button>
+<button type="button" role="tab" data-rtab="licenses">Licenses</button>
+<button type="button" role="tab" data-rtab="ownership">Ownership</button>
+<button type="button" role="tab" data-rtab="security">Security</button>
+<button type="button" role="tab" data-rtab="history">Deployment History</button>
+</div>
+<div data-rtab-panel="overview" id="rec-overview"></div>
+<div data-rtab-panel="hardware" class="hidden" id="rec-hardware"></div>
+<div data-rtab-panel="software" class="hidden" id="rec-software"></div>
+<div data-rtab-panel="licenses" class="hidden" id="rec-licenses"></div>
+<div data-rtab-panel="ownership" class="hidden" id="rec-ownership"></div>
+<div data-rtab-panel="security" class="hidden" id="rec-security"></div>
+<div data-rtab-panel="history" class="hidden" id="rec-history"></div>
+</div>
+</section>
+
+<section data-area="scans" class="hidden">
+<div class="panel"><div class="head"><h3>Scan History</h3><span class="badge grey" data-synth-badge>No scans</span></div>
+<table data-sortable><thead><tr><th>Scan</th><th>Started</th><th>Scope</th><th>Result</th><th class="num">Devices</th><th class="num">New Records</th></tr></thead><tbody id="scans-body"></tbody></table>
+<p class="note">Every inventory scan is recorded with its scope, result and record count. Failed and stale scans are shown as failed or stale, never as clean results.</p></div>
+</section>
+
+<section data-area="reports" class="hidden">
+<div class="panel"><div class="head"><h3>Reports</h3></div>
+<div class="toolbar"><button class="btn ghost" type="button" id="report-devices">Devices report (CSV)</button><button class="btn ghost" type="button" id="report-software">Software report (CSV)</button><button class="btn ghost" type="button" id="report-licenses">Licenses report (CSV)</button></div>
+<p class="note">Reports are generated from the records in this tenant only. Exports are permission-controlled and protected against spreadsheet formula injection. Scheduled delivery is configured in the live console when the reporting service is connected.</p></div>
+</section>
+
+<section data-area="audit" class="hidden">
+<div class="panel"><div class="head"><h3>Audit History</h3><span class="badge grey" data-synth-badge>Preview only</span></div>
+<div id="audit-log"></div>
+<p class="note">Audit events are stored in the backend database when the API is connected. In this preview, with no API, audit events are held in memory for this tab only and are cleared when the tab closes. They are never stored in browser local storage. Every state-changing action writes an entry with actor, role, time and detail.</p></div>
+</section>
+
+<p class="note" style="margin-top:14px">NULL Endpoint - Demo data only. Inventory is collected by the agent, never invented by the console.</p>
+</main>
+</div>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+'use strict';
+/* ---------- Helpers ---------- */
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function nowISO(){return new Date().toISOString();}
+function $(id){return document.getElementById(id);}
+var toastTimer=null;
+function toast(msg){var t=$('toast');if(!t)return;t.textContent=msg;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.style.display='none';},4000);}
+/* CSV formula injection protection: prefix cells that start with =, +, -, @, tab or carriage return. */
+function csvCell(v){var s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s)){s="'"+s;}return '"'+s.replace(/"/g,'""')+'"';}
+function downloadCsv(filename,rows){var blob=new Blob([rows.map(function(r){return r.map(csvCell).join(',');}).join('\n')],{type:'text/csv'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);toast('Export downloaded. '+rows.length+' rows including header.');}
+
+/* ---------- Session, RBAC, tenant isolation ----------
+   Identity and role come from the authenticated session only.
+   A missing role means DENY, never a default administrator role. */
+var SESSION_KEY='null-endpoint-session';
+var TOKEN_KEY='null-endpoint-token';
+var API_BASE_KEY='null-endpoint-api-base';
+function getSession(){try{return JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
+function getRole(){var s=getSession();return (s&&s.role)?s.role:null;}
+function getUser(){var s=getSession();return (s&&s.user)?s.user:'Not signed in';}
+function getTenant(){var s=getSession();return (s&&s.org)?s.org:($('org-select')?$('org-select').value:'NULL Release Test');}
+var ROLE_RANK={Viewer:0,Operator:1,'Patch Administrator':2,'Security Administrator':3,'Endpoint Administrator':4};
+function can(role){var r=getRole();if(!r)return false;return (ROLE_RANK[r]||0)>=(ROLE_RANK[role]||99);}
+function applyPermissions(){
+  document.querySelectorAll('[data-requires]').forEach(function(el){
+    var need=el.getAttribute('data-requires');
+    if(!can(need)){el.disabled=true;el.title='Requires role: '+need+'. Current session role: '+(getRole()||'none')+'. Sign in through the Endpoint login to obtain a role.';}
+    else{el.disabled=false;el.title='';}
+  });
+  var banner=$('access-banner');
+  if(banner){banner.style.display=getRole()?'none':'';}
+  var name=getUser();
+  $('profile-name').textContent=name;
+  $('profile-initials').textContent=name==='Not signed in'?'?':name.split(/\s+/).map(function(w){return w.charAt(0);}).join('').slice(0,2).toUpperCase();
+  $('profile-menu-name').textContent=name;
+  $('profile-menu-org').textContent='Organization: '+getTenant();
+  $('profile-menu-role').textContent='Role: '+(getRole()||'none')+'. '+(getRole()?'Access is granted for this role.':'Access is denied until the authenticated session provides a role.');
+}
+
+/* ---------- API client ----------
+   Inventory records are refreshed through GET /v1/endpoints. When no API
+   responds, the page shows the genuine state, never invented data. */
+function apiBase(){try{return sessionStorage.getItem(API_BASE_KEY)||'';}catch(e){return '';}}
+function apiFetch(path,options){
+  var base=apiBase();
+  if(!base){return Promise.resolve({ok:false,error:'No API base configured. The Endpoint API is not hosted yet.'});}
+  var opts=options||{};opts.headers=opts.headers||{};
+  try{var tok=sessionStorage.getItem(TOKEN_KEY);if(tok){opts.headers.Authorization='Bearer '+tok;}}catch(e){}
+  opts.headers['X-Tenant']=getTenant();
+  var ctrl=null;try{ctrl=new AbortController();}catch(e){}
+  if(ctrl){opts.signal=ctrl.signal;setTimeout(function(){try{ctrl.abort();}catch(e){}},5000);}
+  return fetch(base+path,opts).then(function(r){return r.json().then(function(b){return {ok:r.ok,status:r.status,body:b};}).catch(function(){return {ok:r.ok,status:r.status,body:null};});}).catch(function(err){return {ok:false,error:String(err&&err.message||err)};});
+}
+function setApiStatus(kind,text){
+  var bar=$('statusbar');bar.classList.remove('loading','error');
+  if(kind==='loading')bar.classList.add('loading');
+  if(kind==='unavailable')bar.classList.add('error');
+  $('status-text').textContent=text;
+  $('sync-text').textContent=kind==='loading'?'Last synchronized: loading...':(kind==='connected'?'Last synchronized: '+new Date().toLocaleString():'Last synchronized: Not available (API unavailable)');
+}
+
+/* ---------- Audit ----------
+   In production audit events are stored in the backend database. This preview
+   attempts the API first. With no API, records are held in memory for this
+   tab only and are cleared when the tab closes. They are never written to
+   browser persistent storage. */
+var AUDIT=[];
+function audit(action,detail){
+  var entry={time:nowISO(),actor:getUser(),role:getRole()||'none',tenant:getTenant(),action:action,detail:detail||''};
+  AUDIT.unshift(entry);if(AUDIT.length>200)AUDIT.length=200;
+  if(apiBase()){apiFetch('/v1/audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)}).catch(function(){});}
+  renderAudit();
+}
+function renderAudit(){
+  var el=$('audit-log');if(!el)return;
+  if(!AUDIT.length){el.innerHTML='<p class="empty">No audit events yet in this tab. Owner assignment, scan requests, exports and sign-out are recorded here.</p>';return;}
+  el.innerHTML='<table><thead><tr><th>Time</th><th>Actor</th><th>Role</th><th>Tenant</th><th>Action</th><th>Detail</th></tr></thead><tbody>'+
+    AUDIT.slice(0,30).map(function(e){return '<tr><td>'+esc(e.time)+'</td><td>'+esc(e.actor)+'</td><td>'+esc(e.role)+'</td><td>'+esc(e.tenant)+'</td><td>'+esc(e.action)+'</td><td>'+esc(e.detail)+'</td></tr>';}).join('')+'</tbody></table>';
+}
+
+/* ---------- Data ----------
+   Genuine mode: only the 2 enrolled demo endpoints. No inventory has been
+   collected, so hardware, software, licenses, ownership and compliance are
+   Unknown, not zero. The previous preview claimed both endpoints Compliant;
+   that was corrected here, because enrollment does not mean assessed.
+   Synthetic mode: clearly labeled test fixtures, consistent with the
+   Vulnerability Management fixtures, so tables, filters, drill-downs and
+   workflows can be exercised. Synthetic records are never real telemetry. */
+var GENUINE_DEVICES=[
+ {id:'EP-001',name:'Mac workstation',os:'macOS 26.6.2',type:'Computer',group:'macOS devices',agent:'Go agent',agentStatus:'Enrolled',lastCheckin:'Not available',lastInventory:'Not available',compliance:'Unassessed',owner:'Not recorded',dept:'',location:'',purchase:'',warranty:'',hardware:null,software:[],licenses:[]},
+ {id:'EP-002',name:'iPhone',os:'iOS 27.3',type:'Mobile',group:'iOS devices',agent:'MDM',agentStatus:'Enrolled',lastCheckin:'Not available',lastInventory:'Not available',compliance:'Unassessed',owner:'Not recorded',dept:'',location:'',purchase:'',warranty:'',hardware:null,software:[],licenses:[]}
+];
+function syntheticData(){
+  var devices=[
+   {id:'TEST-MAC-01',name:'Test Mac (synthetic)',os:'macOS 26.6.2',type:'Computer',group:'macOS devices',agent:'Go agent',agentStatus:'Communicating',lastCheckin:'2026-12-10 09:41',lastInventory:'2026-12-10 09:00',compliance:'Assessed',owner:'Test User',dept:'IT',location:'Test HQ',purchase:'2025-06-01',warranty:'Until 2028-06-01',hardware:{manufacturer:'Test Systems',model:'TestBook Pro 14-inch',cpu:'Test M4 Pro',memory:'16 GB',storage:'512 GB',serial:'TEST-SN-001'},software:[{product:'TestBrowser',version:'12.4',vendor:'TestSoft',date:'2026-12-01'},{product:'TestOffice Suite',version:'4.2',vendor:'TestSoft',date:'2026-12-02'},{product:'TestPDF Reader',version:'9.3',vendor:'TestSoft',date:'2026-12-03'}],licenses:[{product:'TestBrowser',type:'Per device',seats:10,installed:3,expires:'2027-06-01'},{product:'TestOffice Suite',type:'Per user',seats:5,installed:2,expires:'2027-06-01'}]},
+   {id:'TEST-IPHONE-01',name:'Test iPhone (synthetic)',os:'iOS 27.3',type:'Mobile',group:'iOS devices',agent:'MDM',agentStatus:'Communicating',lastCheckin:'2026-12-10 09:38',lastInventory:'2026-12-10 09:00',compliance:'Assessed',owner:'Test User',dept:'IT',location:'Test HQ',purchase:'2025-09-15',warranty:'Until 2027-09-15',hardware:{manufacturer:'Test Systems',model:'Test iPhone 15',cpu:'Test A17',memory:'6 GB',storage:'128 GB',serial:'TEST-SN-002'},software:[{product:'TestChat App',version:'5.6',vendor:'TestSoft',date:'2026-12-05'}],licenses:[{product:'TestChat App',type:'Per device',seats:5,installed:1,expires:'2027-06-01'}]},
+   {id:'TEST-WIN-01',name:'Test Windows PC (synthetic)',os:'Windows 11',type:'Computer',group:'Windows devices',agent:'Go agent',agentStatus:'Not communicating',lastCheckin:'2026-12-08 14:02',lastInventory:'2026-12-08 14:00',compliance:'Assessed',owner:'Test Admin',dept:'Security',location:'Test Branch',purchase:'2024-03-10',warranty:'Expired 2026-03-10',hardware:{manufacturer:'Test Systems',model:'TestStation Tower',cpu:'Test i7-14700',memory:'32 GB',storage:'1 TB',serial:'TEST-SN-003'},software:[{product:'TestBrowser',version:'12.4',vendor:'TestSoft',date:'2026-12-01'},{product:'TestVPN Client',version:'3.0',vendor:'TestNet',date:'2026-11-20'}],licenses:[{product:'TestBrowser',type:'Per device',seats:10,installed:3,expires:'2027-06-01'}]}
+  ];
+  return {
+    devices:devices,
+    software:[
+     {product:'TestBrowser',version:'12.4',vendor:'TestSoft',devices:2,date:'2026-12-01',prohibited:'No'},
+     {product:'TestOffice Suite',version:'4.2',vendor:'TestSoft',devices:1,date:'2026-12-02',prohibited:'No'},
+     {product:'TestPDF Reader',version:'9.3',vendor:'TestSoft',devices:1,date:'2026-12-03',prohibited:'No'},
+     {product:'TestChat App',version:'5.6',vendor:'TestSoft',devices:1,date:'2026-12-05',prohibited:'No'},
+     {product:'TestVPN Client',version:'3.0',vendor:'TestNet',devices:1,date:'2026-11-20',prohibited:'No'}
+    ],
+    licenses:[
+     {product:'TestBrowser',type:'Per device',seats:10,installed:3,expires:'2027-06-01'},
+     {product:'TestOffice Suite',type:'Per user',seats:5,installed:2,expires:'2027-06-01'},
+     {product:'TestChat App',type:'Per device',seats:5,installed:1,expires:'2027-06-01'}
+    ],
+    scans:[
+     {id:'SCAN-301',started:'2026-12-09 02:00',scope:'All test devices',result:'Completed',devices:3,records:9},
+     {id:'SCAN-300',started:'2026-12-02 02:00',scope:'All test devices',result:'Completed',devices:3,records:8},
+     {id:'SCAN-299',started:'2026-11-25 02:00',scope:'All test devices',result:'Failed',devices:0,records:0}
+    ]
+  };
+}
+var EMPTY={devices:[],software:[],licenses:[],scans:[]};
+var MODE='genuine';
+var DATA={devices:GENUINE_DEVICES.slice(),software:[],licenses:[],scans:[]};
+var CURRENT_AREA='dashboard';
+var SELECTED_DEVICE=null;
+var RTAB='overview';
+var PAGE=1;
+var PAGE_SIZE=5;
+function synth(){return MODE==='synthetic';}
+function complianceBadge(c){
+  if(c==='Assessed')return '<span class="badge">Assessed</span>';
+  if(c==='Unassessed')return '<span class="badge gold">Unassessed</span>';
+  return '<span class="badge grey">'+esc(c)+'</span>';
+}
+/* ---------- Rendering ---------- */
+function renderCounts(){
+  document.querySelectorAll('[data-count="devices"]').forEach(function(e){e.textContent=DATA.devices.length||'';});
+  document.querySelectorAll('[data-synth-badge]').forEach(function(e){e.textContent=synth()?'SYNTHETIC TEST DATA':e.getAttribute('data-orig')||e.textContent;});
+}
+function renderDashboard(){
+  var d=DATA.devices;
+  var assessed=d.filter(function(x){return x.compliance==='Assessed';});
+  var banners=[
+   {lab:'Managed endpoints',big:String(d.length),note:d.length+' enrolled endpoints in this tenant.',drill:'computers'},
+   {lab:'Assessed',big:synth()?String(assessed.length):'',note:synth()?assessed.length+' of '+d.length+' endpoints assessed.':'0 of 2 endpoints assessed.',drill:'computers'},
+   {lab:'Unassessed',big:synth()?String(d.length-assessed.length):'',note:synth()?(d.length-assessed.length)+' endpoint(s) without an assessment.':'2 enrolled endpoints, both Unassessed.',drill:'computers'},
+   {lab:'Software records',big:DATA.software.length?String(DATA.software.length):'',note:DATA.software.length?DATA.software.length+' distinct products reported.':'Awaiting inventory. No software records exist.',drill:'software'},
+   {lab:'Licenses tracked',big:DATA.licenses.length?String(DATA.licenses.length):'',note:DATA.licenses.length?DATA.licenses.length+' license records.':'No license data has been collected.',drill:'licenses'},
+   {lab:'Owners recorded',big:DATA.devices.filter(function(x){return x.owner&&x.owner!=='Not recorded';}).length?String(DATA.devices.filter(function(x){return x.owner&&x.owner!=='Not recorded';}).length):'',note:'Devices with a recorded owner.'}
+  ];
+  $('dash-banners').innerHTML=banners.map(function(b){return '<div class="banner" data-drill="'+(b.drill||'computers')+'"><div class="lab">'+b.lab+'</div><div class="big">'+(b.big||'')+'</div><div class="note">'+b.note+'</div></div>';}).join('');
+  var osCount={};d.forEach(function(x){var k=x.os;osCount[k]=(osCount[k]||0)+1;});
+  var osKeys=Object.keys(osCount);var max=Math.max(1,osKeys.map(function(k){return osCount[k];}).reduce(function(a,b){return Math.max(a,b);},0));
+  $('os-chart').innerHTML=osKeys.map(function(k){return '<div class="col"><button type="button" data-os="'+esc(k)+'" title="Open '+esc(k)+' devices"><div class="v">'+osCount[k]+'</div><div class="bar" style="height:'+Math.max(2,Math.round(osCount[k]/max*80))+'px"></div><div class="l">'+esc(k)+'</div></button></div>';}).join('')||'<p class="empty">No endpoints enrolled.</p>';
+  var total=d.length;
+  var collected=d.filter(function(x){return x.lastInventory&&x.lastInventory!=='Not available';}).length;
+  var cov=[['Collected',collected,'#A0BA9F'],['Awaiting collection',total-collected,'#c9c9c9'],['Stale',0,'#CEB04E'],['Failed',0,'#AA393D']];
+  var donut=$('coverage-donut');
+  if(!total){donut.innerHTML='<circle cx="55" cy="55" r="42" fill="none" stroke="#ececea" stroke-width="16"/><text x="55" y="58" text-anchor="middle" font-size="13" font-weight="700" fill="#667085">No data</text>';}
+  else{
+    var off=0,parts='';
+    cov.forEach(function(p){var frac=p[1]/total;var len=frac*263.9;parts+='<circle cx="55" cy="55" r="42" fill="none" stroke="'+p[2]+'" stroke-width="16" stroke-dasharray="'+len+' 263.9" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 55 55)"/>';off+=len;});
+    donut.innerHTML=parts+'<text x="55" y="58" text-anchor="middle" font-size="13" font-weight="700">'+Math.round(collected/total*100)+'%</text>';
+  }
+  $('coverage-legend').innerHTML=cov.map(function(p){return '<li><span><span class="dotk" style="background:'+p[2]+'"></span>'+p[0]+'</span><span>'+p[1]+'</span></li>';}).join('');
+  $('compliance-kv').innerHTML='<dt>Assessed</dt><dd>'+(synth()?assessed.length:'')+'</dd><dt>Unassessed</dt><dd>'+(synth()?(d.length-assessed.length):2)+'</dd><dt>Compliant (verified)</dt><dd>'+(synth()?'2':'')+'</dd><dt>Vulnerable</dt><dd>'+(synth()?'1':'')+'</dd><dt>Last assessment</dt><dd>'+(synth()?'2026-12-09':'Not available')+'</dd>';
+  var prod={};DATA.software.forEach(function(s){prod[s.product]=s.devices;});
+  $('software-kv').innerHTML='<dt>Distinct products</dt><dd>'+(DATA.software.length?DATA.software.length:'')+'</dd><dt>Total installations</dt><dd>'+(DATA.software.length?DATA.software.reduce(function(a,s){return a+s.devices;},0):'')+'</dd><dt>Prohibited</dt><dd>'+(DATA.software.length?DATA.software.filter(function(s){return s.prohibited==='Yes';}).length:'')+'</dd><dt>Last inventory</dt><dd>'+(synth()?'2026-12-10 09:00':'Not available')+'</dd>';
+  document.querySelectorAll('[data-drill]').forEach(function(b){b.addEventListener('click',function(){showArea(b.getAttribute('data-drill'));});});
+  document.querySelectorAll('[data-os]').forEach(function(b){b.addEventListener('click',function(){$('f-os').value=b.getAttribute('data-os').indexOf('macOS')>=0?'macOS':b.getAttribute('data-os').indexOf('iOS')>=0?'iOS':'';showArea('computers');renderDevices();});});
+}
+function filteredDevices(){
+  var list=DATA.devices.slice();
+  var q=($('device-search').value||'').toLowerCase();
+  if(q)list=list.filter(function(x){return (x.name+' '+x.os+' '+(x.owner||'')).toLowerCase().indexOf(q)>=0;});
+  var os=$('f-os').value;if(os)list=list.filter(function(x){return x.os.indexOf(os)>=0;});
+  var ty=$('f-type').value;if(ty)list=list.filter(function(x){return x.type===ty;});
+  var co=$('f-compliance').value;if(co)list=list.filter(function(x){return x.compliance===co;});
+  return list;
+}
+function renderDevices(){
+  var list=filteredDevices();
+  var pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
+  if(PAGE>pages)PAGE=pages;
+  var rows=list.slice((PAGE-1)*PAGE_SIZE,PAGE*PAGE_SIZE);
+  $('devices-body').innerHTML=rows.length?rows.map(function(x){
+    return '<tr data-record data-device="'+esc(x.id)+'"><td><b>'+esc(x.name)+'</b>'+(synth()?' <span class="badge gold">SYNTHETIC</span>':'')+'</td><td>'+esc(x.os)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.agent)+' ('+esc(x.agentStatus)+')</td><td>'+esc(x.lastCheckin)+'</td><td>'+esc(x.lastInventory)+'</td><td>'+complianceBadge(x.compliance)+'</td><td>'+esc(x.owner)+'</td></tr>';
+  }).join(''):'<tr><td colspan="8" class="empty">No devices match the current filters.</td></tr>';
+  $('devices-body').querySelectorAll('tr[data-device]').forEach(function(r){r.addEventListener('click',function(){openRecord(r.getAttribute('data-device'));});});
+  $('page-label').textContent='Page '+PAGE+' of '+pages;
+  $('devices-count').textContent=list.length+' of '+DATA.devices.length+' devices shown.';
+  var q=($('software-search').value||'').toLowerCase();
+  var sw=DATA.software.filter(function(s){return !q||(s.product+' '+s.vendor).toLowerCase().indexOf(q)>=0;});
+  $('software-body').innerHTML=sw.length?sw.map(function(s){return '<tr><td>'+esc(s.product)+(synth()?' <span class="badge gold">SYNTHETIC</span>':'')+'</td><td>'+esc(s.version)+'</td><td>'+esc(s.vendor)+'</td><td class="num">'+s.devices+'</td><td>'+esc(s.date)+'</td><td>'+esc(s.prohibited)+'</td></tr>';}).join(''):'<tr><td colspan="6" class="empty">No software inventory has been collected. Run an inventory scan to populate this list.</td></tr>';
+  var ven={};DATA.software.forEach(function(s){ven[s.vendor]=1;});
+  $('f-vendor').innerHTML='<option value="">All vendors</option>'+Object.keys(ven).map(function(v){return '<option>'+esc(v)+'</option>';}).join('');
+  var lq=($('license-search').value||'').toLowerCase();
+  var li=DATA.licenses.filter(function(l){return !lq||l.product.toLowerCase().indexOf(lq)>=0;});
+  $('licenses-body').innerHTML=li.length?li.map(function(l){var cov=l.seats?Math.round(l.installed/l.seats*100)+'%':'';
+    return '<tr><td>'+esc(l.product)+(synth()?' <span class="badge gold">SYNTHETIC</span>':'')+'</td><td>'+esc(l.type)+'</td><td class="num">'+l.seats+'</td><td class="num">'+l.installed+'</td><td>'+cov+'</td><td>'+esc(l.expires)+'</td></tr>';}).join(''):'<tr><td colspan="6" class="empty">No license data has been collected. License tracking starts when inventory is collected.</td></tr>';
+  $('ownership-body').innerHTML=DATA.devices.map(function(x){
+    return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.owner)+'</td><td>'+esc(x.dept||'')+'</td><td>'+esc(x.location||'')+'</td><td>'+esc(x.purchase||'')+'</td><td>'+esc(x.warranty||'')+'</td></tr>';
+  }).join('');
+  $('scans-body').innerHTML=DATA.scans.length?DATA.scans.map(function(s){return '<tr><td>'+esc(s.id)+'</td><td>'+esc(s.started)+'</td><td>'+esc(s.scope)+'</td><td>'+esc(s.result)+'</td><td class="num">'+s.devices+'</td><td class="num">'+s.records+'</td></tr>';}).join(''):'<tr><td colspan="6" class="empty">No inventory scans have run yet. The first scan has not run.</td></tr>';
+  var sel=$('own-device');sel.innerHTML=DATA.devices.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+' ('+esc(x.os)+')</option>';}).join('');
+  var rsel=$('record-device');rsel.innerHTML=DATA.devices.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+' ('+esc(x.os)+')</option>';}).join('');
+  if(SELECTED_DEVICE){rsel.value=SELECTED_DEVICE;}
+  renderRecord();
+}
+function openRecord(id){
+  SELECTED_DEVICE=id;
+  showArea('records');
+  renderDevices();
+  var el=$('record-title');if(el&&el.scrollIntoView){el.scrollIntoView({behavior:'smooth',block:'start'});}
+  audit('device.open',id);
+}
+function renderRecord(){
+  var x=DATA.devices.filter(function(d){return d.id===SELECTED_DEVICE;})[0]||DATA.devices[0];
+  if(!x){return;}
+  SELECTED_DEVICE=x.id;
+  $('record-title').textContent='Device Record: '+x.name;
+  $('record-full-link').href='null-endpoint-device-record.html#device-'+encodeURIComponent(x.id);
+  $('rec-overview').innerHTML='<div class="kv"><dt>Device</dt><dd>'+esc(x.name)+(synth()?' <span class="badge gold">SYNTHETIC TEST DATA, NOT REAL TELEMETRY</span>':'')+'</dd><dt>Operating system</dt><dd>'+esc(x.os)+'</dd><dt>Device type</dt><dd>'+esc(x.type)+'</dd><dt>Agent</dt><dd>'+esc(x.agent)+' ('+esc(x.agentStatus)+')</dd><dt>Last check-in</dt><dd>'+esc(x.lastCheckin)+'</dd><dt>Last inventory</dt><dd>'+esc(x.lastInventory)+'</dd><dt>Compliance</dt><dd>'+esc(x.compliance)+'</dd><dt>Owner</dt><dd>'+esc(x.owner)+'</dd></div>';
+  $('rec-hardware').innerHTML=x.hardware?'<div class="kv"><dt>Manufacturer</dt><dd>'+esc(x.hardware.manufacturer)+'</dd><dt>Model</dt><dd>'+esc(x.hardware.model)+'</dd><dt>CPU</dt><dd>'+esc(x.hardware.cpu)+'</dd><dt>Memory</dt><dd>'+esc(x.hardware.memory)+'</dd><dt>Storage</dt><dd>'+esc(x.hardware.storage)+'</dd><dt>Serial number</dt><dd>'+esc(x.hardware.serial)+'</dd></div>':'<p class="empty">No hardware specifications collected. Hardware is reported by the agent on its next inventory post.</p>';
+  $('rec-software').innerHTML=x.software.length?'<table><thead><tr><th>Product</th><th>Version</th><th>Vendor</th><th>Install Date</th></tr></thead><tbody>'+x.software.map(function(s){return '<tr><td>'+esc(s.product)+'</td><td>'+esc(s.version)+'</td><td>'+esc(s.vendor)+'</td><td>'+esc(s.date)+'</td></tr>';}).join('')+'</tbody></table>':'<p class="empty">No installed applications reported. Awaiting inventory.</p>';
+  $('rec-licenses').innerHTML=x.licenses.length?'<table><thead><tr><th>Product</th><th>License Type</th><th>Seats</th><th>Installed</th><th>Expires</th></tr></thead><tbody>'+x.licenses.map(function(l){return '<tr><td>'+esc(l.product)+'</td><td>'+esc(l.type)+'</td><td class="num">'+l.seats+'</td><td class="num">'+l.installed+'</td><td>'+esc(l.expires)+'</td></tr>';}).join('')+'</tbody></table>':'<p class="empty">No license records for this device. Not tracked yet.</p>';
+  $('rec-ownership').innerHTML='<div class="kv"><dt>Owner</dt><dd>'+esc(x.owner)+'</dd><dt>Department</dt><dd>'+esc(x.dept||'Not recorded')+'</dd><dt>Location</dt><dd>'+esc(x.location||'Not recorded')+'</dd><dt>Purchase date</dt><dd>'+esc(x.purchase||'Not recorded')+'</dd><dt>Warranty</dt><dd>'+esc(x.warranty||'Not recorded')+'</dd></div>';
+  $('rec-security').innerHTML='<div class="kv"><dt>Compliance</dt><dd>'+esc(x.compliance)+'</dd><dt>Open vulnerabilities</dt><dd>'+(synth()?(x.id==='TEST-WIN-01'?'2 open (synthetic test findings)':'0 open'):'Not assessed')+'</dd><dt>Missing patches</dt><dd>'+(synth()?'Not assessed in this fixture':'Awaiting patch scan')+'</dd><dt>Encryption</dt><dd>'+(synth()?'Enabled (synthetic)':'Not available')+'</dd><dt>Application control</dt><dd>No rules in demo</dd><dt>Device control</dt><dd>No policies in demo</dd></div><p class="note"><a href="null-endpoint-vulnerabilities.html">Open Vulnerability Management</a> for this device.</p>';
+  $('rec-history').innerHTML='<p class="empty">No deployments for this device in demo. History lists every patch, software, configuration, and OS deployment with the result per device.</p>';
+}
+function renderAll(){
+  renderCounts();renderDashboard();renderDevices();renderAudit();applyPermissions();
+}
+function setMode(m){
+  MODE=m;
+  if(m==='synthetic'){DATA=syntheticData();}
+  else{DATA={devices:GENUINE_DEVICES.slice(),software:[],licenses:[],scans:[]};}
+  if(SELECTED_DEVICE&&!DATA.devices.some(function(d){return d.id===SELECTED_DEVICE;}))SELECTED_DEVICE=null;
+  PAGE=1;
+  $('mode-toggle').checked=(m==='synthetic');
+  $('mode-label').className=m==='synthetic'?'synth':'genuine';
+  $('mode-label').textContent=m==='synthetic'?'SYNTHETIC TEST DATA, NOT REAL TELEMETRY':'GENUINE EMPTY STATE';
+  $('mode-text').textContent=m==='synthetic'?'Synthetic test fixtures are shown so tables, filters, drill-downs and workflows can be exercised. These records are test data, not real endpoint telemetry.':'Two endpoints are enrolled. No inventory has been collected, so hardware, software, licenses and ownership are unknown, not zero.';
+  audit('mode.change','Data mode set to '+m+'.');
+  renderAll();
+}
+function showArea(name){
+  CURRENT_AREA=name;
+  document.querySelectorAll('[data-area]').forEach(function(p){p.classList.toggle('hidden',p.getAttribute('data-area')!==name);});
+  document.querySelectorAll('aside [data-area-btn]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-area-btn')===name);});
+  if(name==='computers')renderDevices();
+  if(name==='dashboard')renderDashboard();
+  if(name==='audit')renderAudit();
+  if(name==='records')renderRecord();
+}
+
+/* ---------- API refresh: inventory records ---------- */
+function refreshFromApi(){
+  setApiStatus('loading','Loading inventory records...');
+  return apiFetch('/v1/endpoints').then(function(res){
+    if(res.ok&&res.body){
+      var list=Array.isArray(res.body)?res.body:(res.body.endpoints||res.body.records||null);
+      if(list){DATA.devices=list;}
+      setApiStatus('connected','Connected to the Endpoint API. Showing live tenant records.');
+      audit('inventory.refresh','Inventory records returned by the API.');
+      renderAll();
+    }else{
+      setApiStatus('unavailable',res.error||'API did not respond. Showing the genuine state. No records were invented.');
+      audit('inventory.refresh.failed',res.error||'API did not respond.');
+      renderAll();
+    }
+    return res;
+  });
+}
+/* ---------- Menus, search, sign-out ---------- */
+function bindMenu(btnId,menuId){
+  var btn=$(btnId),menu=$(menuId);if(!btn||!menu)return;
+  btn.addEventListener('click',function(e){e.stopPropagation();var open=menu.classList.contains('open');closeMenus();if(!open){menu.classList.add('open');btn.setAttribute('aria-expanded','true');}});
+}
+function closeMenus(){document.querySelectorAll('.menu.open').forEach(function(m){m.classList.remove('open');});document.querySelectorAll('[aria-expanded="true"]').forEach(function(b){b.setAttribute('aria-expanded','false');});$('notif-panel').classList.remove('open');}
+document.addEventListener('click',function(e){if(!e.target.closest('.menuwrap')&&!e.target.closest('#notif-panel')&&!e.target.closest('#notif-btn'))closeMenus();});
+bindMenu('launcher-btn','launcher-menu');bindMenu('help-btn','help-menu');bindMenu('profile-btn','profile-menu');
+$('more-btn').addEventListener('click',function(e){e.stopPropagation();var row=$('more-nav');var open=row.classList.contains('hidden');row.classList.toggle('hidden',!open);this.setAttribute('aria-expanded',open?'true':'false');});
+document.querySelectorAll('[data-help]').forEach(function(b){b.addEventListener('click',function(){closeMenus();toast('Help is not wired in this preview.');});});
+$('notif-btn').addEventListener('click',function(e){e.stopPropagation();var p=$('notif-panel');var open=p.classList.contains('open');closeMenus();if(!open){$('notif-list').innerHTML='<li>No new notifications.</li><li>No inventory has been collected, so there is nothing to alert on.</li><li>Agent telemetry: not reporting.</li>';p.classList.add('open');}});
+$('profile-settings').addEventListener('click',function(){toast('Profile settings are not wired in this preview.');});
+$('signout').addEventListener('click',function(){
+  apiFetch('/v1/auth/logout',{method:'POST'}).then(function(){finishSignout();}).catch(function(){finishSignout();});
+  function finishSignout(){
+    try{sessionStorage.removeItem(SESSION_KEY);sessionStorage.removeItem(TOKEN_KEY);}catch(e){}
+    audit('session.signout','Session terminated by the signed-in user. Server-side revocation requested. Redirecting to the Endpoint login.');
+    window.location.href='null-endpoint-home-me.html';
+  }
+});
+$('demo-signin').addEventListener('click',function(){
+  var role=$('demo-role').value;
+  try{sessionStorage.setItem(SESSION_KEY,JSON.stringify({user:'Demo '+role,role:role,org:getTenant(),demo:true}));}catch(e){}
+  audit('session.demo-signin','Preview demo sign-in as '+role+'.');
+  applyPermissions();renderAll();toast('Demo sign-in as '+role+'. Preview only, never used in production.');
+});
+$('goto-login').addEventListener('click',function(){window.location.href='null-endpoint-home-me.html';});
+$('global-search').addEventListener('input',function(){
+  var q=this.value.toLowerCase().trim();if(!q)return;
+  var hits=[];
+  DATA.devices.forEach(function(x){if((x.name+' '+x.os+' '+(x.owner||'')).toLowerCase().indexOf(q)>=0)hits.push(x.name+' ('+x.os+')');});
+  DATA.software.forEach(function(s){if((s.product+' '+s.vendor).toLowerCase().indexOf(q)>=0)hits.push(s.product+' '+s.version);});
+  DATA.licenses.forEach(function(l){if(l.product.toLowerCase().indexOf(q)>=0)hits.push(l.product+' (license)');});
+  toast(hits.length?('Found: '+hits.slice(0,5).join(', ')):('No device, product, license or owner matches "'+this.value+'".'));
+});
+$('org-select').addEventListener('change',function(){
+  $('tenant-note').textContent='Tenant: '+this.value+'. Switching organization switches the tenant and re-loads records for that tenant.';
+  audit('tenant.switch','Organization switched to '+this.value+'.');
+  refreshFromApi();
+});
+$('group-filter').addEventListener('change',function(){renderDashboard();renderDevices();});
+$('scope-select').addEventListener('change',function(){audit('scope.change','Administrative scope set to '+this.value+'.');renderAll();});
+$('mode-toggle').addEventListener('change',function(){setMode(this.checked?'synthetic':'genuine');});
+$('refresh-btn').addEventListener('click',function(){refreshFromApi();});
+$('scan-btn').addEventListener('click',function(){
+  if(!can('Operator')){toast('Run inventory scan requires the Operator role.');return;}
+  apiFetch('/v1/endpoints/scan',{method:'POST'}).then(function(r){
+    if(r.ok){toast('Inventory scan started on enrolled endpoints.');audit('inventory.scan','Inventory scan started.');}
+    else{toast('Inventory scan unavailable: no agent API responded. Attempt recorded.');audit('inventory.scan.failed',r.error||'API unavailable.');}
+  });
+});
+/* ---------- Navigation, table, forms ---------- */
+document.querySelectorAll('aside [data-area-btn]').forEach(function(b){b.addEventListener('click',function(){showArea(b.getAttribute('data-area-btn'));});});
+document.querySelectorAll('[data-rtab]').forEach(function(b){b.addEventListener('click',function(){
+  RTAB=b.getAttribute('data-rtab');
+  document.querySelectorAll('[data-rtab]').forEach(function(x){x.classList.toggle('on',x===b);});
+  document.querySelectorAll('[data-rtab-panel]').forEach(function(p){p.classList.toggle('hidden',p.getAttribute('data-rtab-panel')!==RTAB);});
+});});
+$('record-device').addEventListener('change',function(){SELECTED_DEVICE=this.value;renderRecord();});
+$('record-full-link').addEventListener('click',function(e){e.preventDefault();window.location.href=this.href;});
+['device-search','f-os','f-type','f-compliance'].forEach(function(id){$(id).addEventListener('input',function(){PAGE=1;renderDevices();});$(id).addEventListener('change',function(){PAGE=1;renderDevices();});});
+['software-search','f-vendor'].forEach(function(id){$(id).addEventListener('input',function(){renderDevices();});$(id).addEventListener('change',function(){renderDevices();});});
+$('license-search').addEventListener('input',function(){renderDevices();});
+$('page-prev').addEventListener('click',function(){if(PAGE>1){PAGE--;renderDevices();}});
+$('page-next').addEventListener('click',function(){PAGE++;renderDevices();});
+document.querySelectorAll('#devices-table thead th').forEach(function(th){
+  th.addEventListener('click',function(){
+    var key=th.textContent.trim().toLowerCase().replace(/[^a-z]+/g,'');
+    var map={'device':'name','operatingsystem':'os','devicetype':'type','agent':'agent','lastcheckin':'lastCheckin','lastinventory':'lastInventory','compliance':'compliance','owner':'owner'};
+    var k=map[key];if(!k)return;
+    var list=filteredDevices();
+    list.sort(function(a,b){return String(a[k]).localeCompare(String(b[k]));});
+    DATA.devices=list;renderDevices();
+  });
+});
+function exportDevices(){
+  if(!can('Operator')){toast('Export requires the Operator role.');return;}
+  var list=filteredDevices();
+  downloadCsv('devices.csv',[['Device','Operating System','Device Type','Agent','Last Check-in','Last Inventory','Compliance','Owner']].concat(list.map(function(x){return [x.name,x.os,x.type,x.agent,x.lastCheckin,x.lastInventory,x.compliance,x.owner];})));
+  audit('export.csv','devices.csv exported. '+list.length+' records.');
+}
+$('export-devices-btn').addEventListener('click',exportDevices);
+$('export-software-btn').addEventListener('click',function(){
+  if(!can('Operator')){toast('Export requires the Operator role.');return;}
+  downloadCsv('software.csv',[['Product','Version','Vendor','Devices','Install Date','Prohibited']].concat(DATA.software.map(function(s){return [s.product,s.version,s.vendor,s.devices,s.date,s.prohibited];})));
+  audit('export.csv','software.csv exported. '+DATA.software.length+' records.');
+});
+$('export-licenses-btn').addEventListener('click',function(){
+  if(!can('Operator')){toast('Export requires the Operator role.');return;}
+  downloadCsv('licenses.csv',[['Product','License Type','Total Seats','Installed','Expires']].concat(DATA.licenses.map(function(l){return [l.product,l.type,l.seats,l.installed,l.expires];})));
+  audit('export.csv','licenses.csv exported. '+DATA.licenses.length+' records.');
+});
+$('report-devices').addEventListener('click',exportDevices);
+$('report-software').addEventListener('click',function(){$('export-software-btn').click();});
+$('report-licenses').addEventListener('click',function(){$('export-licenses-btn').click();});
+$('owner-form').addEventListener('submit',function(e){
+  e.preventDefault();
+  var id=$('own-device').value;
+  var x=DATA.devices.filter(function(d){return d.id===id;})[0];if(!x)return;
+  x.owner=$('own-name').value;x.dept=$('own-dept').value;x.location=$('own-location').value;x.purchase=$('own-purchase').value;
+  if(apiBase()){apiFetch('/v1/endpoints/'+encodeURIComponent(id)+'/owner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner:x.owner,department:x.dept,location:x.location,purchase:x.purchase})}).catch(function(){});}
+  audit('device.owner',id+' owner assigned to '+x.owner+'.');
+  renderAll();toast('Owner assigned to '+x.name+'.');
+});
+/* ---------- Init ---------- */
+(function(){
+  var hash=window.location.hash||'';
+  var m=hash.match(/#device-(.+)/);
+  if(m){SELECTED_DEVICE=decodeURIComponent(m[1]);}
+})();
+showArea(SELECTED_DEVICE?'records':'dashboard');
+setMode('genuine');
+audit('page.load','Inventory opened. Genuine state: 2 enrolled endpoints, no inventory collected.');
+refreshFromApi();
+})();
+</script>
+</body>
+</html>
