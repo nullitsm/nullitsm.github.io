@@ -105,7 +105,16 @@
         var st = "demo";
         if (B && typeof B.isConfigured === "function" && B.isConfigured()) {
           // Configured: reachability is async; resolve after checkApi.
-          B.checkApi().then(function (ok) {
+          // Bounded: a backend that never answers must not hold the
+          // page in its pre-resolution state forever (banner hidden,
+          // table state undecided). A slow or failed check resolves
+          // "down" after 3s; a later page load re-checks.
+          var safe;
+          try {
+            safe = Promise.resolve(B.checkApi()).then(function (ok) { return !!ok; }, function () { return false; });
+          } catch (e) { safe = Promise.resolve(false); }
+          var timeout = new Promise(function (res) { setTimeout(function () { res(false); }, 3000); });
+          Promise.race([safe, timeout]).then(function (ok) {
             if (!ok) st = "down";
             else if (!B.hasApiSession()) st = "signedout";
             else st = "api";
@@ -1382,8 +1391,15 @@
         if (st === "down") showApiBanner("down");
         if (st === "signedout") showApiBanner("signedout");
         if (demo) demo.hidden = false;
-        var table = document.querySelector(".table-card");
-        if (table) table.style.display = "none";
+        /* The table stays visible in demo with its empty state, like
+           the Assignment Groups page: the queue is legitimately empty
+           here, so the header and the "Queue is clear" empty state are
+           the true demo view. Hiding the whole table here made the
+           banner and the header mutually exclusive across the async
+           resolve, so an observer saw one or the other depending on
+           when it sampled. */
+        var empty = $("qEmpty");
+        if (empty) empty.hidden = false;
         var bulk = $("bulkBar");
         if (bulk) bulk.hidden = true;
         /* The summary chips stay visible in demo: the central queue is
@@ -1410,6 +1426,7 @@
     var list = [];
     var selectedId = null;
     var editingId = null;
+    var pendingDelete = null; /* group awaiting delete confirmation */
     var demoMode = false; /* true with no backend: groups live in this browser only */
 
     /* Demo store: versioned localStorage, same pattern as Problems
@@ -1594,6 +1611,33 @@
       if (wrap) wrap.classList.remove("open");
       editingId = null;
     }
+    /* Delete confirmation is an in-page modal, not window.confirm():
+       a native confirm returns false when the browser or automation
+       auto-dismisses it, so the delete silently did nothing. */
+    function closeDelete() {
+      var wrap = $("gDeleteWrap");
+      if (wrap) wrap.classList.remove("open");
+      pendingDelete = null;
+    }
+    function doDeleteGroup(g) {
+      if (demoMode) {
+        demoGroups = demoGroups.filter(function (x) { return String(x.id) !== String(g.id); });
+        saveDemoGroups();
+        toast(g.name + " deleted.");
+        selectedId = null;
+        var panel = $("gDetail");
+        if (panel) panel.hidden = true;
+        loadGroups();
+        return;
+      }
+      deleteGroup(g.id).then(function () {
+        toast(g.name + " deleted.");
+        selectedId = null;
+        var panel2 = $("gDetail");
+        if (panel2) panel2.hidden = true;
+        return loadGroups();
+      }).catch(function (err) { toast("Could not delete the group: " + errMessage(err)); });
+    }
     function submitForm(e) {
       e.preventDefault();
       var name = (($("gName") || {}).value || "").trim();
@@ -1632,10 +1676,17 @@
       } else {
         p = editingId ? updateGroup(editingId, body) : createGroup(body);
       }
+      var editedId = editingId; /* closeForm() clears editingId below */
       p.then(function (g) {
-        toast(editingId ? g.name + " updated." : g.name + " created.");
+        toast(editedId ? g.name + " updated." : g.name + " created.");
         closeForm();
-        return loadGroups();
+        return loadGroups().then(function () {
+          /* Re-render the detail panel from the saved values. The
+             table re-render alone leaves the open panel showing the
+             pre-edit description until reload or another row click.
+             Mirrors the Toggle handler. Creates do not auto-open. */
+          if (editedId) selectGroup(editedId);
+        });
       }).catch(function (err) { toast("Could not save the group: " + errMessage(err)); });
     }
 
@@ -1680,24 +1731,24 @@
       if (db) db.addEventListener("click", function () {
         var g = list.filter(function (x) { return String(x.id) === String(selectedId); })[0];
         if (!g) return;
-        if (!window.confirm("Delete the group “" + g.name + "”? The backend refuses this while any ticket references the group.")) return;
-        if (demoMode) {
-          demoGroups = demoGroups.filter(function (x) { return String(x.id) !== String(g.id); });
-          saveDemoGroups();
-          toast(g.name + " deleted.");
-          selectedId = null;
-          var panel = $("gDetail");
-          if (panel) panel.hidden = true;
-          loadGroups();
-          return;
-        }
-        deleteGroup(g.id).then(function () {
-          toast(g.name + " deleted.");
-          selectedId = null;
-          var panel = $("gDetail");
-          if (panel) panel.hidden = true;
-          return loadGroups();
-        }).catch(function (err) { toast("Could not delete the group: " + errMessage(err)); });
+        pendingDelete = g;
+        var txt = $("gDeleteText");
+        if (txt) txt.textContent = "Delete the group \u201c" + g.name + "\u201d? The backend refuses this while any ticket references the group.";
+        var wrap = $("gDeleteWrap");
+        if (wrap) wrap.classList.add("open");
+      });
+      var dc = $("gDeleteCancel");
+      if (dc) dc.addEventListener("click", closeDelete);
+      var df = $("gDeleteConfirm");
+      if (df) df.addEventListener("click", function () {
+        var g = pendingDelete;
+        closeDelete();
+        if (g) doDeleteGroup(g);
+      });
+      var dw = $("gDeleteWrap");
+      if (dw) dw.addEventListener("click", function (e) { if (e.target === dw) closeDelete(); });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeDelete();
       });
       if (st === "api") {
         if (applyNavGating()) return;
