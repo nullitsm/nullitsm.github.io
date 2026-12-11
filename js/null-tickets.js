@@ -1386,8 +1386,11 @@
         if (table) table.style.display = "none";
         var bulk = $("bulkBar");
         if (bulk) bulk.hidden = true;
-        var counts = $("qCounts");
-        if (counts) counts.style.display = "none";
+        /* The summary chips stay visible in demo: the central queue is
+           empty by design (demo tickets live in this browser only, on
+           the Tickets page), so the static zeros are the true demo
+           counts. Hiding them here ran after the first paint, which is
+           why they were absent on first load and present on return. */
       }
     });
   }
@@ -1407,8 +1410,31 @@
     var list = [];
     var selectedId = null;
     var editingId = null;
+    var demoMode = false; /* true with no backend: groups live in this browser only */
+
+    /* Demo store: versioned localStorage, same pattern as Problems
+       (null-itsm-problems-v2). Starts empty; the 12 provisioned groups
+       are backend-seeded and are never faked here. */
+    var GROUPS_KEY = "null-itsm-assignment-groups-v2";
+    var demoGroups = [];
+    function saveDemoGroups(){ try{ localStorage.setItem(GROUPS_KEY, JSON.stringify({v:2, groups:demoGroups})); }catch(e){} }
+    (function loadDemoGroups(){
+      try{
+        var raw = localStorage.getItem(GROUPS_KEY);
+        if(raw){
+          var d = JSON.parse(raw);
+          if(d && d.v===2 && Array.isArray(d.groups) && d.groups.every(function(x){ return x && typeof x.id==="string" && typeof x.name==="string"; })){ demoGroups = d.groups; return; }
+        }
+      }catch(e){}
+      saveDemoGroups();
+    })();
 
     function loadGroups() {
+      if (demoMode) {
+        list = demoGroups.slice();
+        renderTable();
+        return Promise.resolve(list);
+      }
       return groups(true).then(function (rows) {
         list = rows || [];
         renderTable();
@@ -1451,20 +1477,26 @@
       setText("gdCats", (g.supported_categories || []).join(", ") || "All categories");
       setText("gdStatus", g.is_active ? "Active" : "Inactive");
       var editBtn = $("gdEdit");
-      if (editBtn) editBtn.hidden = !(hasPerm("assignment_groups.update"));
+      if (editBtn) editBtn.hidden = !(demoMode || hasPerm("assignment_groups.update"));
       var toggleBtn = $("gdToggle");
       if (toggleBtn) {
-        toggleBtn.hidden = !(hasPerm("assignment_groups.update"));
+        toggleBtn.hidden = !(demoMode || hasPerm("assignment_groups.update"));
         toggleBtn.textContent = g.is_active ? "Deactivate group" : "Reactivate group";
       }
       var delBtn = $("gdDelete");
-      if (delBtn) delBtn.hidden = !(hasPerm("assignment_groups.update"));
+      if (delBtn) delBtn.hidden = !(demoMode || hasPerm("assignment_groups.update"));
       loadMembers(id);
       loadWorkload(id);
     }
     function loadMembers(id) {
       var box = $("gdMembers");
       if (!box) return;
+      if (demoMode) {
+        box.textContent = "Members are managed in the live backend; demo groups have no members.";
+        var addSel = $("gdAddMember");
+        if (addSel) addSel.hidden = true;
+        return;
+      }
       box.textContent = "Loading members…";
       groupMembers(id).then(function (rows) {
         rememberPeople((rows || []).map(function (m) { return { user_id: m.user_id, full_name: m.full_name, initials: m.initials }; }));
@@ -1509,6 +1541,7 @@
     function loadWorkload(id) {
       var box = $("gdWorkload");
       if (!box) return;
+      if (demoMode) { box.textContent = "Workload is not available in demo."; return; }
       box.textContent = "Loading workload…";
       groupWorkload(id).then(function (w) {
         var parts = [];
@@ -1532,15 +1565,17 @@
       var mgr = $("gManager");
       if (mgr) {
         mgr.innerHTML = '<option value="">No manager</option>';
-        eligibleTechnicians(null, null).then(function (rows) {
-          (rows || []).forEach(function (p) {
-            var o = document.createElement("option");
-            o.value = p.user_id;
-            o.textContent = p.full_name + " — " + (p.job_title || p.roles.join(", "));
-            mgr.appendChild(o);
-          });
-          if (g && g.manager_id) mgr.value = g.manager_id;
-        }).catch(function () {});
+        if (!demoMode) {
+          eligibleTechnicians(null, null).then(function (rows) {
+            (rows || []).forEach(function (p) {
+              var o = document.createElement("option");
+              o.value = p.user_id;
+              o.textContent = p.full_name + " — " + (p.job_title || p.roles.join(", "));
+              mgr.appendChild(o);
+            });
+            if (g && g.manager_id) mgr.value = g.manager_id;
+          }).catch(function () {});
+        }
       }
       var cats = $("gCats");
       if (cats) {
@@ -1573,7 +1608,30 @@
         supported_categories: cats,
         is_active: ($("gActive") || {}).checked !== false,
       };
-      var p = editingId ? updateGroup(editingId, body) : createGroup(body);
+      var p;
+      if (demoMode) {
+        var now = new Date().toISOString();
+        var g;
+        if (editingId) {
+          g = demoGroups.filter(function (x) { return String(x.id) === String(editingId); })[0];
+          if (!g) { toast("Could not save the group."); return; }
+          g.name = name;
+          g.description = body.description;
+          g.manager_id = null;
+          g.supported_categories = cats;
+          g.is_active = body.is_active;
+          g.updated_at = now;
+        } else {
+          g = { id: "demo-" + Math.random().toString(36).slice(2, 10), name: name,
+            description: body.description, manager_id: null, supported_categories: cats,
+            is_active: body.is_active, created_at: now, updated_at: now };
+          demoGroups.unshift(g);
+        }
+        saveDemoGroups();
+        p = Promise.resolve(g);
+      } else {
+        p = editingId ? updateGroup(editingId, body) : createGroup(body);
+      }
       p.then(function (g) {
         toast(editingId ? g.name + " updated." : g.name + " created.");
         closeForm();
@@ -1582,52 +1640,73 @@
     }
 
     whenReady(function (st) {
+      demoMode = st !== "api";
       var demo = $("gDemoNote");
+      /* Handlers are registered in both modes, so a failed API load or
+         demo mode never leaves a visible button that does nothing. The
+         create permission is still applied in API mode once me() resolves. */
+      var nb = $("gNewBtn");
+      if (nb) nb.addEventListener("click", function () { openForm("create", null); });
+      var form = $("gForm");
+      if (form) form.addEventListener("submit", submitForm);
+      var cancel = $("gCancel");
+      if (cancel) cancel.addEventListener("click", closeForm);
+      var wrap = $("gModalWrap");
+      if (wrap) wrap.addEventListener("click", function (e) { if (e.target === wrap) closeForm(); });
+      var eb = $("gdEdit");
+      if (eb) eb.addEventListener("click", function () {
+        var g = list.filter(function (x) { return String(x.id) === String(selectedId); })[0];
+        if (g) openForm("edit", g);
+      });
+      var tb = $("gdToggle");
+      if (tb) tb.addEventListener("click", function () {
+        var g = list.filter(function (x) { return String(x.id) === String(selectedId); })[0];
+        if (!g) return;
+        if (demoMode) {
+          g.is_active = !g.is_active;
+          g.updated_at = new Date().toISOString();
+          saveDemoGroups();
+          toast(g.name + (g.is_active ? " reactivated." : " deactivated."));
+          loadGroups().then(function () { selectGroup(g.id); });
+          return;
+        }
+        updateGroup(g.id, { is_active: !g.is_active }).then(function () {
+          toast(g.name + (g.is_active ? " deactivated." : " reactivated."));
+          return loadGroups();
+        }).then(function () { selectGroup(g.id); })
+          .catch(function (err) { toast("Could not update the group: " + errMessage(err)); });
+      });
+      var db = $("gdDelete");
+      if (db) db.addEventListener("click", function () {
+        var g = list.filter(function (x) { return String(x.id) === String(selectedId); })[0];
+        if (!g) return;
+        if (!window.confirm("Delete the group “" + g.name + "”? The backend refuses this while any ticket references the group.")) return;
+        if (demoMode) {
+          demoGroups = demoGroups.filter(function (x) { return String(x.id) !== String(g.id); });
+          saveDemoGroups();
+          toast(g.name + " deleted.");
+          selectedId = null;
+          var panel = $("gDetail");
+          if (panel) panel.hidden = true;
+          loadGroups();
+          return;
+        }
+        deleteGroup(g.id).then(function () {
+          toast(g.name + " deleted.");
+          selectedId = null;
+          var panel = $("gDetail");
+          if (panel) panel.hidden = true;
+          return loadGroups();
+        }).catch(function (err) { toast("Could not delete the group: " + errMessage(err)); });
+      });
       if (st === "api") {
         if (applyNavGating()) return;
         initBell();
         me().then(function () {
+          var nb2 = $("gNewBtn");
+          if (nb2) nb2.hidden = !hasPerm("assignment_groups.create");
           return Promise.all([groups(), ensureDirectory()]);
         }).then(function () {
-          var nb = $("gNewBtn");
-          if (nb) {
-            nb.hidden = !hasPerm("assignment_groups.create");
-            nb.addEventListener("click", function () { openForm("create", null); });
-          }
-          var form = $("gForm");
-          if (form) form.addEventListener("submit", submitForm);
-          var cancel = $("gCancel");
-          if (cancel) cancel.addEventListener("click", closeForm);
-          var wrap = $("gModalWrap");
-          if (wrap) wrap.addEventListener("click", function (e) { if (e.target === wrap) closeForm(); });
-          var eb = $("gdEdit");
-          if (eb) eb.addEventListener("click", function () {
-            var g = list.filter(function (x) { return String(x.id) === String(selectedId); })[0];
-            if (g) openForm("edit", g);
-          });
-          var tb = $("gdToggle");
-          if (tb) tb.addEventListener("click", function () {
-            var g = list.filter(function (x) { return String(x.id) === String(selectedId); })[0];
-            if (!g) return;
-            updateGroup(g.id, { is_active: !g.is_active }).then(function () {
-              toast(g.name + (g.is_active ? " deactivated." : " reactivated."));
-              return loadGroups();
-            }).then(function () { selectGroup(g.id); })
-              .catch(function (err) { toast("Could not update the group: " + errMessage(err)); });
-          });
-          var db = $("gdDelete");
-          if (db) db.addEventListener("click", function () {
-            var g = list.filter(function (x) { return String(x.id) === String(selectedId); })[0];
-            if (!g) return;
-            if (!window.confirm("Delete the group “" + g.name + "”? The backend refuses this while any ticket references the group.")) return;
-            deleteGroup(g.id).then(function () {
-              toast(g.name + " deleted.");
-              selectedId = null;
-              var panel = $("gDetail");
-              if (panel) panel.hidden = true;
-              return loadGroups();
-            }).catch(function (err) { toast("Could not delete the group: " + errMessage(err)); });
-          });
           return loadGroups();
         }).catch(function (err) {
           toast("Could not load assignment groups: " + errMessage(err));
@@ -1636,8 +1715,7 @@
         if (st === "down") showApiBanner("down");
         if (st === "signedout") showApiBanner("signedout");
         if (demo) demo.hidden = false;
-        var table = document.querySelector(".table-card");
-        if (table) table.style.display = "none";
+        loadGroups();
       }
     });
   }
