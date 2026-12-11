@@ -74,84 +74,102 @@ textarea{min-height:80px}
 </header>
 <nav class="global" aria-label="Endpoint console"><a href="null-endpoint-home-me.html">Home</a><a href="null-endpoint-configurations.html">Configurations</a><a href="null-endpoint-threats-patches.html">Threats and Patches</a><a href="null-endpoint-vulnerabilities.html">Vulnerabilities</a><a href="null-endpoint-deployment-policies.html">Deployment Policies</a><a href="null-endpoint-software-deployment.html">Software Deployment</a><a href="null-endpoint-os-deployment.html">OS Deployment</a><a href="null-endpoint-inventory.html">Inventory</a><a href="null-endpoint-dex.html" class="on">DEX</a><a href="null-endpoint-mdm.html">MDM</a><a href="null-endpoint-admin.html">Admin</a><a href="null-endpoint-role-admin.html">Role Admin</a><a href="null-endpoint-remote.html">Tools</a><a href="null-endpoint-agent.html">Agent</a><a href="null-endpoint-browser-security.html">Browsers</a><a href="null-endpoint-application-control.html">Application Control</a><a href="null-endpoint-privilege.html">Privilege</a><a href="null-endpoint-device-control.html">Device Control</a><a href="null-endpoint-dlp.html">Endpoint DLP</a><a href="null-endpoint-bitlocker.html">BitLocker</a><a href="null-endpoint-edr.html">EDR</a><a href="null-endpoint-ngav.html">NGAV</a><a href="null-endpoint-ztna.html">ZTNA</a><a href="null-endpoint-reports.html">Reports</a></nav>
 <div class="shell">
-<aside><h2>DEX</h2><ul><li><button type="button" class="on" data-side="health">Device Health</button></li><li><button type="button" class="" data-side="performance">Performance</button></li><li><button type="button" class="" data-side="remediation">Proactive Remediation</button></li></ul></aside>
+<aside><h2>DEX</h2><ul><li><button type="button" class="on" data-side="telemetry">Performance Telemetry</button></li><li><button type="button" class="" data-side="insights">Insights and Root Cause</button></li><li><button type="button" class="" data-side="remediation">Automated Remediation</button></li><li><button type="button" class="" data-side="scoring">Scoring and Benchmarking</button></li><li><button type="button" class="" data-side="library">Action Library</button></li><li><button type="button" class="" data-side="recognition">Endpoint Recognition</button></li></ul><h2>Related</h2><ul><li><a href="null-endpoint-inventory.html">Inventory</a></li><li><a href="null-endpoint-remote.html">Remote Tools</a></li></ul></aside>
 <main>
 <div class="eyebrow">NULL Endpoint - Digital Employee Experience</div>
 <h1>Digital Employee Experience</h1>
-<p class="sub">Device health, performance monitoring, and proactive remediation.</p>
-<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="health" aria-selected="true">Device Health</button><button type="button" class="" role="tab" data-tab="performance" aria-selected="false">Performance</button><button type="button" class="" role="tab" data-tab="remediation" aria-selected="false">Proactive Remediation</button></div>
-
-<div class="banners" data-tabs="health performance remediation">
-<div class="banner"><div class="lab">Healthy devices</div><div class="big">2 <span>of 2</span></div><div class="note">Both demo endpoints report Compliant.</div></div>
-<div class="banner"><div class="lab">Devices needing attention</div><div class="big">0</div><div class="note">No device health issues in demo.</div></div>
-<div class="banner"><div class="lab">Performance alerts</div><div class="big">0</div><div class="note">No performance data in demo.</div></div>
-<div class="banner"><div class="lab">Remediations run</div><div class="big">0</div><div class="note">No remediations in demo.</div></div>
-</div>
-<div class="panel" data-tabs="health">
-<div class="head"><h3>Device Health</h3><span class="badge">2 devices</span></div>
-<table data-sortable><thead><tr><th>Device</th><th>Operating System</th><th>Health</th><th>Last Check</th></tr></thead><tbody>
-<tr><td>Mac workstation</td><td>macOS 26.6.2</td><td><span class="badge">Compliant</span></td><td>Not available in demo</td></tr>
-<tr><td>iPhone</td><td>iOS 27.3</td><td><span class="badge">Compliant</span></td><td>Not available in demo</td></tr>
-</tbody></table>
-<p class="note">Health covers agent status, patch state, encryption, and compliance in one view per device.</p>
-</div>
-<div class="panel" data-tabs="performance">
-<div class="head"><h3>Performance Monitoring</h3><span class="badge grey">No data in demo</span></div>
-<p class="empty">No performance data in demo. Monitoring covers startup time, application responsiveness, disk and memory pressure, and network latency, with thresholds per device group.</p>
-</div>
-<div class="panel" data-tabs="remediation">
-<div class="head"><h3>Proactive Remediation</h3><span class="badge">Approval required</span></div>
-<p class="empty">No remediations in demo. A remediation runs automatically when a threshold is crossed, or on approval, and records the action, the device, and the result.</p>
-</div>
-<div class="panel"><div class="head"><h3>Backend Status</h3><span class="badge grey">Preview only, not wired</span></div><p class="note">Health and performance data must come from the agent. No remediation in this preview runs on any device.</p></div>
-
+<p class="sub">Performance telemetry, rule-based insights and root-cause analysis, automated remediation, experience scoring, an action library, and endpoint recognition.</p>
+<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="telemetry" aria-selected="true">Performance Telemetry</button><button type="button" class="" role="tab" data-tab="insights" aria-selected="false">Insights and Root Cause</button><button type="button" class="" role="tab" data-tab="remediation" aria-selected="false">Automated Remediation</button><button type="button" class="" role="tab" data-tab="scoring" aria-selected="false">Scoring and Benchmarking</button><button type="button" class="" role="tab" data-tab="library" aria-selected="false">Action Library</button><button type="button" class="" role="tab" data-tab="recognition" aria-selected="false">Endpoint Recognition</button></div>
+<div class="banners" data-tabs="telemetry insights remediation scoring library recognition"><div class="banner"><div class="lab">Healthy devices</div><div class="big">2 of 2</div><div class="note">Both demo endpoints report Compliant.</div></div><div class="banner"><div class="lab">Performance alerts</div><div class="big">0</div><div class="note">No telemetry in demo.</div></div><div class="banner"><div class="lab">Experience score</div><div class="big">Not reported</div><div class="note">No score without real telemetry.</div></div><div class="banner"><div class="lab">Remediations run</div><div class="big">0</div><div class="note">Nothing runs from preview.</div></div></div>
+<div class="panel" data-tabs="telemetry"><div class="head"><h3>Performance Telemetry</h3><span class="badge ">No telemetry in demo</span></div><p class="note">Telemetry covers startup time, application responsiveness, disk and memory pressure, and network latency, with thresholds per device group. No agent telemetry reaches this preview, so every metric reads Not reported.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dex-tele" aria-label="Search"><span class="note" data-count-for="dex-tele"></span></div><table id="dex-tele" data-sortable><thead><tr><th>Device</th><th>Platform</th><th>Startup</th><th>App responsiveness</th><th>Disk pressure</th><th>Memory pressure</th><th>Network latency</th></tr></thead><tbody><tr><td>Mac workstation</td><td>macOS 26.6.2</td><td>Not reported</td><td>Not reported</td><td>Not reported</td><td>Not reported</td><td>Not reported</td></tr><tr><td>iPhone</td><td>iOS 27.3</td><td>Not reported</td><td>Not reported</td><td>Not reported</td><td>Not reported</td><td>Not reported</td></tr></tbody></table><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dex-thresholds" aria-label="Search"><span class="note" data-count-for="dex-thresholds"></span></div><table id="dex-thresholds" data-sortable><thead><tr><th>Metric</th><th>Warning threshold (demo default)</th><th>Critical threshold (demo default)</th><th>State</th></tr></thead><tbody><tr><td>Startup time</td><td>Over 60 seconds</td><td>Over 120 seconds</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Disk free space</td><td>Under 15 percent</td><td>Under 5 percent</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Memory pressure</td><td>Sustained high for 10 minutes</td><td>Sustained critical for 10 minutes</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>App crash rate</td><td>Over 2 crashes per day</td><td>Over 5 crashes per day</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><div class="head"><h3>Device Health</h3><span class="badge">2 devices</span></div><table data-sortable><thead><tr><th>Device</th><th>Operating System</th><th>Health</th><th>Last Check</th></tr></thead><tbody><tr><td>Mac workstation</td><td>macOS 26.6.2</td><td><span class="badge">Compliant</span></td><td>Not available in demo</td></tr><tr><td>iPhone</td><td>iOS 27.3</td><td><span class="badge">Compliant</span></td><td>Not available in demo</td></tr></tbody></table></div>
+<div class="panel" data-tabs="insights"><div class="head"><h3>Insights and Root-Cause Analysis</h3><span class="badge ">Rule-based, not AI</span></div><p class="note">Root-cause analysis here is deterministic rules over telemetry checks, labeled as rules. No model generates insights and no insight is shown without the checks behind it.</p><div class="formgrid"><div><label>Symptom</label><select id="dex-symptom"><option>Slow startup</option><option>App crashes</option><option>Network slowness</option><option>Battery drain</option></select></div></div><p class="note" id="dex-out" role="status"></p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dex-insights" aria-label="Search"><span class="note" data-count-for="dex-insights"></span></div><table id="dex-insights" data-sortable><thead><tr><th>Insight rule</th><th>Checks used</th><th>Suggested action</th><th>State</th></tr></thead><tbody><tr><td>Startup regression</td><td>Startup time trend, new startup items</td><td>Review new startup items</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Disk pressure risk</td><td>Free space trend, large-file growth</td><td>Run cleanup action from library</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Crash cluster</td><td>Crash count by app version</td><td>Roll back or update the app</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Network degradation</td><td>Latency by location and path</td><td>Check local network before device</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table></div>
+<div class="panel" data-tabs="remediation"><div class="head"><h3>Automated Remediation Workflows</h3><span class="badge ">Approval required</span></div><p class="note">A remediation runs automatically when a threshold is crossed, or on approval, and records the action, the device, and the result. Nothing runs from this preview.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dex-remed" aria-label="Search"><span class="note" data-count-for="dex-remed"></span></div><table id="dex-remed" data-sortable><thead><tr><th>Workflow</th><th>Trigger</th><th>Action</th><th>Approval</th><th>State</th></tr></thead><tbody><tr><td>Disk cleanup</td><td>Free space under 5 percent</td><td>Clear caches and temp files</td><td>Automatic, notify user</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Restart stuck service</td><td>Service unresponsive check fails</td><td>Restart service</td><td>Automatic</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Update problem app</td><td>Crash cluster rule fires</td><td>Deploy fixed version</td><td>Admin approval</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Reboot prompt</td><td>Uptime over threshold with pending updates</td><td>Prompt user to reboot</td><td>User chooses time</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-add-to="dex-remed"><div class="formgrid"><div><label>Workflow name</label><input type="text" placeholder="Example: Clear print queue" data-cell></div><div><label>Trigger</label><select data-cell><option>Threshold crossed</option><option>Schedule</option><option>Manual only</option></select></div><div><label>Action</label><input type="text" placeholder="Example: Restart print service" data-cell></div><div><label>Approval</label><select data-cell><option>Automatic, notify user</option><option>Admin approval</option><option>User chooses time</option></select></div></div><p><button class="btn" type="submit">Add Workflow (demo)</button></p></form></div>
+<div class="panel" data-tabs="scoring"><div class="head"><h3>Experience Scoring and Benchmarking</h3><span class="badge ">Honest empty state</span></div><p class="empty">No experience score exists in demo. A score needs real telemetry from real devices over time; inventing one would be fabricated telemetry, so this page shows none.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dex-score" aria-label="Search"><span class="note" data-count-for="dex-score"></span></div><table id="dex-score" data-sortable><thead><tr><th>Score component</th><th>Input</th><th>Demo value</th><th>State</th></tr></thead><tbody><tr><td>Device performance</td><td>Startup, responsiveness, pressure</td><td>Not reported</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Stability</td><td>Crashes and hangs</td><td>Not reported</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Network experience</td><td>Latency and drops</td><td>Not reported</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>User sentiment</td><td>Optional survey responses</td><td>No responses</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><p class="note">Benchmarking compares groups inside your own fleet once telemetry exists. No external benchmark data is connected or claimed.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dex-bench" aria-label="Search"><span class="note" data-count-for="dex-bench"></span></div><table id="dex-bench" data-sortable><thead><tr><th>Group</th><th>Devices</th><th>Score</th></tr></thead><tbody><tr data-empty-row><td colspan="3">No groups scored in demo.</td></tr></tbody></table></div>
+<div class="panel" data-tabs="library"><div class="head"><h3>Action Library</h3><span class="badge ">Demo catalog, nothing runs</span></div><p class="note">Reusable actions that remediation workflows and admins can run, each with its risk and rollback noted.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dex-actions" aria-label="Search"><select data-filter-select="dex-actions" data-filter-attr="data-risk" aria-label="risks"><option value="">All risks</option><option value="low">Low risk</option><option value="medium">Medium risk</option></select><span class="note" data-count-for="dex-actions"></span></div><table id="dex-actions" data-sortable><thead><tr><th>Action</th><th>Effect</th><th>Risk</th><th>Rollback</th><th>State</th></tr></thead><tbody><tr data-risk="low"><td>Clear application caches</td><td>Frees disk, first launch slower</td><td>Low</td><td>Caches rebuild automatically</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-risk="low"><td>Restart a service</td><td>Brief interruption of that service</td><td>Low</td><td>Service restarts to prior state</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-risk="medium"><td>Reset network settings</td><td>Drops saved networks</td><td>Medium</td><td>Rejoin networks manually</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-risk="medium"><td>Reinstall an application</td><td>Downtime for that app</td><td>Medium</td><td>Reinstall prior version</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-risk="low"><td>Collect diagnostics bundle</td><td>Gathers logs for support</td><td>Low</td><td>Delete bundle after review</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: actions run through the agent. Nothing was run on any device.">Run Action (demo)</button></div>
+<div class="panel" data-tabs="recognition"><div class="head"><h3>Endpoint Recognition</h3><span class="badge ">2 demo endpoints recognized</span></div><p class="note">Recognition matches a reporting device to its inventory record so telemetry, health, and actions attach to the right endpoint, and flags duplicates or unknown devices instead of merging them silently.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dex-recog" aria-label="Search"><span class="note" data-count-for="dex-recog"></span></div><table id="dex-recog" data-sortable><thead><tr><th>Recognized endpoint</th><th>Platform</th><th>Matched by</th><th>Status</th></tr></thead><tbody><tr><td>Mac workstation</td><td>macOS 26.6.2</td><td>Demo inventory record</td><td><span class="badge">Recognized</span></td></tr><tr><td>iPhone</td><td>iOS 27.3</td><td>Demo inventory record</td><td><span class="badge">Recognized</span></td></tr></tbody></table><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="dex-recog-rules" aria-label="Search"><span class="note" data-count-for="dex-recog-rules"></span></div><table id="dex-recog-rules" data-sortable><thead><tr><th>Case</th><th>Handling</th><th>State</th></tr></thead><tbody><tr><td>Known device, new hostname</td><td>Match on stable device identity, update hostname</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Duplicate records</td><td>Flag for admin merge, never auto-merge</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Unknown device reporting</td><td>Quarantine telemetry, prompt enrollment</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>Reimaged device</td><td>Link to prior record with history kept</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table></div>
+<div class="panel"><div class="head"><h3>Backend Status</h3><span class="badge grey">Preview only, not wired</span></div><p class="note">Health, telemetry, scoring, and remediation must come from the agent and backend. No metric on this page is measured and no remediation runs on any device.</p></div>
 <p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Compliant. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout pattern follows the approved home and login references, NULL branding only. </p>
 </main>
 </div>
 <div id="toast" role="status"></div>
-
 <script>
 (function(){
 var toastEl=document.getElementById('toast'),timer=null;
 function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3000);}
 window.__toast=toast;
-document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var name=b.getAttribute('data-tab');
+function showTab(name){
   document.querySelectorAll('.tabs [data-tab]').forEach(function(x){var on=x.getAttribute('data-tab')===name;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-side')===name);});
   document.querySelectorAll('[data-tabs]').forEach(function(p){var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);p.style.display=tags.indexOf(name)>=0?'':'none';});
-});});
-document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-  var name=b.getAttribute('data-side');
-  document.querySelectorAll('[data-side-panel]').forEach(function(p){p.style.display=p.getAttribute('data-side-panel')===name?'':'none';});
-});});
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
+document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-side'));});});
+document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-goto'));});});
+function applyFilters(table){
+  var q='',sel=null,attr=null;
+  document.querySelectorAll('[data-filter-for="'+table.id+'"]').forEach(function(i){q=i.value.toLowerCase();});
+  document.querySelectorAll('[data-filter-select="'+table.id+'"]').forEach(function(s){sel=s.value;attr=s.getAttribute('data-filter-attr');});
+  var rows=Array.prototype.slice.call(table.querySelectorAll('tbody tr:not([data-empty-row])'));
+  var shown=0;
+  rows.forEach(function(r){
+    var ok=(!q||r.textContent.toLowerCase().indexOf(q)>=0)&&(!sel||r.getAttribute(attr)===sel);
+    r.style.display=ok?'':'none';if(ok)shown++;
+  });
+  document.querySelectorAll('[data-count-for="'+table.id+'"]').forEach(function(c){
+    c.textContent=rows.length?('Showing '+shown+' of '+rows.length+' demo rows'):'';
+  });
+  var empty=table.querySelector('[data-empty-row]');
+  if(empty)empty.style.display=rows.length?'none':'';
+  return shown;
+}
+document.querySelectorAll('[data-filter-for]').forEach(function(inp){
+  inp.addEventListener('input',function(){var t=document.getElementById(inp.getAttribute('data-filter-for'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('[data-filter-select]').forEach(function(s){
+  s.addEventListener('change',function(){var t=document.getElementById(s.getAttribute('data-filter-select'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('table[id]').forEach(applyFilters);
 document.querySelectorAll('table[data-sortable]').forEach(function(t){
-  var ths=t.querySelectorAll('thead th');var asc=true,last=-1;
-  ths.forEach(function(th,idx){th.addEventListener('click',function(){
-    var tb=t.querySelector('tbody');var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
+  var asc=true,last=-1;
+  t.querySelectorAll('thead th').forEach(function(th,idx){th.addEventListener('click',function(){
+    var tb=t.querySelector('tbody');
+    var rows=Array.prototype.slice.call(tb.querySelectorAll('tr:not([data-empty-row])'));
     asc=(last===idx)?!asc:true;last=idx;
     rows.sort(function(a,b){var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();var nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny))return asc?nx-ny:ny-nx;return asc?x.localeCompare(y):y.localeCompare(x);});
     rows.forEach(function(r){tb.appendChild(r);});
   });});
 });
-document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-  inp.addEventListener('input',function(){
-    var q=inp.value.toLowerCase();var tb=document.getElementById(inp.getAttribute('data-filter-for'));if(!tb)return;
-    tb.querySelectorAll('tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none';});
-  });
-});
 document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
-document.querySelectorAll('.wizard').forEach(function(w){
-  var steps=w.querySelectorAll('.wstep');var i=0;
-  function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
-  w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
-  w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
-  w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast('Demo only: no deployment was started. Nothing was changed on any device.');show(0);});});
-  show(0);
-});
+document.querySelectorAll('[data-demo-form]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();toast(f.getAttribute('data-demo-form'));});});
 var so=document.getElementById('signout');if(so)so.addEventListener('click',function(){toast('Demo only: sign out returns to the Endpoint login in the live home page.');});
+showTab('telemetry');
+
+document.querySelectorAll('[data-add-to]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+ var t=document.getElementById(f.getAttribute('data-add-to'));if(!t)return;
+ var vals=[];f.querySelectorAll('[data-cell]').forEach(function(i){vals.push(i.value.trim()||'Not set');});
+ var tr=document.createElement('tr');
+ vals.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+ var td=document.createElement('td');td.innerHTML='<span class="badge gold">Demo, not saved</span>';tr.appendChild(td);
+ var empty=t.querySelector('[data-empty-row]');if(empty)empty.remove();
+ t.querySelector('tbody').appendChild(tr);f.reset();
+ toast('Demo only: row added in this page only. Nothing was saved or deployed.');});});
+document.querySelectorAll('.wizard').forEach(function(w){var steps=w.querySelectorAll('.wstep');var i=0;
+ function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});
+  w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
+ w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
+ w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
+ w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-finish'));show(0);});});
+ show(0);});
+
+var dS=document.getElementById('dex-symptom'),dO=document.getElementById('dex-out');
+var dexRules={
+ 'Slow startup':'Rule-based checks: startup items count, disk health, pending updates, login scripts. Likely causes are ranked by which check fails; no check has run in demo.',
+ 'App crashes':'Rule-based checks: app version against known-bad list, memory pressure at crash time, recent updates. No crash data exists in demo.',
+ 'Network slowness':'Rule-based checks: link quality, DNS latency, VPN path, local saturation. No network telemetry exists in demo.',
+ 'Battery drain':'Rule-based checks: top energy processes, battery cycle count and health, background sync. No battery data exists in demo.'};
+function dexEval(){if(dO)dO.textContent=dexRules[dS.value]+' Deterministic rules, not AI. Nothing was measured.';}
+if(dS)dS.addEventListener('change',dexEval);dexEval();
 })();
 </script>
-
 </body>
 </html>

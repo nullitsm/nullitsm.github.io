@@ -32,10 +32,10 @@ alerts, or keys were invented. No Service data appears on any page.
 | 8 | Remote access and troubleshooting: remote desktop, diagnostics, system tools, connection history, session management | `preview/null-endpoint-remote.html` | Built |
 | 9 | Application control: allowlisting, blocklisting, groups, execution policies, privilege management, discovery and categorisation, Strict Mode, child-process control, just-in-time access, conditional access (preview UI only, see depth cycle 1) | `preview/null-endpoint-application-control.html` | Built |
 | 10 | Endpoint privilege management: local admin accounts, elevation, exceptions, least-privilege | `preview/null-endpoint-privilege.html` | Built |
-| 11 | Device control: removable storage, trusted devices, blocked peripherals, policies, temporary access | `preview/null-endpoint-device-control.html` | Built |
-| 12 | Endpoint DLP: sensitive file transfers, removable storage permissions, encryption, file activity | `preview/null-endpoint-dlp.html` | Built |
-| 13 | BitLocker management: encryption status, policies, recovery keys | `preview/null-endpoint-bitlocker.html` | Built |
-| 14 | MDM: mobile enrollment, profiles, app management, compliance, remote actions | `preview/null-endpoint-mdm.html` | Built |
+| 11 | Device control: removable storage, device classes, trusted devices, blocked peripherals, policies, temporary access (preview UI only, see depth cycle 2) | `preview/null-endpoint-device-control.html` | Built |
+| 12 | Endpoint DLP: discovery and classification, DLP policies, file activity, shadowing and file tracing, BYOD containerization, quarantine and recovery (preview UI only, see depth cycle 2) | `preview/null-endpoint-dlp.html` | Built |
+| 13 | BitLocker management: encryption status and coverage, policies, recovery keys, key rotation and recovery (preview UI only, see depth cycle 2) | `preview/null-endpoint-bitlocker.html` | Built |
+| 14 | MDM: lifecycle stages, enrollment workflow, profiles, app management, content, geofencing, conditional access and email, security, kiosk and shared, rugged, remote actions (preview UI only, see depth cycle 2) | `preview/null-endpoint-mdm.html` | Built |
 | 15 | OS imaging and deployment: image repositories, templates, driver management, monitoring | `preview/null-endpoint-os-deployment.html` | Built |
 | 16 | EDR: alerts, behavioral detections, incident timelines, process relationships, response actions, engine status and design, telemetry schema and explorer, 30-day retention and threat hunting, insights, threat intel, playbooks, ransomware recovery, patch-driven remediation (preview UI only, see depth cycle 1) | `preview/null-endpoint-edr.html` | Built |
 
@@ -272,3 +272,54 @@ demo-labeled rows, honest empty states, and backend actions labeled unavailable.
 - All three pages keep the single-file standalone format, inlined CSS, Jade accent,
   black navigation, and the shared tab, filter, sort, and toast behavior. Sidebar
   and tab selection stay in sync and the first tab is shown on load.
+
+## Endpoint depth cycle 2 (Dec 11, 2026, local copy)
+
+Preview UI deepening for MDM, Zero Trust Access, Data Security, and DEX, built
+locally in a copy of the depth cycle 1 preview set (PR 20 state, 25 pages).
+Nothing pushed or merged in this cycle. Functional status is unchanged: every
+sub-capability below is still missing in the traceability matrix (EP-049 to
+EP-062, EP-078 to EP-083, EP-091 to EP-100). This cycle adds preview surface
+only, with demo-labeled rows, honest empty states, and backend actions labeled
+unavailable. Coverage counts below are preview UI only, using the gap report
+rule: a dedicated tab, section, table, or form on the area page.
+
+- MDM (`preview/null-endpoint-mdm.html`, 12 tabs, preview UI 3 of 10 to 10 of
+  10): Lifecycle, Enrollment (4-step demo wizard), Devices, Profiles, Apps,
+  Content, Geofencing (live local preview text, no location collected),
+  Conditional Access and Email, Security (individual checks read Not reported),
+  Kiosk and Shared, Rugged, Remote Actions. The one enrolled demo iPhone stays
+  the only device; profiles, apps, content, and fences are demo defaults with
+  working search, select filters, and add-row demo forms.
+- ZTNA (`preview/null-endpoint-ztna.html`, 7 tabs, preview UI 2 of 7 thin to 7
+  of 7): Context-Aware Access with a deterministic rule-based allow or deny
+  preview (identity, device, network), Agentless Access tiers, App-Based
+  Control, Continuous Verification triggers, Secure Tunnelling design, Access
+  Auditing with an honestly empty decision log, and Enforcement at Launch with
+  deny by default. No decision is enforced and no tunnel exists.
+- Data Security (preview UI 3 of 7 to 7 of 7 across three pages): DLP
+  (`preview/null-endpoint-dlp.html`, 7 tabs) adds Discovery and Classification
+  with a rule-based label tester that runs on typed sample text in the page
+  only, Shadowing and File Tracing, BYOD Containerization, and Quarantine and
+  Recovery, keeping Policies, File Activity, and Incidents honestly empty.
+  Device Control (`preview/null-endpoint-device-control.html`, 5 tabs) adds
+  Device Classes and Temporary Access requests. Encryption
+  (`preview/null-endpoint-bitlocker.html`, 5 tabs) adds Encryption Coverage
+  (both demo endpoints Not reported, never shown as encrypted) and Key
+  Rotation and Recovery workflow; status and keys stay empty with 0 Windows
+  devices in demo.
+- DEX (`preview/null-endpoint-dex.html`, 6 tabs, preview UI 2 of 6 to 6 of 6):
+  Performance Telemetry (every metric Not reported, thresholds are demo
+  defaults), Insights and Root Cause (deterministic rules labeled not AI, with
+  a symptom picker), Automated Remediation workflows, Scoring and
+  Benchmarking (honest empty state, no invented score), Action Library with
+  risk and rollback, and Endpoint Recognition for the 2 demo endpoints.
+- All six pages keep the single-file standalone format, inlined CSS, Jade
+  accent, black navigation, and shared tab, filter, sort, add-row, wizard, and
+  toast behavior. Sidebar and tab selection stay in sync and the first tab is
+  shown on load. Verified locally: node-check clean on all 25 pages, 688
+  internal links with 0 broken and all 25 pages reachable, no vendor names or
+  em dashes on the six changed pages, and jsdom smoke tests of the new
+  interactions (tabs, sidebar sync, search and select filters, add-row forms,
+  enrollment wizard, geofence preview, ZTNA evaluator, DLP classifier, DEX
+  root-cause picker) passing 139 of 139. No live browser check yet.
