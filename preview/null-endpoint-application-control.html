@@ -62,6 +62,14 @@ textarea{min-height:80px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:11px 20px;border-radius:4px;font-size:13px;font-weight:600;z-index:80;display:none;max-width:90vw}
 .hidden{display:none!important}
 @media(max-width:820px){.shell{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}.grid,.formgrid{grid-template-columns:1fr}h1{font-size:22px}main{padding:14px 14px 30px}}
+
+.querybox{background:var(--black);color:#e8f0e8;border-radius:6px;padding:14px 16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:pre-wrap;word-break:break-word;margin-top:12px;min-height:44px}
+.checkrow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #ececea;font-size:13px}
+.checkrow input{margin-top:3px;width:auto}
+.countlab{font-size:12px;color:var(--muted)}
+form .btn{margin-top:14px}
+.swatch{display:inline-block;width:18px;height:18px;border:1px solid var(--line2);border-radius:4px;vertical-align:middle;margin-right:8px;background:var(--jade)}
+.previewbar{border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-top:12px;background:#fff}
 </style>
 </head>
 <body>
@@ -74,14 +82,14 @@ textarea{min-height:80px}
 </header>
 <nav class="global" aria-label="Endpoint console"><a href="null-endpoint-home-me.html">Home</a><a href="null-endpoint-configurations.html">Configurations</a><a href="null-endpoint-threats-patches.html">Threats and Patches</a><a href="null-endpoint-vulnerabilities.html">Vulnerabilities</a><a href="null-endpoint-deployment-policies.html">Deployment Policies</a><a href="null-endpoint-software-deployment.html">Software Deployment</a><a href="null-endpoint-os-deployment.html">OS Deployment</a><a href="null-endpoint-inventory.html">Inventory</a><a href="null-endpoint-dex.html">DEX</a><a href="null-endpoint-mdm.html">MDM</a><a href="null-endpoint-admin.html">Admin</a><a href="null-endpoint-role-admin.html">Role Admin</a><a href="null-endpoint-remote.html">Tools</a><a href="null-endpoint-agent.html">Agent</a><a href="null-endpoint-browser-security.html">Browsers</a><a href="null-endpoint-application-control.html" class="on">Application Control</a><a href="null-endpoint-privilege.html">Privilege</a><a href="null-endpoint-device-control.html">Device Control</a><a href="null-endpoint-dlp.html">Endpoint DLP</a><a href="null-endpoint-bitlocker.html">BitLocker</a><a href="null-endpoint-edr.html">EDR</a><a href="null-endpoint-ngav.html">NGAV</a><a href="null-endpoint-ztna.html">ZTNA</a><a href="null-endpoint-reports.html">Reports</a></nav>
 <div class="shell">
-<aside><h2>Application Control</h2><ul><li><button type="button" class="on" data-side="rules">Rules</button></li><li><button type="button" class="" data-side="groups">Application Groups</button></li><li><button type="button" class="" data-side="create">Create Rule</button></li></ul><h2>Related</h2><ul><li><a href="null-endpoint-privilege.html">Privilege Management</a></li><li><a href="null-endpoint-ngav.html">NGAV</a></li></ul></aside>
+<aside><h2>Application Control</h2><ul><li><button type="button" class="on" data-side="rules">Rules</button></li><li><button type="button" class="" data-side="discovery">Discovery</button></li><li><button type="button" class="" data-side="strict">Strict Mode</button></li><li><button type="button" class="" data-side="child">Child Process</button></li><li><button type="button" class="" data-side="jit">Just-in-Time Access</button></li><li><button type="button" class="" data-side="conditional">Conditional Access</button></li><li><button type="button" class="" data-side="groups">Application Groups</button></li><li><button type="button" class="" data-side="create">Create Rule</button></li></ul><h2>Related</h2><ul><li><a href="null-endpoint-privilege.html">Privilege Management</a></li><li><a href="null-endpoint-ngav.html">NGAV</a></li></ul></aside>
 <main>
 <div class="eyebrow">NULL Endpoint - Security</div>
 <h1>Application Control</h1>
-<p class="sub">Allowlisting, blocklisting, application groups, execution policies, and privilege management.</p>
-<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="rules" aria-selected="true">Rules</button><button type="button" class="" role="tab" data-tab="groups" aria-selected="false">Application Groups</button><button type="button" class="" role="tab" data-tab="create" aria-selected="false">Create Rule</button></div>
+<p class="sub">Allowlisting, blocklisting, application discovery and categorisation, Strict Mode, child-process control, just-in-time access, conditional access, and privilege management.</p>
+<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="rules" aria-selected="true">Rules</button><button type="button" class="" role="tab" data-tab="discovery" aria-selected="false">Discovery</button><button type="button" class="" role="tab" data-tab="strict" aria-selected="false">Strict Mode</button><button type="button" class="" role="tab" data-tab="child" aria-selected="false">Child Process</button><button type="button" class="" role="tab" data-tab="jit" aria-selected="false">Just-in-Time Access</button><button type="button" class="" role="tab" data-tab="conditional" aria-selected="false">Conditional Access</button><button type="button" class="" role="tab" data-tab="groups" aria-selected="false">Application Groups</button><button type="button" class="" role="tab" data-tab="create" aria-selected="false">Create Rule</button></div>
 
-<div class="banners" data-tabs="rules groups create">
+<div class="banners" data-tabs="rules discovery strict child jit conditional groups create">
 <div class="banner"><div class="lab">Allowlist rules</div><div class="big">0</div><div class="note">No rules in demo.</div></div>
 <div class="banner"><div class="lab">Blocklist rules</div><div class="big">0</div><div class="note">No rules in demo.</div></div>
 <div class="banner"><div class="lab">Application groups</div><div class="big">0</div><div class="note">No groups in demo.</div></div>
@@ -109,51 +117,253 @@ textarea{min-height:80px}
 <button class="btn" type="button" data-demo-action="Demo only: the rule was not saved in this preview.">Save Rule</button>
 </div>
 
+
+<div class="panel" data-tabs="discovery">
+<div class="head"><h3>Application Discovery and Categorisation</h3><span class="badge gold">Demo example rows</span></div>
+<p class="note">Discovery inventories what is installed and running, then categorises each application so rules can target a category instead of one binary at a time. No discovery scan has run: the rows below are labeled examples showing the shape of the inventory, not software found on any device.</p>
+<div class="toolbar"><input type="search" placeholder="Filter discovered applications" data-filter-for="discoveryTable" aria-label="Filter discovered applications"><select aria-label="Filter by category" data-filter-select="discoveryTable" data-filter-attr="data-category"><option value="">All categories</option><option>Productivity</option><option>Browser</option><option>Remote access</option><option>File sharing</option><option>Uncategorized</option></select><span class="countlab" data-count-for="discoveryTable"></span></div>
+<table id="discoveryTable" data-sortable><thead><tr><th>Application</th><th>Category</th><th>Publisher</th><th>Devices</th><th>Rule coverage</th></tr></thead><tbody>
+<tr data-category="Productivity"><td>Demo: Example Editor</td><td>Productivity</td><td>Unknown (demo)</td><td>Not scanned</td><td>No rule</td></tr>
+<tr data-category="Browser"><td>Demo: Example Browser</td><td>Browser</td><td>Unknown (demo)</td><td>Not scanned</td><td>No rule</td></tr>
+<tr data-category="Remote access"><td>Demo: Example Remote Tool</td><td>Remote access</td><td>Unknown (demo)</td><td>Not scanned</td><td>No rule</td></tr>
+<tr data-category="File sharing"><td>Demo: Example Sync Client</td><td>File sharing</td><td>Unknown (demo)</td><td>Not scanned</td><td>No rule</td></tr>
+<tr data-category="Uncategorized"><td>Demo: Unknown Binary</td><td>Uncategorized</td><td>Unsigned (demo)</td><td>Not scanned</td><td>No rule</td></tr>
+</tbody></table>
+<form data-demo-form="Demo only: no discovery scan was started. There is no agent connection in this preview.">
+<div class="formgrid">
+<div><label for="discScope">Discovery scope</label><select id="discScope"><option>All managed endpoints (2)</option><option>macOS 26.6.2 (1)</option><option>iOS 27.3 (1)</option></select></div>
+<div><label for="discMode">Categorisation</label><select id="discMode"><option>Automatic by publisher and behavior</option><option>Manual review queue</option></select></div>
+</div>
+<button class="btn" type="submit">Run Discovery Scan</button>
+</form>
+</div>
+<div class="panel" data-tabs="strict">
+<div class="head"><h3>Strict Mode</h3><span class="badge gold">Design only, not enforced</span></div>
+<form data-demo-form="Demo only: Strict Mode was not enabled. No execution control is connected in this preview.">
+<div class="formgrid">
+<div><label for="strictMode">Mode</label><select id="strictMode"><option value="off">Off</option><option value="audit">Audit: log would-block events</option><option value="strict">Strict: allowlist only</option></select></div>
+<div><label for="strictTarget">Target</label><select id="strictTarget"><option>All managed endpoints (2)</option><option>macOS 26.6.2 (1)</option><option>iOS 27.3 (1)</option></select></div>
+<div><label for="strictGrace">Grace period before enforcement</label><select id="strictGrace"><option>None</option><option>7 days in audit first</option><option>30 days in audit first</option></select></div>
+<div><label for="strictPrompt">When an application is blocked</label><select id="strictPrompt"><option>Show message with request option</option><option>Show message only</option><option>Block silently and log</option></select></div>
+</div>
+<p class="note" id="strictDesc"></p>
+<button class="btn" type="submit">Save Strict Mode Setting</button>
+</form>
+<p class="note">Strict Mode depends on a complete allowlist. Use Discovery and Audit mode first, then enforce. Blocked users can ask through Just-in-Time Access instead of being stuck.</p>
+</div>
+<div class="panel" data-tabs="child">
+<div class="head"><h3>Global Child-Process Control</h3><span class="badge gold">Demo defaults, not enforced</span></div>
+<p class="note">Child-process control decides what an allowed application may launch. A trusted editor should not spawn a script interpreter, even though both are individually allowed.</p>
+<div class="toolbar"><select aria-label="Filter by action" data-filter-select="childTable" data-filter-attr="data-action"><option value="">All actions</option><option>Block</option><option>Allow</option><option>Log only</option></select><span class="countlab" data-count-for="childTable"></span></div>
+<table id="childTable" data-sortable><thead><tr><th>Parent application</th><th>Child process</th><th>Action</th><th>Status</th></tr></thead><tbody>
+<tr data-action="Block"><td>Office and document apps</td><td>Script interpreters</td><td>Block</td><td>Demo default</td></tr>
+<tr data-action="Block"><td>Browsers</td><td>Executables from the downloads folder</td><td>Block</td><td>Demo default</td></tr>
+<tr data-action="Log only"><td>Any application</td><td>Unsigned child binary</td><td>Log only</td><td>Demo default</td></tr>
+<tr data-action="Allow"><td>Software deployment agent</td><td>Installers it deployed</td><td>Allow</td><td>Demo default</td></tr>
+</tbody></table>
+<form data-add-row="childTable" data-add-attrs="data-action:2" data-add-toast="Demo only: child-process rule listed in this page only. Nothing was enforced." data-add-tail="Demo rule">
+<div class="formgrid">
+<div><label>Parent application or group</label><input type="text" data-cell data-cell-default="Unnamed parent (demo)" placeholder="Example: Document readers"></div>
+<div><label>Child process</label><input type="text" data-cell data-cell-default="Unnamed child (demo)" placeholder="Example: Shells and script hosts"></div>
+<div><label>Action</label><select data-cell><option>Block</option><option>Allow</option><option>Log only</option></select></div>
+</div>
+<button class="btn" type="submit">Add Child-Process Rule (Demo)</button>
+</form>
+<form data-demo-form="Demo only: the global child-process default was not saved or enforced.">
+<label for="childDefault">Global default for unlisted parent and child pairs</label>
+<select id="childDefault"><option>Allow and log</option><option>Block in Strict Mode, allow otherwise</option><option>Block</option></select>
+<button class="btn ghost" type="submit">Save Global Default</button>
+</form>
+</div>
+<div class="panel" data-tabs="jit">
+<div class="head"><h3>Just-in-Time Access Requests</h3><span class="badge gold">Demo workflow, grants nothing</span></div>
+<p class="note">When Strict Mode or a block rule stops someone, they request temporary access with a reason and a duration. Approval here changes the row status in this page only; no application is unblocked on any device.</p>
+<table id="jitTable"><thead><tr><th>Application</th><th>Requested duration</th><th>Justification</th><th>Status</th><th>Decision</th></tr></thead>
+<tbody><tr data-empty-row><td colspan="5" class="empty">No access requests in demo. Submit the form below to rehearse the approval flow.</td></tr></tbody></table>
+<form data-add-row="jitTable" data-add-toast="Demo only: request listed in this page only. Nothing was sent for approval." data-add-tail="<button class=&quot;btn ghost&quot; type=&quot;button&quot; data-jit=&quot;approve&quot;>Approve</button> <button class=&quot;btn ghost&quot; type=&quot;button&quot; data-jit=&quot;deny&quot;>Deny</button>">
+<div class="formgrid">
+<div><label>Application</label><input type="text" data-cell data-cell-default="Unnamed application (demo)" placeholder="Application name"></div>
+<div><label>Duration</label><select data-cell><option>1 hour</option><option>4 hours</option><option>1 day</option><option>7 days</option></select></div>
+<div><label>Justification</label><input type="text" data-cell data-cell-default="Not recorded" placeholder="Why this access is needed"></div>
+</div>
+<input type="hidden" data-cell data-cell-status value="Pending (demo)">
+<button class="btn" type="submit">Submit Request (Demo)</button>
+</form>
+<p class="note">Approved access expires on its own at the end of the duration and every decision is logged with the approver. Elevation to administrator rights is separate: see <a href="null-endpoint-privilege.html">Privilege Management</a>.</p>
+</div>
+<div class="panel" data-tabs="conditional">
+<div class="head"><h3>Conditional Access Policies</h3><span class="badge gold">Demo defaults, not enforced</span></div>
+<p class="note">Conditional access ties application use to context: device compliance, network, time, and user group. The same application can be allowed on a compliant device and blocked on an unknown one.</p>
+<div class="toolbar"><input type="search" placeholder="Filter conditional policies" data-filter-for="condTable" aria-label="Filter conditional policies"><select aria-label="Filter by condition" data-filter-select="condTable" data-filter-attr="data-condition"><option value="">All conditions</option><option>Device compliance</option><option>Network</option><option>Time</option><option>User group</option></select><span class="countlab" data-count-for="condTable"></span></div>
+<table id="condTable" data-sortable><thead><tr><th>Policy</th><th>Condition</th><th>Requirement</th><th>If not met</th></tr></thead><tbody>
+<tr data-condition="Device compliance"><td>Finance applications</td><td>Device compliance</td><td>Device assessed and compliant</td><td>Block and log</td></tr>
+<tr data-condition="Network"><td>Administration tools</td><td>Network</td><td>Internal network or managed VPN</td><td>Block and log</td></tr>
+<tr data-condition="Time"><td>Legacy application</td><td>Time</td><td>Business hours only</td><td>Warn, then block</td></tr>
+<tr data-condition="User group"><td>Developer tools</td><td>User group</td><td>Engineering group membership</td><td>Offer just-in-time request</td></tr>
+</tbody></table>
+<form data-add-row="condTable" data-add-attrs="data-condition:1" data-add-toast="Demo only: conditional policy listed in this page only. Nothing was enforced.">
+<div class="formgrid">
+<div><label>Policy name</label><input type="text" data-cell data-cell-default="Unnamed policy (demo)" placeholder="Example: Design tools on managed devices"></div>
+<div><label>Condition</label><select data-cell><option>Device compliance</option><option>Network</option><option>Time</option><option>User group</option></select></div>
+<div><label>Requirement</label><input type="text" data-cell data-cell-default="Not recorded" placeholder="What must be true"></div>
+<div><label>If not met</label><select data-cell><option>Block and log</option><option>Warn, then block</option><option>Offer just-in-time request</option></select></div>
+</div>
+<button class="btn" type="submit">Add Conditional Policy (Demo)</button>
+</form>
+</div>
+
 <p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Compliant. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout pattern follows the approved home and login references, NULL branding only. </p>
 </main>
 </div>
 <div id="toast" role="status"></div>
 
-<script>
+<script>/* depth-cycle-1 */
 (function(){
 var toastEl=document.getElementById('toast'),timer=null;
-function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3000);}
+function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3400);}
 window.__toast=toast;
-document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var name=b.getAttribute('data-tab');
+function showTab(name){
   document.querySelectorAll('.tabs [data-tab]').forEach(function(x){var on=x.getAttribute('data-tab')===name;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-side')===name);});
   document.querySelectorAll('[data-tabs]').forEach(function(p){var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);p.style.display=tags.indexOf(name)>=0?'':'none';});
-});});
-document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-  var name=b.getAttribute('data-side');
-  document.querySelectorAll('[data-side-panel]').forEach(function(p){p.style.display=p.getAttribute('data-side-panel')===name?'':'none';});
-});});
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
+document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-side'));});});
+document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-goto'));});});
+function applyFilters(table){
+  var q='',sel=null,attr=null;
+  document.querySelectorAll('[data-filter-for="'+table.id+'"]').forEach(function(i){q=i.value.toLowerCase();});
+  document.querySelectorAll('[data-filter-select="'+table.id+'"]').forEach(function(s){sel=s.value;attr=s.getAttribute('data-filter-attr');});
+  var rows=Array.prototype.slice.call(table.querySelectorAll('tbody tr:not([data-empty-row])'));
+  var shown=0;
+  rows.forEach(function(r){
+    var ok=(!q||r.textContent.toLowerCase().indexOf(q)>=0)&&(!sel||r.getAttribute(attr)===sel);
+    r.style.display=ok?'':'none';if(ok)shown++;
+  });
+  document.querySelectorAll('[data-count-for="'+table.id+'"]').forEach(function(c){
+    c.textContent=rows.length?('Showing '+shown+' of '+rows.length+' rows'):'';
+  });
+  var empty=table.querySelector('[data-empty-row]');
+  if(empty)empty.style.display=rows.length?'none':'';
+  return shown;
+}
+document.querySelectorAll('[data-filter-for]').forEach(function(inp){
+  inp.addEventListener('input',function(){var t=document.getElementById(inp.getAttribute('data-filter-for'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('[data-filter-select]').forEach(function(s){
+  s.addEventListener('change',function(){var t=document.getElementById(s.getAttribute('data-filter-select'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('table[id]').forEach(applyFilters);
 document.querySelectorAll('table[data-sortable]').forEach(function(t){
-  var ths=t.querySelectorAll('thead th');var asc=true,last=-1;
-  ths.forEach(function(th,idx){th.addEventListener('click',function(){
-    var tb=t.querySelector('tbody');var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
+  var asc=true,last=-1;
+  t.querySelectorAll('thead th').forEach(function(th,idx){th.addEventListener('click',function(){
+    var tb=t.querySelector('tbody');
+    var rows=Array.prototype.slice.call(tb.querySelectorAll('tr:not([data-empty-row])'));
     asc=(last===idx)?!asc:true;last=idx;
     rows.sort(function(a,b){var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();var nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny))return asc?nx-ny:ny-nx;return asc?x.localeCompare(y):y.localeCompare(x);});
     rows.forEach(function(r){tb.appendChild(r);});
   });});
 });
-document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-  inp.addEventListener('input',function(){
-    var q=inp.value.toLowerCase();var tb=document.getElementById(inp.getAttribute('data-filter-for'));if(!tb)return;
-    tb.querySelectorAll('tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none';});
+document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
+document.querySelectorAll('[data-demo-form]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();toast(f.getAttribute('data-demo-form'));});});
+document.querySelectorAll('[data-result-form]').forEach(function(f){f.addEventListener('submit',function(e){
+  e.preventDefault();
+  var out=document.getElementById(f.getAttribute('data-result-form'));
+  if(out)out.textContent=f.getAttribute('data-result-text');
+  toast('Demo only: no lookup was performed. The backend is not connected in this preview.');
+});});
+/* Add-row demo forms: append a clearly labeled demo row locally, save nothing. */
+document.querySelectorAll('form[data-add-row]').forEach(function(f){
+  f.addEventListener('submit',function(e){
+    e.preventDefault();
+    var table=document.getElementById(f.getAttribute('data-add-row'));if(!table)return;
+    var fields=Array.prototype.slice.call(f.querySelectorAll('[data-cell]'));
+    var tr=document.createElement('tr');
+    fields.forEach(function(inp){
+      var td=document.createElement('td');
+      td.textContent=(inp.value||'').trim()||inp.getAttribute('data-cell-default')||'Not set';
+      if(inp.hasAttribute('data-cell-status'))td.setAttribute('data-jit-status','');
+      tr.appendChild(td);
+    });
+    var tail=f.getAttribute('data-add-tail');
+    if(tail){var td2=document.createElement('td');td2.innerHTML=tail;tr.appendChild(td2);}
+    var attrs=f.getAttribute('data-add-attrs');
+    if(attrs){attrs.split(',').forEach(function(pair){var p=pair.split(':');var inp=fields[parseInt(p[1],10)];if(inp)tr.setAttribute(p[0],inp.value);});}
+    table.querySelector('tbody').appendChild(tr);
+    applyFilters(table);
+    toast(f.getAttribute('data-add-toast')||'Demo only: row added in this page only. Nothing was saved.');
+    f.reset();
   });
 });
-document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
-document.querySelectorAll('.wizard').forEach(function(w){
-  var steps=w.querySelectorAll('.wstep');var i=0;
-  function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
-  w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
-  w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
-  w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast('Demo only: no deployment was started. Nothing was changed on any device.');show(0);});});
-  show(0);
+/* Just-in-time approval buttons (demo, local status change only). */
+document.querySelectorAll('table').forEach(function(t){t.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('[data-jit]'):null;if(!b)return;
+  var row=b.closest('tr');var st=row?row.querySelector('[data-jit-status]'):null;
+  if(st)st.textContent=b.getAttribute('data-jit')==='approve'?'Approved (demo)':'Denied (demo)';
+  toast('Demo only: the request status changed in this page only. No access was granted and nothing was saved.');
+});});
+/* Threat hunting query builder. */
+var huntBuild=document.getElementById('huntBuild');
+if(huntBuild)huntBuild.addEventListener('click',function(){
+  var v=function(id){var el=document.getElementById(id);return el?el.value:'';};
+  var q='events\n  | where time within last '+v('huntRange')+'\n  | where '+v('huntField')+' '+v('huntOp')+' "'+(v('huntValue')||'...')+'"';
+  if(v('huntJoin')!=='none')q+='\n  | join '+v('huntJoin')+' on device_id, process_id\n  | where '+v('huntField2')+' '+v('huntOp2')+' "'+(v('huntValue2')||'...')+'"';
+  q+='\n  | sort by time desc\n  | limit 500';
+  document.getElementById('huntQuery').textContent=q;
+  toast('Query composed locally. Running a hunt needs the telemetry backend, which is not connected.');
+});
+var huntSave=document.getElementById('huntSave');
+if(huntSave)huntSave.addEventListener('click',function(){
+  var name=(document.getElementById('huntName').value||'').trim()||'Untitled hunt (demo)';
+  var table=document.getElementById('savedHunts');if(!table)return;
+  var tr=document.createElement('tr');
+  [name,document.getElementById('huntRange').value,'Saved in page only (demo)'].forEach(function(x){var td=document.createElement('td');td.textContent=x;tr.appendChild(td);});
+  table.querySelector('tbody').appendChild(tr);applyFilters(table);
+  toast('Demo only: hunt saved in this page only. Nothing was stored.');
+});
+/* Incident response playbooks. */
+var playbooks={
+  ransomware:['Confirm encryption indicators on the device timeline','Isolate the device from the network (approval required)','Kill the encrypting process and quarantine the binary','Identify affected files and the earliest encryption time','Check for a clean recovery point before the incident','Restore from the recovery point and verify file integrity','Hunt for the same indicators across all endpoints'],
+  credential:['Identify the accounts and sessions involved','Force password reset and revoke active sessions','Isolate the device if credential dumping is confirmed','Review logon events for lateral movement','Check for persistence mechanisms','Reissue credentials only after the device is verified clean'],
+  script:['Capture the full script content and parent process','Quarantine the script and any dropped files','Trace network connections made by the script','Hunt for the same script hash on other endpoints','Add a narrow exclusion only if the script is proven legitimate']
+};
+var pbSel=document.getElementById('playbookSel');
+function renderPlaybook(){
+  var box=document.getElementById('playbookSteps');if(!box||!pbSel)return;
+  box.innerHTML='';
+  (playbooks[pbSel.value]||[]).forEach(function(step,i){
+    var lab=document.createElement('label');lab.className='checkrow';
+    var cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('aria-label','Step '+(i+1));
+    var sp=document.createElement('span');sp.textContent=(i+1)+'. '+step;
+    lab.appendChild(cb);lab.appendChild(sp);box.appendChild(lab);
+  });
+}
+if(pbSel){pbSel.addEventListener('change',renderPlaybook);renderPlaybook();}
+/* Strict Mode description. */
+var strictSel=document.getElementById('strictMode');
+function renderStrict(){
+  var out=document.getElementById('strictDesc');if(!out||!strictSel)return;
+  var text={
+    off:'Strict Mode is off. Allowlist and blocklist rules decide what runs. Anything not covered by a rule is allowed and logged.',
+    audit:'Audit mode. Applications outside the allowlist are logged as would-block events but still run, so the allowlist can be completed before enforcement.',
+    strict:'Strict Mode. Only allowlisted applications run. Everything else is blocked, the user sees a request option, and each block is logged with the application, device, and time.'
+  };
+  out.textContent=text[strictSel.value]||'';
+}
+if(strictSel){strictSel.addEventListener('change',renderStrict);renderStrict();}
+/* Browser customisation live preview. */
+[['custName','custPreviewName'],['custStart','custPreviewStart']].forEach(function(pair){
+  var inp=document.getElementById(pair[0]),out=document.getElementById(pair[1]);
+  if(inp&&out)inp.addEventListener('input',function(){out.textContent=inp.value||out.getAttribute('data-default');});
+});
+var custColor=document.getElementById('custColor');
+if(custColor)custColor.addEventListener('change',function(){
+  var sw=document.getElementById('custSwatch');if(sw)sw.style.background=custColor.value;
+  var lab=document.getElementById('custPreviewColor');if(lab)lab.textContent=custColor.options[custColor.selectedIndex].text;
 });
 var so=document.getElementById('signout');if(so)so.addEventListener('click',function(){toast('Demo only: sign out returns to the Endpoint login in the live home page.');});
+var first=document.querySelector('.tabs [data-tab].on')||document.querySelector('.tabs [data-tab]');
+if(first)showTab(first.getAttribute('data-tab'));
 })();
 </script>
 
