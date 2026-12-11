@@ -220,7 +220,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       </div>
     </header>
     <div class="body">
-      <p class="panel-note">A template stores the name, description, category, priority, and default assignee a ticket starts with. Create a ticket from a template directly, or schedule it under Recurring tickets. Custom fields are stored for reference and are not applied at ticket creation yet.</p>
+      <p class="panel-note">A template stores the name, description, category, priority, and default assignee a ticket starts with. Create a ticket from a template directly, or schedule it under Recurring tickets. Custom form values stored on a template are applied to tickets created from it, directly or on a recurring schedule. Reference fields are definitions kept for reference only.</p>
       <div id="templatesBody"></div>
     </div>
   </section>
@@ -297,7 +297,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
 <div class="modal-wrap" id="templateModal" role="dialog" aria-modal="true" aria-labelledby="templateModalTitle">
   <div class="modal modal-wide">
     <h2 id="templateModalTitle">New template</h2>
-    <p class="sub">Tickets created from this template copy its name, description, category, priority, and default assignee.</p>
+    <p class="sub">Tickets created from this template copy its name, description, category, priority, default assignee, and stored custom form values.</p>
     <div class="form-grid">
       <div class="form-field full"><label for="tpName">Name</label><input class="field" id="tpName" maxlength="255" />
         <div class="hint">This becomes the ticket title.</div></div>
@@ -315,7 +315,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       <div class="form-field"><label>State</label><label class="check-row"><label>
         <input type="checkbox" id="tpActive" checked /> Active, can create tickets</label></label></div>
     </div>
-    <h3 class="detail-h">Custom fields</h3>
+    <h3 class="detail-h">Custom form values</h3>
+    <p class="cell-sub">Values stored here are applied to every ticket created from this template. Blank fields stay blank. A value whose form or field has changed since it was stored is skipped and reported when the ticket is created.</p>
+    <div id="tpCustomValuesEditor" class="editor-list"></div>
+    <div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-small" id="tpAddCustomForm">Add form values</button></div>
+    <h3 class="detail-h">Reference fields</h3>
+    <p class="cell-sub">Reference field definitions are kept with the template for reference. They do not collect values; use custom form values above for values applied at ticket creation.</p>
     <div id="tpFieldsEditor" class="editor-list"></div>
     <div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-small" id="tpAddField">Add field</button></div>
     <div class="modal-actions">
@@ -404,9 +409,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
 (function () {
   "use strict";
   var apiMode = false;
-  var perms = { tplRead: false, tplManage: false, svRead: false, svManage: false };
+  var perms = { tplRead: false, tplManage: false, svRead: false, svManage: false, formsRead: false, formsSubmit: false };
   var loadSeq = 0;
-  var data = { templates: [], recurring: [], surveys: [] };
+  var data = { templates: [], recurring: [], surveys: [], forms: [] };
   var activeTab = "templates";
   var selectedTemplateId = null;
   var selectedSurveyId = null;
@@ -417,6 +422,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var editingRecurringId = null;
   var editingSurveyId = null;
   var editorFields = [];
+  var editorCustomValues = [];
   var editorQuestions = [];
   var pendingConfirm = null;
 
@@ -465,6 +471,26 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function templateFields(t) {
     var fields = t && t.form_schema && Array.isArray(t.form_schema.fields) ? t.form_schema.fields : [];
     return fields;
+  }
+  function templateCustomValues(t) {
+    var entries = t && t.form_schema && Array.isArray(t.form_schema.custom_values)
+      ? t.form_schema.custom_values : [];
+    return entries.filter(function (e) { return e && typeof e === "object"; });
+  }
+  function customValueCount(t) {
+    return templateCustomValues(t).reduce(function (n, e) {
+      return n + (e.values && typeof e.values === "object" ? Object.keys(e.values).length : 0);
+    }, 0);
+  }
+  function formById(id) {
+    return data.forms.filter(function (f) { return f.id === id; })[0] || null;
+  }
+  function formatCustomValue(field, value) {
+    if (value == null) return "-";
+    if (field && field.field_type === "boolean") return value ? "Yes" : "No";
+    if (field && field.field_type === "user") return personName(value);
+    if (Array.isArray(value)) return value.join(", ");
+    return String(value);
   }
   function statePill(active) {
     return active
@@ -565,7 +591,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           "<td>" + esc(t.category) + "</td>" +
           "<td>" + esc(cap(t.priority)) + "</td>" +
           "<td>" + esc(personName(t.default_assignee_id)) + "</td>" +
-          '<td class="num">' + esc(String(templateFields(t).length)) + "</td>" +
+          '<td class="num">' + esc(String(templateFields(t).length + customValueCount(t))) + "</td>" +
           '<td class="num">' + esc(String(t.recurring_count || 0)) + "</td>" +
           "<td>" + statePill(t.is_active) + "</td>" +
           "<td>" + esc(fmtTime(t.updated_at)) + "</td>" +
@@ -628,6 +654,35 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     $("recurringBody").innerHTML = recurringTable(rows);
   }
 
+  function customValuesDetailHtml(t) {
+    var entries = templateCustomValues(t);
+    if (!entries.length) {
+      return emptyRow("This template stores no custom form values. Edit the template to add values from a ticket form.");
+    }
+    var rows = [];
+    entries.forEach(function (entry) {
+      var form = formById(entry.form_id);
+      var formName = form ? form.name + (form.is_active ? "" : " (inactive)") : "Form no longer available";
+      if (entry.values_hidden) {
+        rows.push("<tr><td>" + esc(formName) + "</td><td>-</td><td>" +
+          "Values hidden: your role has no forms access.</td></tr>");
+        return;
+      }
+      var values = entry.values && typeof entry.values === "object" ? entry.values : {};
+      var keys = Object.keys(values);
+      if (!keys.length) {
+        rows.push("<tr><td>" + esc(formName) + "</td><td>-</td><td>No values stored.</td></tr>");
+        return;
+      }
+      keys.forEach(function (key) {
+        var field = form ? (form.fields || []).filter(function (f) { return f.key === key; })[0] : null;
+        rows.push("<tr><td>" + esc(formName) + "</td><td>" +
+          esc(field ? field.label : key) + "</td><td>" +
+          esc(formatCustomValue(field, values[key])) + "</td></tr>");
+      });
+    });
+    return tableHtml(["Form", "Field", "Stored value"], rows.join(""));
+  }
   function renderTemplateDetail() {
     var panel = $("panel-template-detail");
     var t = selectedTemplateId ? templateById(selectedTemplateId) : null;
@@ -650,15 +705,17 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       '<div><p class="eyebrow">Updated</p><p>' + esc(fmtTime(t.updated_at)) + "</p></div>" +
       "</div>" +
       (t.description ? '<p class="sub">' + esc(t.description) + "</p>" : "") +
-      '<h3 class="detail-h">Custom fields</h3>' +
+      '<h3 class="detail-h">Custom form values</h3>' +
+      customValuesDetailHtml(t) +
+      '<h3 class="detail-h">Reference fields</h3>' +
       (fields.length
         ? tableHtml(["Label", "Key", "Type", "Required"], fields.map(function (f) {
             return "<tr><td>" + esc(f.label || "") + "</td><td>" + esc(f.key || "") + "</td><td>" +
               esc(FIELD_TYPES[f.type] || cap(f.type || "text")) + "</td><td>" +
               (f.required ? "Yes" : "No") + "</td></tr>";
           }).join(""))
-        : emptyRow("This template stores no custom fields.")) +
-      '<p class="panel-note">Custom fields are stored with the template for reference. Ticket creation does not apply them yet; use Forms for custom values on tickets. Creating a ticket from this template copies its name, description, category, priority, and default assignee.</p>' +
+        : emptyRow("This template stores no reference fields.")) +
+      '<p class="panel-note">Reference fields are definitions kept for reference and do not collect values. Stored custom form values above are applied to tickets created from this template, directly or on a recurring schedule; a value whose form or field has changed is skipped and reported instead of blocking creation.</p>' +
       '<h3 class="detail-h">Recurring schedules</h3>' +
       (schedules.length ? recurringTable(schedules)
         : emptyRow("This template is not scheduled." +
@@ -895,6 +952,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       perms.tplRead ? NT.listTemplates() : Promise.resolve([]),
       perms.tplRead ? NT.listRecurring() : Promise.resolve([]),
       perms.svRead ? NT.listSurveys() : Promise.resolve([]),
+      perms.formsRead && NT.listForms
+        ? NT.listForms().catch(function () { return []; })
+        : Promise.resolve([]),
       NT.ensureDirectory().catch(function () { return null; })
     ];
     return Promise.all(jobs).then(function (res) {
@@ -902,6 +962,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.templates = Array.isArray(res[0]) ? res[0] : [];
       data.recurring = Array.isArray(res[1]) ? res[1] : [];
       data.surveys = Array.isArray(res[2]) ? res[2] : [];
+      data.forms = Array.isArray(res[3]) ? res[3] : [];
       setNote("<strong>Live organization data.</strong> Templates, recurring schedules, and surveys load from the backend. Recurring tickets generate on schedule in UTC.");
       if (selectedTemplateId && !templateById(selectedTemplateId)) selectedTemplateId = null;
       if (selectedSurveyId && !surveyById(selectedSurveyId)) selectedSurveyId = null;
@@ -911,7 +972,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       if (seq !== loadSeq) return;
       setNote("<strong>Live templates could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
-      data = { templates: [], recurring: [], surveys: [] };
+      data = { templates: [], recurring: [], surveys: [], forms: [] };
       selectedTemplateId = null;
       selectedSurveyId = null;
       renderAll();
@@ -996,7 +1057,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         '</div><div class="row-actions">' +
         '<button type="button" class="btn btn-small btn-danger" data-field-remove="' + index + '">Remove field</button>' +
         "</div></div>";
-    }).join("") : '<p class="cell-sub">No custom fields. Fields are stored with the template for reference and are not applied at ticket creation yet.</p>';
+    }).join("") : '<p class="cell-sub">No reference fields. Reference fields are definitions kept for reference and do not collect values.</p>';
   }
   function collectFields() {
     document.querySelectorAll("#tpFieldsEditor [data-field-index]").forEach(function (row) {
@@ -1020,6 +1081,163 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     collectFields();
     editorFields.splice(Number(btn.getAttribute("data-field-remove")), 1);
     renderFieldEditor();
+  });
+
+  /* ---- custom form values editor ---- */
+  function customValueInputHtml(entryIndex, field, value) {
+    var id = "tpCv" + entryIndex + "_" + field.key;
+    var attrs = ' id="' + esc(id) + '" data-cv-key="' + esc(field.key) +
+      '" data-cv-type="' + esc(field.field_type) + '"';
+    if (field.field_type === "select") {
+      return '<select class="field"' + attrs + '><option value="">Not set</option>' +
+        (field.options || []).map(function (o) {
+          return '<option value="' + esc(o) + '"' + (o === value ? " selected" : "") + ">" +
+            esc(o) + "</option>";
+        }).join("") + "</select>";
+    }
+    if (field.field_type === "multi_select") {
+      var chosen = Array.isArray(value) ? value : [];
+      return (field.options || []).map(function (o) {
+        return '<label class="check-row"><label><input type="checkbox" data-cv-key="' +
+          esc(field.key) + '" data-cv-type="multi_select" value="' + esc(o) + '"' +
+          (chosen.indexOf(o) !== -1 ? " checked" : "") + " /> " + esc(o) + "</label></label>";
+      }).join("");
+    }
+    if (field.field_type === "boolean") {
+      return '<select class="field"' + attrs + '><option value="">Not set</option>' +
+        '<option value="true"' + (value === true ? " selected" : "") + ">Yes</option>" +
+        '<option value="false"' + (value === false ? " selected" : "") + ">No</option></select>";
+    }
+    if (field.field_type === "user") {
+      var people = window.NULLTickets.directoryPeople ? window.NULLTickets.directoryPeople() : [];
+      people = people.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+      return '<select class="field"' + attrs + '><option value="">Not set</option>' +
+        people.map(function (person) {
+          return '<option value="' + esc(person.user_id) + '"' +
+            (person.user_id === value ? " selected" : "") + ">" + esc(person.name) + "</option>";
+        }).join("") + "</select>";
+    }
+    var inputType = field.field_type === "number" ? "number"
+      : field.field_type === "date" ? "date" : "text";
+    return '<input class="field" type="' + inputType + '"' + attrs +
+      (field.field_type === "text" ? ' maxlength="10000"' : "") +
+      ' value="' + esc(value == null ? "" : value) + '" />';
+  }
+  function renderCustomValuesEditor() {
+    var host = $("tpCustomValuesEditor");
+    if (!perms.formsSubmit) {
+      host.innerHTML = '<p class="cell-sub">Your role cannot store custom form values. ' +
+        "Storing values needs forms submit access; any values already stored on this " +
+        "template stay unchanged.</p>";
+      $("tpAddCustomForm").hidden = true;
+      return;
+    }
+    $("tpAddCustomForm").hidden = false;
+    if (!editorCustomValues.length) {
+      host.innerHTML = '<p class="cell-sub">No custom form values stored. ' +
+        "Add form values to apply them to tickets created from this template.</p>";
+      return;
+    }
+    host.innerHTML = editorCustomValues.map(function (entry, index) {
+      var form = formById(entry.form_id);
+      var boundIds = editorCustomValues.map(function (e) { return e.form_id; });
+      var options = data.forms.filter(function (f) {
+        return f.target_type === "ticket" &&
+          (f.id === entry.form_id || boundIds.indexOf(f.id) === -1);
+      }).map(function (f) {
+        return '<option value="' + esc(f.id) + '"' +
+          (f.id === entry.form_id ? " selected" : "") + ">" + esc(f.name) +
+          (f.is_active ? "" : " (inactive)") + "</option>";
+      }).join("");
+      if (!form) {
+        options = '<option value="' + esc(entry.form_id) + '" selected>Form no longer available</option>' + options;
+      }
+      var fieldsHtml = form
+        ? (form.fields || []).slice().sort(function (a, b) {
+            return (a.position || 0) - (b.position || 0);
+          }).map(function (field) {
+            return '<div class="form-field"><label>' + esc(field.label) +
+              (field.required ? " (required on the form)" : "") + "</label>" +
+              customValueInputHtml(index, field, entry.values ? entry.values[field.key] : null) +
+              "</div>";
+          }).join("")
+        : '<p class="cell-sub">This form no longer exists. Its stored values will be skipped ' +
+          "when tickets are created. Remove it or pick another form.</p>";
+      if (form && !form.is_active) {
+        fieldsHtml = '<p class="cell-sub">This form is inactive. Stored values are kept ' +
+          "but skipped when tickets are created until the form is active again.</p>" + fieldsHtml;
+      }
+      return '<div class="editor-row" data-cv-index="' + index + '"><div class="editor-grid">' +
+        '<div class="form-field"><label>Form</label>' +
+        '<select class="field" data-cv-form>' + options + "</select></div>" +
+        fieldsHtml +
+        '</div><div class="row-actions">' +
+        '<button type="button" class="btn btn-small btn-danger" data-cv-remove="' + index +
+        '">Remove form values</button></div></div>';
+    }).join("");
+  }
+  function collectCustomValues() {
+    document.querySelectorAll("#tpCustomValuesEditor [data-cv-index]").forEach(function (row) {
+      var entry = editorCustomValues[Number(row.getAttribute("data-cv-index"))];
+      if (!entry) return;
+      var formSelect = row.querySelector("[data-cv-form]");
+      if (formSelect && formSelect.value !== entry.form_id) {
+        entry.form_id = formSelect.value;
+        entry.values = {};
+        return;
+      }
+      var values = {};
+      row.querySelectorAll("[data-cv-key]").forEach(function (input) {
+        var key = input.getAttribute("data-cv-key");
+        var type = input.getAttribute("data-cv-type");
+        if (type === "multi_select") {
+          if (input.checked) {
+            if (!values[key]) values[key] = [];
+            values[key].push(input.value);
+          }
+          return;
+        }
+        var raw = input.value;
+        if (raw === "" || raw == null) return;
+        if (type === "number") {
+          var num = Number(raw);
+          if (!isNaN(num)) values[key] = num;
+        } else if (type === "boolean") {
+          values[key] = raw === "true";
+        } else {
+          values[key] = raw;
+        }
+      });
+      entry.values = values;
+    });
+  }
+  $("tpAddCustomForm").addEventListener("click", function () {
+    collectCustomValues();
+    if (editorCustomValues.length >= 20) { show("At most 20 forms per template."); return; }
+    var bound = editorCustomValues.map(function (e) { return e.form_id; });
+    var next = data.forms.filter(function (f) {
+      return f.target_type === "ticket" && f.is_active && bound.indexOf(f.id) === -1;
+    })[0];
+    if (!next) {
+      show(data.forms.some(function (f) { return f.target_type === "ticket" && f.is_active; })
+        ? "Every active ticket form is already added to this template."
+        : "No active ticket forms exist yet. Create one under Forms first.");
+      return;
+    }
+    editorCustomValues.push({ form_id: next.id, values: {} });
+    renderCustomValuesEditor();
+  });
+  $("tpCustomValuesEditor").addEventListener("click", function (ev) {
+    var btn = ev.target.closest("[data-cv-remove]");
+    if (!btn) return;
+    collectCustomValues();
+    editorCustomValues.splice(Number(btn.getAttribute("data-cv-remove")), 1);
+    renderCustomValuesEditor();
+  });
+  $("tpCustomValuesEditor").addEventListener("change", function (ev) {
+    if (!ev.target.hasAttribute("data-cv-form")) return;
+    collectCustomValues();
+    renderCustomValuesEditor();
   });
   function assigneeOptions(selectedId) {
     var people = window.NULLTickets.directoryPeople ? window.NULLTickets.directoryPeople() : [];
@@ -1047,12 +1265,20 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     editorFields = template ? templateFields(template).map(function (f) {
       return { key: f.key || "", label: f.label || "", type: f.type || "text", required: !!f.required };
     }) : [];
+    editorCustomValues = template ? templateCustomValues(template).map(function (e) {
+      return {
+        form_id: e.form_id,
+        values: e.values && typeof e.values === "object" ? Object.assign({}, e.values) : {}
+      };
+    }) : [];
     renderFieldEditor();
+    renderCustomValuesEditor();
     openModal("templateModal");
   }
   $("tpSave").addEventListener("click", function () {
     if (!guardTplManage()) return;
     collectFields();
+    collectCustomValues();
     var name = $("tpName").value.trim();
     if (!name) { show("Give the template a name."); return; }
     var seen = {};
@@ -1068,10 +1294,19 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var schema = {};
     if (existing && existing.form_schema) {
       Object.keys(existing.form_schema).forEach(function (k) {
-        if (k !== "fields") schema[k] = existing.form_schema[k];
+        if (k !== "fields" && k !== "custom_values") schema[k] = existing.form_schema[k];
       });
     }
     schema.fields = editorFields;
+    if (perms.formsSubmit) {
+      schema.custom_values = editorCustomValues
+        .filter(function (e) { return e.values && Object.keys(e.values).length; })
+        .map(function (e) { return { form_id: e.form_id, values: e.values }; });
+    } else if (existing && existing.form_schema && existing.form_schema.custom_values) {
+      // No forms access: send the stored entries back untouched so
+      // saving other template fields never wipes stored values.
+      schema.custom_values = existing.form_schema.custom_values;
+    }
     var body = {
       name: name,
       description: $("tpDescription").value,
@@ -1329,13 +1564,29 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       if (!guardTplManage()) return;
       id = btn.getAttribute("data-apply-template");
       var at = templateById(id);
+      var storedCount = at ? customValueCount(at) : 0;
       askConfirm("Create ticket from template?",
         "Create one ticket from " + (at ? at.name : "this template") +
-        " now? It copies the template name, description, category, priority, and default assignee.",
+        " now? It copies the template name, description, category, priority, and default assignee" +
+        (storedCount
+          ? ", and applies " + storedCount + " stored custom form value" +
+            (storedCount === 1 ? "" : "s") +
+            ". A value whose form or field has changed is skipped and reported."
+          : "."),
         "Create ticket",
         function () {
           NT.applyTemplate(id).then(function (ticket) {
-            return afterWrite("Ticket " + ticket.number + " created from template.");
+            var outcome = ticket.custom_fields || {};
+            var applied = (outcome.applied || []).length;
+            var skipped = (outcome.skipped || []).length;
+            var missing = (outcome.missing_required || []).length;
+            var msg = "Ticket " + ticket.number + " created from template.";
+            if (applied) msg += " " + applied + " custom value" + (applied === 1 ? "" : "s") + " applied.";
+            if (skipped) msg += " " + skipped + " skipped: " +
+              outcome.skipped.map(function (x) { return x.reason; }).join(" ");
+            if (missing) msg += " " + missing + " required field" +
+              (missing === 1 ? " was" : "s were") + " left blank.";
+            return afterWrite(msg);
           }).catch(writeFailed("create the ticket"));
         });
     } else if (btn.hasAttribute("data-delete-template")) {
@@ -1456,6 +1707,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           perms.svRead = window.NULLTickets.hasPerm("surveys:read") ||
             window.NULLTickets.hasPerm("surveys:manage");
           perms.svManage = window.NULLTickets.hasPerm("surveys:manage");
+          perms.formsRead = window.NULLTickets.hasPerm("forms:read") ||
+            window.NULLTickets.hasPerm("forms:submit") ||
+            window.NULLTickets.hasPerm("forms:manage");
+          perms.formsSubmit = window.NULLTickets.hasPerm("forms:submit") ||
+            window.NULLTickets.hasPerm("forms:manage");
           var notes = [];
           if (!perms.tplManage) notes.push("templates and recurring schedules are view-only for your role");
           if (!perms.svManage) notes.push("surveys are view-only for your role, response detail needs survey manage access");
