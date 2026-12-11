@@ -194,6 +194,25 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     .toggle-row{padding:12px}
     table{table-layout:auto}
   }
+  /* ---------- modal (same pattern as the New Change dialog) ---------- */
+  .modal-back{position:fixed;inset:0;z-index:80;background:rgba(23,26,31,.45);display:flex;align-items:flex-end;justify-content:center}
+  @media(min-width:640px){.modal-back{align-items:center;padding:24px}}
+  .modal{width:100%;max-width:512px;max-height:92vh;overflow-y:auto;background:var(--card);border:1px solid var(--line-2);border-radius:6px;box-shadow:var(--shadow)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:12px 20px}
+  .modal-head h2{font-family:var(--sans);font-size:16px;font-weight:700;margin:0}
+  .modal-body{padding:16px 20px 20px;display:grid;gap:12px}
+  .f-label{display:block}
+  .f-label .eyebrow{display:block;margin-bottom:4px}
+  .field{width:100%;background:var(--card-2);border:1px solid var(--line-2);border-radius:6px;padding:8px 10px;font:inherit;font-size:13.5px;color:var(--ink)}
+  .field:focus{outline:2px solid var(--purple-deep);outline-offset:1px}
+  textarea.field{min-height:74px;resize:vertical}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form-err{font-size:12.5px;font-weight:500;color:var(--red);margin:0}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:4px}
+  .btn-primary{display:inline-flex;align-items:center;gap:6px;background:var(--purple);color:#171a1f;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:32px}
+  .btn-cancel{padding:8px 12px;font:inherit;font-size:13px;font-weight:500;min-height:32px;background:transparent;border:1px solid var(--line-2);border-radius:6px;color:var(--ink);cursor:pointer}
+  .ke-row{cursor:pointer}
+  .ke-row:hover td{background:var(--paper-2)}
   .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);background:var(--ink);color:var(--paper);padding:11px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.22s;z-index:80;box-shadow:0 14px 34px rgba(0,0,0,.28);max-width:calc(100vw - 32px);text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
   
@@ -492,7 +511,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <section class="card" aria-label="Quick actions">
           <div class="card-head"><h3>Quick Actions</h3></div>
           <div class="qa-list">
-            <button class="qa" type="button" data-toast="Problem records are created in the full NULL ITSM build — not available on this screen yet."><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>New Problem Record<span class="arrow">&rarr;</span></button>
+            <button class="qa" type="button" id="new-problem"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>New Problem Record<span class="arrow">&rarr;</span></button>
             <a class="qa" href="#known-errors"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v17H5z"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg></span>View Known Errors<span class="arrow">&rarr;</span></a>
             <button class="qa" type="button" data-toast="Root cause analysis runs in the full NULL ITSM build — not available on this screen yet."><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V13M12 16.4v.1"/></svg></span>Root Cause Analysis<span class="arrow">&rarr;</span></button>
             <button class="qa" type="button" data-toast="Problem reports are generated in the full NULL ITSM build — not available on this screen yet."><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v15.5h16"/><path d="M8.5 15.5v-4M12.5 15.5v-7M16.5 15.5v-5.5"/></svg></span>Problem Reports<span class="arrow">&rarr;</span></button>
@@ -532,6 +551,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <section class="panel table-panel" id="known-errors">
         <div class="panel-head">
           <div><h3 id="keHead">Known Errors (0)</h3><p>Documented root causes with workarounds in place.</p></div>
+          <button class="btn-primary" type="button" id="new-ke">New Known Error</button>
         </div>
         <div class="table-wrap">
         <table aria-label="Known errors">
@@ -551,6 +571,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="modal-root"></div>
 
 
 <script>
@@ -576,13 +597,38 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }catch(e){}
     saveProblems();
   })();
+  /* Demo known errors: their own store, same versioned pattern as problems.
+     A known error links to a problem by the problem's display number. */
+  var KE_KEY = "null-itsm-known-errors-v2";
+  var knownErrors = [];
+  function saveKnownErrors(){ try{ localStorage.setItem(KE_KEY, JSON.stringify({v:1, knownErrors:knownErrors})); }catch(e){} }
+  (function loadKnownErrors(){
+    try{
+      var raw = localStorage.getItem(KE_KEY);
+      if(raw){
+        var d = JSON.parse(raw);
+        if(d && d.v===1 && Array.isArray(d.knownErrors) && d.knownErrors.every(function(x){ return x && typeof x.code==="string" && typeof x.title==="string"; })){ knownErrors = d.knownErrors; return; }
+      }
+    }catch(e){}
+  })();
+  /* Known errors shown in demo mode: stored known errors, plus any problem
+     recorded with the Known Error status that has no stored entry yet. */
+  function demoKnownList(){
+    var list = knownErrors.map(function(k){ return { code:k.code, title:k.title, workaround:k.workaround || "Not recorded", problemId:k.problemId || "", keCode:k.code }; });
+    problems.forEach(function(p){
+      if(p.status==="Known Error" && !knownErrors.some(function(k){ return k.problemId === p.id; })){
+        list.push({ code:p.id, title:p.title, workaround:p.workaround || "Not recorded", problemId:p.id, keCode:null });
+      }
+    });
+    return list;
+  }
   var PRI_TAG = { Critical:"crit", High:"high", Medium:"med", Low:"low" };
   var ST_TAG = { "Investigating":"prog", "Root Cause Identified":"p2", "Workaround in Place":"p2", "Known Error":"p1", "Resolved":"ok" };
   function escHtml(s){ return String(s).replace(/[&<>\"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function setText(id, txt){ var el=document.getElementById(id); if(el) el.textContent=txt; }
   function updateProblemMetrics(){
     var open = problems.filter(function(p){ return p.status!=="Resolved" && p.status!=="Closed"; });
-    var known = apiMode ? apiKnownErrors : problems.filter(function(p){ return p.status==="Known Error"; });
+    var known = apiMode ? apiKnownErrors : demoKnownList();
     var resolved = problems.filter(function(p){ return p.status==="Resolved" || p.status==="Closed"; });
     setText('openPill', open.length + (open.length===1 ? ' open problem' : ' open problems'));
     setText('probHead', 'Problems (' + problems.length + ')');
@@ -607,19 +653,23 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     setText('donutTotal', String(open.length));
     var svg = document.getElementById('donutSvg');
     if(svg) svg.setAttribute('aria-label', 'Donut chart: ' + open.length + ' open problems \u2014 Critical ' + Math.round((open.length?counts.Critical/open.length:0)*100) + ' percent, High ' + Math.round((open.length?counts.High/open.length:0)*100) + ', Medium ' + Math.round((open.length?counts.Medium/open.length:0)*100) + ', Low ' + Math.round((open.length?counts.Low/open.length:0)*100));
-    /* known-errors table: problems recorded as known errors */
+    /* known-errors table: stored known errors, or problems recorded as known errors */
     var ke = document.getElementById('keBody');
     if(ke){
       if(apiMode){
         ke.innerHTML = apiKnownErrors.length ? apiKnownErrors.map(function(k){
           var prob = apiProblemsRaw.filter(function(x){ return String(x.id) === String(k.problem_id); })[0];
-          return '<tr><td class="mono">' + escHtml(k.code) + '</td><td><b>' + escHtml(k.title) + '</b></td><td>' + escHtml(k.workaround || 'Not recorded') + '</td><td class="mono">' + escHtml(prob ? prob.number : '\u2014') + '</td></tr>';
+          return '<tr data-ke="' + escHtml(k.id) + '" class="ke-row"><td class="mono">' + escHtml(k.code) + '</td><td><b>' + escHtml(k.title) + '</b></td><td>' + escHtml(k.workaround || 'Not recorded') + '</td><td class="mono">' + escHtml(prob ? prob.number : '\u2014') + '</td></tr>';
         }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:22px">No known errors recorded yet.</td></tr>';
       } else {
-        ke.innerHTML = known.length ? known.map(function(p){
-          return '<tr><td class="mono">' + escHtml(p.id) + '</td><td><b>' + escHtml(p.title) + '</b></td><td>Not recorded</td><td class="mono">' + escHtml(p.id) + '</td></tr>';
+        ke.innerHTML = known.length ? known.map(function(k){
+          var click = k.keCode ? ' data-ke="' + escHtml(k.keCode) + '" class="ke-row"' : '';
+          return '<tr' + click + '><td class="mono">' + escHtml(k.code) + '</td><td><b>' + escHtml(k.title) + '</b></td><td>' + escHtml(k.workaround) + '</td><td class="mono">' + escHtml(k.problemId || '\u2014') + '</td></tr>';
         }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:22px">No known errors recorded yet.</td></tr>';
       }
+      ke.querySelectorAll("tr[data-ke]").forEach(function(tr){
+        tr.addEventListener("click", function(){ openKeDialog(tr.getAttribute("data-ke")); });
+      });
     }
   }
   function renderProblems(){
@@ -681,7 +731,201 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     statusSel.value='All'; tableSearch.value=''; shellQuery=''; applyFilter();
     show('Showing all ' + problems.length + (problems.length===1 ? ' problem.' : ' problems.'));
   });
+
+  /* ---------- New Problem / Known Error dialogs (same modal pattern as New Change) ---------- */
+  var modalRoot = document.getElementById("modal-root");
+  function closeModal(){ modalRoot.innerHTML = ""; }
+  function nextProblemNumber(){
+    var nums = problems.map(function(p){ var m = /^PRB-(\d+)$/.exec(p.id || ""); return m ? parseInt(m[1],10) : 0; });
+    return "PRB-" + (Math.max.apply(null, nums.concat([6400])) + 1);
+  }
+  function nextKeCode(){
+    var src = apiMode ? apiKnownErrors : knownErrors;
+    var nums = (src || []).map(function(k){ var m = /^KE-(\d+)$/.exec(k.code || ""); return m ? parseInt(m[1],10) : 0; });
+    return "KE-" + (Math.max.apply(null, nums.concat([1000])) + 1);
+  }
+  function problemOptions(selected){
+    var src = apiMode ? apiProblemsRaw.map(function(p){ return { value:p.id, label:p.number + " - " + p.title }; })
+                      : problems.map(function(p){ return { value:p.id, label:p.id + " - " + p.title }; });
+    var h = '<option value="">No problem linked</option>';
+    src.forEach(function(o){
+      h += '<option value="' + escHtml(o.value) + '"' + (String(o.value) === String(selected || "") ? ' selected' : '') + '>' + escHtml(o.label) + '</option>';
+    });
+    return h;
+  }
+  function refreshRows(){
+    rows = [].slice.call(document.querySelectorAll('#probBody tr[data-row]'));
+    bindRowClicks();
+    applyFilter();
+  }
+  function openProblemDialog(){
+    modalRoot.innerHTML =
+      '<div class="modal-back" id="modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="New Problem">' +
+        '<div class="modal-head"><h2>New Problem</h2><button type="button" id="modal-close" aria-label="Close dialog" style="font-size:22px;line-height:1;padding:4px 8px">×</button></div>' +
+        '<form class="modal-body" id="problem-form">' +
+          '<label class="f-label"><span class="eyebrow">Title</span><input class="field" id="f-title" placeholder="e.g. VPN drops every hour" /></label>' +
+          '<p class="form-err" id="f-error" hidden>Give the problem a title first.</p>' +
+          '<label class="f-label"><span class="eyebrow">Description</span><textarea class="field" id="f-desc" placeholder="What is happening, and who is affected?"></textarea></label>' +
+          '<label class="f-label"><span class="eyebrow">Priority</span><select class="field" id="f-pri"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select></label>' +
+          '<label class="f-label"><span class="eyebrow">Root cause</span><textarea class="field" id="f-cause" placeholder="Leave blank until the cause is known"></textarea></label>' +
+          '<label class="f-label"><span class="eyebrow">Workaround</span><textarea class="field" id="f-work" placeholder="Temporary fix, if there is one"></textarea></label>' +
+          '<div class="modal-actions"><button type="button" class="btn-cancel" id="modal-cancel">Cancel</button>' +
+          '<button type="submit" class="btn-primary" id="problem-save">Create Problem</button></div>' +
+        '</form></div></div>';
+    document.getElementById("f-title").focus();
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    document.getElementById("modal-cancel").addEventListener("click", closeModal);
+    document.getElementById("modal-back").addEventListener("click", function(e){ if(e.target===this) closeModal(); });
+    document.getElementById("problem-form").addEventListener("submit", function(e){
+      e.preventDefault();
+      var title = document.getElementById("f-title").value.trim();
+      if(!title){ document.getElementById("f-error").hidden = false; return; }
+      var desc = document.getElementById("f-desc").value.trim();
+      var priLabel = document.getElementById("f-pri").value;
+      var cause = document.getElementById("f-cause").value.trim();
+      var work = document.getElementById("f-work").value.trim();
+      if(apiMode){
+        var T = window.NULLTickets;
+        T.createProblem({ title:title, description:desc, priority:priLabel.toLowerCase(), root_cause:cause || null, workaround:work || null }).then(function(created){
+          return apiReload().then(function(){ return created; });
+        }).then(function(created){
+          closeModal();
+          show(created.number + " created: Open.");
+        }).catch(function(err){ show("Could not create the problem: " + T.errMessage(err)); });
+        return;
+      }
+      var num = nextProblemNumber();
+      problems.unshift({
+        id:num, title:title, priority:priLabel, status:"Investigating",
+        incidents:"\u2014", assignee:"Unassigned", opened:"Just now",
+        desc:desc, rootCause:cause, workaround:work, knownErrorCode:"",
+        activity:[["Problem created.", "System", "Just now", "created"]]
+      });
+      saveProblems();
+      renderProblems();
+      refreshRows();
+      closeModal();
+      show(num + " created: Investigating.");
+    });
+  }
+  document.getElementById("new-problem").addEventListener("click", openProblemDialog);
+  function openKeDialog(keKey){
+    var existing = null;
+    if(keKey){
+      if(apiMode) existing = (apiKnownErrors || []).filter(function(k){ return String(k.id) === String(keKey); })[0] || null;
+      else existing = knownErrors.filter(function(k){ return k.code === keKey; })[0] || null;
+    }
+    var isEdit = !!existing;
+    var codeVal = isEdit ? existing.code : nextKeCode();
+    var titleVal = isEdit ? existing.title : "";
+    var descVal = isEdit ? (existing.description || "") : "";
+    var workVal = isEdit ? (existing.workaround || "") : "";
+    var statusVal = isEdit ? (existing.status || "active") : "active";
+    var linkedVal = "";
+    if(isEdit){
+      if(apiMode){
+        var lp = (apiProblemsRaw || []).filter(function(p){ return String(p.id) === String(existing.problem_id); })[0];
+        linkedVal = lp ? lp.id : "";
+      } else linkedVal = existing.problemId || "";
+    }
+    modalRoot.innerHTML =
+      '<div class="modal-back" id="modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="' + (isEdit ? 'Edit Known Error' : 'New Known Error') + '">' +
+        '<div class="modal-head"><h2>' + (isEdit ? 'Edit Known Error' : 'New Known Error') + '</h2><button type="button" id="modal-close" aria-label="Close dialog" style="font-size:22px;line-height:1;padding:4px 8px">×</button></div>' +
+        '<form class="modal-body" id="ke-form">' +
+          '<div class="grid2">' +
+            '<label class="f-label"><span class="eyebrow">Code</span><input class="field" id="f-code" value="' + escHtml(codeVal) + '" /></label>' +
+            '<label class="f-label"><span class="eyebrow">Status</span><select class="field" id="f-status"><option value="active"' + (statusVal === "active" ? ' selected' : '') + '>Active</option><option value="resolved"' + (statusVal === "resolved" ? ' selected' : '') + '>Resolved</option></select></label>' +
+          '</div>' +
+          '<label class="f-label"><span class="eyebrow">Title</span><input class="field" id="f-title" placeholder="e.g. VPN gateway bug" value="' + escHtml(titleVal) + '" /></label>' +
+          '<p class="form-err" id="f-error" hidden>Give the known error a title first.</p>' +
+          '<p class="form-err" id="f-code-error" hidden>Give the known error a code first.</p>' +
+          '<label class="f-label"><span class="eyebrow">Description</span><textarea class="field" id="f-desc" placeholder="What is the known cause?">' + escHtml(descVal) + '</textarea></label>' +
+          '<label class="f-label"><span class="eyebrow">Workaround</span><textarea class="field" id="f-work" placeholder="The standing fix while the cause is addressed">' + escHtml(workVal) + '</textarea></label>' +
+          '<label class="f-label"><span class="eyebrow">Related problem</span><select class="field" id="f-problem">' + problemOptions(linkedVal) + '</select></label>' +
+          '<div class="modal-actions"><button type="button" class="btn-cancel" id="modal-cancel">Cancel</button>' +
+          '<button type="submit" class="btn-primary" id="ke-save">' + (isEdit ? 'Save Known Error' : 'Create Known Error') + '</button></div>' +
+        '</form></div></div>';
+    document.getElementById("f-title").focus();
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    document.getElementById("modal-cancel").addEventListener("click", closeModal);
+    document.getElementById("modal-back").addEventListener("click", function(e){ if(e.target===this) closeModal(); });
+    document.getElementById("ke-form").addEventListener("submit", function(e){
+      e.preventDefault();
+      var code = document.getElementById("f-code").value.trim();
+      var title = document.getElementById("f-title").value.trim();
+      var desc = document.getElementById("f-desc").value.trim();
+      var work = document.getElementById("f-work").value.trim();
+      var status = document.getElementById("f-status").value;
+      var probVal = document.getElementById("f-problem").value;
+      if(!title){ document.getElementById("f-error").hidden = false; return; }
+      if(!code){ document.getElementById("f-code-error").hidden = false; return; }
+      if(apiMode){
+        var T = window.NULLTickets;
+        var done;
+        if(isEdit){
+          done = T.updateKnownError(existing.id, { code:code, title:title, description:desc, workaround:work, status:status })
+            .then(function(updated){
+              if(probVal && String(probVal) !== String(existing.problem_id || "")){
+                return T.linkKnownError(probVal, updated.id).then(function(){ return updated; });
+              }
+              return updated;
+            });
+        } else {
+          done = T.createKnownError({ code:code, title:title, description:desc, workaround:work, problem_id: probVal || null })
+            .then(function(created){
+              if(probVal) return T.linkKnownError(probVal, created.id).then(function(){ return created; });
+              return created;
+            });
+        }
+        done.then(function(saved){ return apiReload().then(function(){ return saved; }); })
+          .then(function(saved){
+            closeModal();
+            show(isEdit ? saved.code + " updated." : saved.code + (probVal ? " recorded and linked." : " recorded."));
+          })
+          .catch(function(err){ show("Could not save the known error: " + T.errMessage(err)); });
+        return;
+      }
+      if(isEdit){
+        var oldCode = existing.code, oldProb = existing.problemId || "";
+        existing.code = code; existing.title = title; existing.description = desc;
+        existing.workaround = work; existing.status = status; existing.problemId = probVal || "";
+        problems.forEach(function(p){
+          if(p.knownErrorCode === oldCode && p.id !== probVal) p.knownErrorCode = "";
+          if(p.id === probVal) p.knownErrorCode = code;
+        });
+        saveKnownErrors(); saveProblems();
+        renderProblems();
+        refreshRows();
+        closeModal();
+        show(code + " updated.");
+        return;
+      }
+      knownErrors.unshift({ code:code, title:title, description:desc, workaround:work, status:status, problemId: probVal || "" });
+      if(probVal){
+        problems.forEach(function(p){ if(p.id === probVal) p.knownErrorCode = code; });
+        saveProblems();
+      }
+      saveKnownErrors();
+      renderProblems();
+      refreshRows();
+      closeModal();
+      show(code + (probVal ? " recorded and linked." : " recorded."));
+    });
+  }
+  document.getElementById("new-ke").addEventListener("click", function(){ openKeDialog(null); });
+  document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeModal(); });
   /* ---------- Live backend (API mode): problems + known errors ---------- */
+  function apiReload(){
+    return Promise.all([window.NULLTickets.listProblems(), window.NULLTickets.listKnownErrors()]).then(function(res){
+      apiProblemsRaw = res[0] || [];
+      apiKnownErrors = res[1] || [];
+      problems = apiProblemsRaw.map(function(p){ return window.NULLTickets.mapProblem(p); });
+      renderProblems();
+      rows = [].slice.call(document.querySelectorAll('#probBody tr[data-row]'));
+      bindRowClicks();
+      applyFilter();
+    });
+  }
   function apiEnter(){
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
@@ -705,15 +949,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     window.NULLTickets.me().then(function(){
       return window.NULLTickets.ensureDirectory();
     }).then(function(){
-      return Promise.all([window.NULLTickets.listProblems(), window.NULLTickets.listKnownErrors()]);
-    }).then(function(res){
-      apiProblemsRaw = res[0] || [];
-      apiKnownErrors = res[1] || [];
-      problems = apiProblemsRaw.map(function(p){ return window.NULLTickets.mapProblem(p); });
-      renderProblems();
-      rows = [].slice.call(document.querySelectorAll('#probBody tr[data-row]'));
-      bindRowClicks();
-      applyFilter();
+      return apiReload();
     }).catch(function(err){
       show('Could not load live problems: ' + window.NULLTickets.errMessage(err));
     });
