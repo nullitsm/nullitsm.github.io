@@ -870,6 +870,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       kv2 += kvRow("Implementation window", esc(rec.when || "—"));
       kv2 += kvRow("CAB approval", rec.cabLabel != null ? esc(rec.cabLabel) : (rec.cab ? "Required" : "Not required"));
       kv2 += kvRow("Requested by", esc(rec.requestedBy || "—"));
+      if(rec.rollbackReason) kv2 += kvRow("Rollback reason", esc(rec.rollbackReason));
+      if(rec.rolledBackAt) kv2 += kvRow("Rolled back at", esc(window.NULLTickets && window.NULLTickets.fmtDateTime ? window.NULLTickets.fmtDateTime(rec.rolledBackAt) : rec.rolledBackAt));
       $("detailsKv").innerHTML = kv2;
       $("dDesc").textContent = rec.desc || "No detailed description was recorded for this change. The title and the activity timeline carry the available detail.";
     } else {
@@ -904,10 +906,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(shape === "problem"){
         ka.hidden = false;
         ka.innerHTML = rec.knownErrorCode
-          ? '<button type="button" class="btn-ghost" id="btnKeEdit">Edit known error ' + esc(rec.knownErrorCode) + '</button>'
+          ? '<button type="button" class="btn-ghost" id="btnKeEdit">Edit known error ' + esc(rec.knownErrorCode) + '</button> ' +
+            '<button type="button" class="btn-ghost" id="btnKeUnlink">Unlink known error</button>'
           : '<button type="button" class="btn-ghost" id="btnKeNew">Record known error</button>';
-        var keBtn = ka.querySelector("button");
+        var keBtn = ka.querySelector("#btnKeEdit, #btnKeNew");
         if(keBtn) keBtn.addEventListener("click", openRecordKnownError);
+        var keUnlinkBtn = ka.querySelector("#btnKeUnlink");
+        if(keUnlinkBtn) keUnlinkBtn.addEventListener("click", unlinkKnownErrorFromProblem);
       } else ka.hidden = true;
     }
 
@@ -1084,6 +1089,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
      Demo tasks live on the record (rec.tasks) and are saved to
      localStorage with it. */
   var TASK_STATUS_LABELS = { pending:"Pending", in_progress:"In Progress", done:"Done", skipped:"Skipped" };
+  function openChangeTaskCount(){
+    var rows = (apiMode && apiChange) ? (apiChangeTasks || []) : (rec.tasks || []);
+    return rows.filter(function(t){ return t.status !== "done"; }).length;
+  }
+  function demoTaskGateMessage(target){
+    if(shape !== "change") return "";
+    if(["in_progress","completed","closed"].indexOf(target) === -1) return "";
+    var open = openChangeTaskCount();
+    if(!open) return "";
+    return "Cannot move change to " + (CHANGE_STATUS[target] || target) + ": " + open + " open task" + (open === 1 ? "" : "s") + " must be marked done first.";
+  }
   function renderChangeTasks(){
     var panel = $("tab-tasks");
     if(!panel) return;
@@ -1170,6 +1186,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   /* ---------- add a task to a change (demo + API) ---------- */
   var taskModal = null;
   function openAddTaskDialog(){
+    var currentStatus = (apiMode && apiChange) ? apiChange.status : rec.status;
+    if(currentStatus === "closed" || currentStatus === "cancelled"){
+      toast("Cannot add a task to a change in status " + currentStatus + ".");
+      return;
+    }
     if(taskModal){ taskModal.remove(); taskModal = null; }
     var isApi = apiMode && !!apiChange;
     var wrap = document.createElement("div");
@@ -1253,6 +1274,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeMenu(); });
 
   function setStatus(v){
+    if(shape === "change" && v === "rolled_back"){
+      openRollbackChangeDialog();
+      return;
+    }
+    var gate = demoTaskGateMessage(v);
+    if(gate){ toast(gate); return; }
     var old = statusLabel(rec);
     rec.status = v;
     if(shape==="ticket" && v==="resolved"){ rec.sla = "—"; }
@@ -1300,17 +1327,54 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     render(); toast("Priority escalated to " + rec.priority + ".");
   });
 
-  /* ---------- roll back a change (demo mode) ----------
-     API mode rewires this button to POST /rollback in
-     apiWireChangeButtons. Demo mode records the rollback locally. */
-  $("btnRollback").addEventListener("click", function(){
+  /* ---------- roll back a change (demo + API) ----------
+     The reason is optional. API mode posts it to /rollback, which
+     records rollback_reason and rolled_back_at; demo mode stores the
+     same fields on the local record. */
+  var rollbackModal = null;
+  function openRollbackChangeDialog(){
     if(shape !== "change") return;
-    if(["in_progress","completed"].indexOf(rec.status) === -1){ toast("This change cannot be rolled back from its current state."); return; }
-    var old = statusLabel(rec);
-    rec.status = "rolled_back";
-    addActivity("Change rolled back by " + me() + " (was " + old + ").", "status");
-    render(); toast(TYPE_WORD + " " + id + " rolled back.");
-  });
+    var isApi = apiMode && !!apiChange;
+    var allowed = isApi
+      ? ["implementing","implemented","failed"].indexOf(apiChange.status) !== -1
+      : ["in_progress","completed","failed"].indexOf(rec.status) !== -1;
+    if(!allowed){ toast("This change cannot be rolled back from its current state."); return; }
+    if(rollbackModal){ rollbackModal.remove(); rollbackModal = null; }
+    var wrap = document.createElement("div");
+    wrap.className = "modal-wrap";
+    wrap.style.display = "flex";
+    wrap.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Roll back change">' +
+      '<h2>Roll back change</h2><p class="msub">Record why this change is being rolled back. The reason is optional.</p>' +
+      '<div class="field"><label for="rbReason">Reason (optional)</label><textarea id="rbReason" placeholder="Why is this change being rolled back?"></textarea></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn-ghost" id="rbCancel">Cancel</button>' +
+      '<button type="button" class="btn-primary" id="rbSave">Roll Back</button></div></div>';
+    document.body.appendChild(wrap);
+    rollbackModal = wrap;
+    wrap.querySelector("#rbCancel").addEventListener("click", function(){ wrap.remove(); rollbackModal = null; });
+    wrap.addEventListener("click", function(e){ if(e.target === wrap){ wrap.remove(); rollbackModal = null; } });
+    wrap.querySelector("#rbReason").focus();
+    wrap.querySelector("#rbSave").addEventListener("click", function(){
+      var reason = wrap.querySelector("#rbReason").value.trim();
+      if(isApi){
+        var saveBtn = wrap.querySelector("#rbSave");
+        saveBtn.disabled = true;
+        window.NULLTickets.rollbackChange(apiRecordUuid, reason).then(function(){
+          wrap.remove(); rollbackModal = null;
+          return apiReloadChange();
+        }).then(function(){ toast("Change " + apiChange.number + " rolled back."); })
+          .catch(function(err){ toast("Could not roll back: " + window.NULLTickets.errMessage(err)); saveBtn.disabled = false; });
+        return;
+      }
+      var old = statusLabel(rec);
+      rec.status = "rolled_back";
+      rec.rollbackReason = reason || null;
+      rec.rolledBackAt = new Date().toISOString();
+      addActivity("Change rolled back by " + me() + " (was " + old + ")." + (reason ? " Reason: " + reason : ""), "status");
+      wrap.remove(); rollbackModal = null;
+      render(); toast(TYPE_WORD + " " + id + " rolled back.");
+    });
+  }
+  $("btnRollback").addEventListener("click", openRollbackChangeDialog);
 
   $("btnRejectChange").addEventListener("click", function(){
     if(shape !== "change") return;
@@ -1491,7 +1555,20 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(isApi){
         var saveBtn = wrap.querySelector("#ecSave");
         saveBtn.disabled = true;
-        window.NULLTickets.updateChange(apiRecordUuid, { title:t, description:d || null, risk:r, priority:p, type:ty, scheduled_at:w ? new Date(w).toISOString() : null, implementation_window_start:ws ? new Date(ws).toISOString() : null, implementation_window_end:we ? new Date(we).toISOString() : null, rollback_plan:planVal || null }).then(function(){
+        /* Send only changed fields. A date field that was set and is
+           now blank is sent as explicit null so the backend clears it;
+           an unchanged or always-blank date field is omitted. */
+        var payload = {};
+        if(t !== title) payload.title = t;
+        if(d !== desc) payload.description = d;
+        if(r !== riskKey) payload.risk = r;
+        if(p !== priKey) payload.priority = p;
+        if(ty !== typeKey) payload.type = ty;
+        if(planVal !== plan) payload.rollback_plan = planVal;
+        if(w !== whenVal) payload.scheduled_at = w ? new Date(w).toISOString() : null;
+        if(ws !== winStartVal) payload.implementation_window_start = ws ? new Date(ws).toISOString() : null;
+        if(we !== winEndVal) payload.implementation_window_end = we ? new Date(we).toISOString() : null;
+        window.NULLTickets.updateChange(apiRecordUuid, payload).then(function(){
           wrap.remove(); editChangeModal = null;
           return apiReloadChange();
         }).then(function(){ toast("Change " + apiChange.number + " updated."); })
@@ -1503,10 +1580,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rec.priority = { low:"Low", medium:"Medium", high:"High", critical:"Critical" }[p] || "Medium";
       rec.type = { normal:"Normal", standard:"Standard", emergency:"Emergency", major:"Major" }[ty] || "Normal";
       rec.rollbackPlan = planVal;
-      if(w) rec.scheduledAt = new Date(w).toISOString();
-      if(ws) rec.windowStart = new Date(ws).toISOString();
-      if(we) rec.windowEnd = new Date(we).toISOString();
-      if(w || ws || we) rec.when = demoChangeWhen(rec);
+      var hadStructuredWhen = !!(whenVal || winStartVal || winEndVal);
+      rec.scheduledAt = w ? new Date(w).toISOString() : null;
+      rec.windowStart = ws ? new Date(ws).toISOString() : null;
+      rec.windowEnd = we ? new Date(we).toISOString() : null;
+      if(hadStructuredWhen || w || ws || we){
+        rec.when = (rec.scheduledAt || rec.windowStart || rec.windowEnd) ? demoChangeWhen(rec) : "—";
+      }
       addActivity("Details updated by " + me() + ".", "update");
       wrap.remove(); editChangeModal=null;
       render(); toast("Change " + id + " updated.");
@@ -1526,6 +1606,27 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function nextKeCode(list){
     var nums = (list || []).map(function(k){ var m = /^KE-(\d+)$/.exec(k.code || ""); return m ? parseInt(m[1],10) : 0; });
     return "KE-" + (Math.max.apply(null, nums.concat([1000])) + 1);
+  }
+  function unlinkKnownErrorFromProblem(){
+    if(shape !== "problem" || !rec.knownErrorCode) return;
+    var code = rec.knownErrorCode;
+    if(apiMode && apiProblem){
+      if(!apiLinkedKe){ toast("Could not unlink: the linked known error could not be found."); return; }
+      window.NULLTickets.unlinkKnownError(apiLinkedKe.id).then(function(){
+        return apiReloadProblem();
+      }).then(function(){ toast(code + " unlinked from " + apiProblem.number + "."); })
+        .catch(function(err){ toast("Could not unlink the known error: " + window.NULLTickets.errMessage(err)); });
+      return;
+    }
+    var store = loadDemoKes();
+    store.forEach(function(k){
+      if(k.code === code && (!k.problemId || k.problemId === id)) k.problemId = "";
+    });
+    saveDemoKes(store);
+    rec.knownErrorCode = "";
+    addActivity("Known error " + code + " unlinked by " + me() + ".", "update");
+    save();
+    render(); toast(code + " unlinked from " + id + ".");
   }
   function openRecordKnownError(){
     if(keModal){ keModal.remove(); keModal = null; }
@@ -1944,11 +2045,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     "problem.known_error_created": "Known error recorded.",
     "problem.known_error_updated": "Known error updated.",
     "problem.known_error_linked": "Known error linked.",
+    "problem.known_error_unlinked": "Known error unlinked.",
     "change.created": "Change created.",
     "change.updated": "Change updated.",
     "change.approved": "Change approved.",
     "change.rejected": "Change rejected.",
-    "change.executed": "Change execution started."
+    "change.executed": "Change execution started.",
+    "change.rolled_back": "Change rolled back."
   };
   function apiAuditToActivity(rows){
     var entries = (rows || []).slice();
@@ -1962,6 +2065,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       }
       if(e.action === "change.rejected" && meta.comment){
         text = text.replace(/\.$/, "") + ". Comment: " + String(meta.comment);
+      }
+      if(e.action === "change.rolled_back" && meta.reason){
+        text = text.replace(/\.$/, "") + ". Reason: " + String(meta.reason);
       }
       return [text, window.NULLTickets.displayName(e.actor_id), window.NULLTickets.relTime(e.created_at), inferKind(text)];
     });
@@ -2014,6 +2120,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       cabLabel: st === "pending_approval" ? "Decision pending" : (latest && latest.status === "approved" ? "Approved" : "—"),
       requestedBy: c.requester_id ? window.NULLTickets.displayName(c.requester_id) : "—",
       approverLabel: approver || "—",
+      rollbackReason: c.rollback_reason || null,
+      rolledBackAt: c.rolled_back_at || null,
       escalated: false,
       activity: apiAuditToActivity(auditRows),
       attachments: [], related: {assets: [], changes: [], problems: []},
@@ -2294,11 +2402,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         .then(function(){ toast("Risk escalated to " + window.NULLTickets.cap(next) + "."); })
         .catch(function(err){ toast("Could not escalate: " + window.NULLTickets.errMessage(err)); });
     });
-    apiCloneReplace("btnRollback", function(){
-      window.NULLTickets.rollbackChange(apiRecordUuid).then(function(){ return apiReloadChange(); })
-        .then(function(){ toast("Change " + apiChange.number + " rolled back."); })
-        .catch(function(err){ toast("Could not roll back: " + window.NULLTickets.errMessage(err)); });
-    });
+    apiCloneReplace("btnRollback", function(){ openRollbackChangeDialog(); });
     apiCloneReplace("btnRejectChange", function(){ openRejectChangeDialog(); });
     var next = apiChangeNextStep();
     var resBtn = $("btnResolve");
@@ -2332,10 +2436,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           closeMenu();
           /* Rolling back goes through the dedicated endpoint, not a
              plain status PATCH, so the backend records it as a
-             rollback. Every other move is a PATCH status change. */
-          var p = (v === "rolled_back")
-            ? window.NULLTickets.rollbackChange(apiRecordUuid)
-            : window.NULLTickets.updateChange(apiRecordUuid, {status: v});
+             rollback. The dialog collects the optional reason first.
+             Every other move is a PATCH status change. */
+          if(v === "rolled_back"){ openRollbackChangeDialog(); return; }
+          var p = window.NULLTickets.updateChange(apiRecordUuid, {status: v});
           p.then(function(){ return apiReloadChange(); })
             .then(function(){ toast("Change " + apiChange.number + " is now " + window.NULLTickets.changeStatusLabel(v) + "."); })
             .catch(function(err){ toast("Could not update status: " + window.NULLTickets.errMessage(err)); });

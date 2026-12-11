@@ -686,7 +686,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var c = changes.filter(function(x){ return x.ref===ref; })[0];
     if(!c || !NEXT[c.status]) return;
     if(apiMode){ apiAdvance(c); return; }
-    c.status = NEXT[c.status].to;
+    var target = NEXT[c.status].to;
+    if(target === "in_progress" || target === "completed"){
+      var openTasks = (c.tasks || []).filter(function(t){ return t.status !== "done"; }).length;
+      if(openTasks){
+        toast("Cannot move change to " + STATUS_LABEL[target] + ": " + openTasks + " open task" + (openTasks === 1 ? "" : "s") + " must be marked done first.");
+        return;
+      }
+    }
+    c.status = target;
     save();
     render();
     toast(ref + " moved to " + STATUS_LABEL[c.status] + ".");
@@ -753,20 +761,41 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function doRollback(ref){
     var c = changes.filter(function(x){ return x.ref===ref; })[0];
     if(!c) return;
-    if(apiMode){
-      var T = window.NULLTickets;
-      var raw = findRaw(ref);
-      if(!raw){ toast("Could not find " + ref + " on the backend."); return; }
-      T.rollbackChange(raw.id).then(function(){ return apiLoad(); }).then(function(){
-        toast(ref + " rolled back.");
-      }).catch(function(err){ toast("Could not roll back " + ref + ": " + T.errMessage(err)); });
-      return;
-    }
-    c.status = "rolled_back";
-    if(!c.activity) c.activity = [];
-    c.activity.push(["Change rolled back by " + meName() + ".", meName(), "Just now", "update"]);
-    save(); render();
-    toast(ref + " rolled back.");
+    modalRoot.innerHTML =
+      '<div class="modal-back" id="modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="Roll back change">' +
+        '<div class="modal-head"><h2>Roll back this change?</h2><button type="button" id="modal-close" aria-label="Close dialog" style="font-size:22px;line-height:1;padding:4px 8px">×</button></div>' +
+        '<div class="modal-body">' +
+          '<p style="margin:0">Record why this change is being rolled back. The reason is optional.</p>' +
+          '<label class="f-label"><span class="eyebrow">Reason (optional)</span><textarea class="field" id="rbReason" placeholder="Why is this change being rolled back?"></textarea></label>' +
+          '<div class="modal-actions"><button type="button" class="btn-cancel" id="modal-cancel">Cancel</button>' +
+          '<button type="button" class="btn-primary" id="rbSave">Roll Back</button></div>' +
+        '</div></div>';
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    document.getElementById("modal-cancel").addEventListener("click", closeModal);
+    document.getElementById("modal-back").addEventListener("click", function(e){ if(e.target===this) closeModal(); });
+    document.getElementById("rbReason").focus();
+    document.getElementById("rbSave").addEventListener("click", function(){
+      var reason = document.getElementById("rbReason").value.trim();
+      if(apiMode){
+        var T = window.NULLTickets;
+        var raw = findRaw(ref);
+        if(!raw){ toast("Could not find " + ref + " on the backend."); return; }
+        var saveBtn = document.getElementById("rbSave");
+        saveBtn.disabled = true;
+        T.rollbackChange(raw.id, reason).then(function(){ return apiLoad(); }).then(function(){
+          closeModal(); render();
+          toast(ref + " rolled back.");
+        }).catch(function(err){ toast("Could not roll back " + ref + ": " + T.errMessage(err)); saveBtn.disabled = false; });
+        return;
+      }
+      c.status = "rolled_back";
+      c.rollbackReason = reason || null;
+      c.rolledBackAt = new Date().toISOString();
+      if(!c.activity) c.activity = [];
+      c.activity.push(["Change rolled back by " + meName() + "." + (reason ? " Reason: " + reason : ""), meName(), "Just now", "update"]);
+      save(); closeModal(); render();
+      toast(ref + " rolled back.");
+    });
   }
   /* Row-level cancel: no confirmation dialog, matching the detail-page
      Update menu, which applies Cancel immediately. API mode PATCHes the
