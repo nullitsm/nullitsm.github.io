@@ -1641,8 +1641,8 @@
     sel.appendChild(blank);
     devices.forEach(function (d) {
       var o = document.createElement("option");
-      o.value = d.id || d.device_id || d.name || "";
-      o.textContent = d.name || d.device_name || d.hostname || String(o.value);
+      o.value = d.asset_id || d.id || d.device_id || "";
+      o.textContent = d.name || d.hostname || d.asset_tag || String(o.value);
       sel.appendChild(o);
     });
   }
@@ -1839,8 +1839,10 @@
           return groupWorkload(groupId).then(function (w) {
             if (wl) {
               var parts = [];
-              if (w && typeof w.open_tickets === "number") parts.push(w.open_tickets + " open in group");
-              if (w && w.by_member) Object.keys(w.by_member).forEach(function (k) { parts.push(displayName(k) + ": " + w.by_member[k]); });
+              if (w && typeof w.open === "number") parts.push(w.open + " open in group");
+              if (w && typeof w.unassigned_in_group === "number") parts.push(w.unassigned_in_group + " unassigned");
+              if (w && typeof w.high_priority === "number") parts.push(w.high_priority + " high priority");
+              if (w && typeof w.overdue === "number") parts.push(w.overdue + " overdue");
               wl.textContent = parts.join(" · ") || "No workload data.";
             }
           }).catch(function () { if (wl) wl.textContent = "Workload unavailable."; });
@@ -1859,7 +1861,14 @@
         var h = (d && d.history) || [];
         if (!h.length) { box.textContent = "No assignment changes yet — this ticket is unassigned."; return; }
         box.innerHTML = h.map(function (e) {
-          return "<div>• " + esc(e.summary || e.event_type || "Assignment change") + " — " + esc(relTime(e.created_at)) + "</div>";
+          var bits = [];
+          if (e.new_group_id) bits.push("group: " + groupName(e.new_group_id));
+          if (e.new_assignee_id) bits.push("technician: " + displayName(e.new_assignee_id));
+          else if (e.previous_assignee_id) bits.push("technician cleared");
+          var label = bits.length ? "Assigned to " + bits.join(", ") : "Assignment change";
+          if (e.reason) label += " (" + String(e.reason).replace(/_/g, " ") + ")";
+          if (e.note) label += ": " + e.note;
+          return "<div>• " + esc(label) + " — " + esc(relTime(e.created_at)) + "</div>";
         }).join("");
       }).catch(function () { box.textContent = "History unavailable."; });
     }
@@ -2189,8 +2198,9 @@
         return;
       }
       box.textContent = "Loading members…";
-      groupMembers(id).then(function (rows) {
-        rememberPeople((rows || []).map(function (m) { return { user_id: m.user_id, full_name: m.full_name, initials: m.initials }; }));
+      groupMembers(id).then(function (data) {
+        var rows = (data && data.members) || [];
+        rememberPeople(rows.map(function (m) { return { user_id: m.user_id, full_name: m.full_name }; }));
         if (!rows.length) { box.textContent = "No members yet."; return; }
         box.innerHTML = rows.map(function (m) {
           return '<div class="gm-row"><span class="null-mention-ava">' + esc(m.initials || initialsOf(m.full_name)) + "</span>" +
