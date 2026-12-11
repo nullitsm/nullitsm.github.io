@@ -525,7 +525,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <section class="d-panel" aria-label="Related information">
           <h3>Related Information</h3>
           <div id="relatedInfo"></div>
-          <div class="d-inline-form"><button type="button" class="btn-ghost" id="btnLinkJump">Link an asset or change&hellip;</button></div>
+          <div class="d-inline-form"><button type="button" class="btn-ghost" id="btnLinkJump">Link a record&hellip;</button></div>
         </section>
       </div>
     </div>
@@ -554,10 +554,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   <div id="tab-related" hidden>
     <section class="d-panel">
       <h2>Related Items</h2>
-      <p class="psub">Assets and changes linked to this record. Links are saved with the record and noted in the activity timeline.</p>
+      <p class="psub">Records linked to this record. Links are saved with the record and noted in the activity timeline.</p>
       <div id="relatedList"></div>
       <div class="d-inline-form">
-        <select id="linkSelect" aria-label="Choose an asset or change to link"></select>
+        <select id="linkSelect" aria-label="Choose a record to link"></select>
         <button type="button" class="btn-primary" id="btnLink">Link</button>
       </div>
     </section>
@@ -632,8 +632,6 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var SEED_CHANGES = [];
   var SEED_PROBLEMS = [];
   var TECHNICIANS = ["J. McQuiller"];  /* no invented staff — assignment is to the signed-in technician */
-  var ASSETS = [];  /* no demo assets — linkable assets come from records created in this browser */
-  var CHANGE_IDS = [];  /* no demo changes — linkable changes come from records created in this browser */
 
   /* ---------- stores ---------- */
   var STORE_DEF = {
@@ -685,6 +683,69 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var TYPE_WORD = { incident:"Ticket", request:"Ticket", change:"Change", problem:"Problem" }[labelType] || "Ticket";
 
   function save(){ if(shape && store) saveStore(shape, store.arr, store.seq); }
+
+  /* ---------- demo related linking ----------
+     Candidates come from the demo stores in this browser: tickets,
+     changes, and problems from their versioned stores, assets from the
+     demo CMDB register. Links are stored on both records so each side
+     shows the link and the related count. */
+  var DEMO_REL_KEY = { ticket:"tickets", change:"changes", problem:"problems", asset:"assets" };
+  function demoCmdbItems(){
+    try{
+      var d = JSON.parse(localStorage.getItem("null-itsm-cmdb-v2") || "null");
+      if(d && d.version === 2 && Array.isArray(d.items)){
+        return d.items.filter(function(c){ return c && typeof c.name === "string" && c.name; });
+      }
+    }catch(e){}
+    return [];
+  }
+  function demoLinkCandidates(){
+    var groups = [
+      ["Assets", "asset", demoCmdbItems().map(function(c){
+        return { value:c.name, label:c.name + (c.type ? " (" + c.type + ")" : "") }; })],
+      ["Changes", "change", loadStore("change").arr.map(function(r){
+        return { value:r.ref, label:r.ref + (r.title ? ": " + r.title : "") }; })],
+      ["Problems", "problem", loadStore("problem").arr.map(function(r){
+        return { value:r.id, label:r.id + (r.title ? ": " + r.title : "") }; })],
+      ["Tickets", "ticket", loadStore("ticket").arr.map(function(r){
+        return { value:r.id, label:r.id + (r.title ? ": " + r.title : "") }; })]
+    ];
+    return groups.map(function(g){
+      var linked = (rec && rec.related[DEMO_REL_KEY[g[1]]]) || [];
+      return [g[0], g[1], g[2].filter(function(it){
+        return !(g[1] === shape && it.value === id) && linked.indexOf(it.value) === -1;
+      })];
+    }).filter(function(g){ return g[2].length; });
+  }
+  function demoReverseLink(kind, value, add){
+    if(kind === "asset" || !STORE_DEF[kind] || !shape) return;
+    var key = DEMO_REL_KEY[shape];
+    function apply(target){
+      norm(target);
+      var arr = target.related[key];
+      var at = arr.indexOf(id);
+      if(add && at === -1) arr.push(id);
+      if(!add && at !== -1) arr.splice(at, 1);
+    }
+    if(kind === shape && store){
+      /* Same store: mutate the in-memory array so a later save from this
+         page cannot overwrite the reverse link with a stale copy. */
+      var def0 = STORE_DEF[kind];
+      for(var i=0;i<store.arr.length;i++){
+        if(store.arr[i][def0.idf] === value){ apply(store.arr[i]); break; }
+      }
+      save();
+      return;
+    }
+    var st = loadStore(kind), def = STORE_DEF[kind];
+    for(var j=0;j<st.arr.length;j++){
+      if(st.arr[j][def.idf] === value){
+        apply(st.arr[j]);
+        saveStore(kind, st.arr, st.seq);
+        break;
+      }
+    }
+  }
 
   /* ---------- normalize ---------- */
   function inferKind(text){
@@ -1015,10 +1076,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     /* related tab */
     var rl = $("relatedList");
     var rh = "";
-    rec.related.assets.forEach(function(a){ rh += '<div class="d-row"><span>Asset <span class="n">' + esc(a) + '</span></span><span class="dim">Linked</span></div>'; });
-    rec.related.changes.forEach(function(c){ rh += '<div class="d-row"><span>Change <span class="n">' + esc(c) + '</span></span><span class="dim">Linked</span></div>'; });
-    rec.related.problems.forEach(function(p){ rh += '<div class="d-row"><span>Problem <span class="n">' + esc(p) + '</span></span><span class="dim">Linked</span></div>'; });
-    (rec.related.tickets || []).forEach(function(t){ rh += '<div class="d-row"><span>Ticket <span class="n">' + esc(t) + '</span></span><span class="dim">Linked</span></div>'; });
+    var demoRow = function(kind, word, v){
+      return '<div class="d-row"><span>' + word + ' <span class="n">' + esc(v) + '</span></span>' +
+        (apiMode ? '<span class="dim">Linked</span>'
+                 : '<button type="button" class="btn-ghost" data-demo-unlink="' + kind + '|' + esc(encodeURIComponent(v)) + '">Unlink</button>') + '</div>';
+    };
+    rec.related.assets.forEach(function(a){ rh += demoRow("asset", "Asset", a); });
+    rec.related.changes.forEach(function(c){ rh += demoRow("change", "Change", c); });
+    rec.related.problems.forEach(function(p){ rh += demoRow("problem", "Problem", p); });
+    (rec.related.tickets || []).forEach(function(t){ rh += demoRow("ticket", "Ticket", t); });
     (rec.relatedLinks || []).forEach(function(l){
       rh += '<div class="d-row"><span>' + esc(l.typeLabel) + ' <span class="n">' + esc(l.label) + '</span></span>' +
         '<button type="button" class="btn-ghost" data-unlink="' + esc(l.id) + '">Unlink</button></div>';
@@ -1031,15 +1097,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(apiMode){
       if(!sel.options.length) sel.innerHTML = '<option disabled>Loading linkable records…</option>';
     } else {
-    var opts = '<optgroup label="Assets">';
-    ASSETS.forEach(function(a){ if(rec.related.assets.indexOf(a)===-1) opts += '<option value="asset:' + a + '">' + a + ' (asset)</option>'; });
-    opts += '</optgroup><optgroup label="Changes">';
-    CHANGE_IDS.forEach(function(c){ if(c!==id && rec.related.changes.indexOf(c)===-1) opts += '<option value="change:' + c + '">' + c + ' (change)</option>'; });
-    opts += '</optgroup>';
-    if(!ASSETS.length && !CHANGE_IDS.length){
-      sel.innerHTML = '<option disabled>No assets or changes recorded yet — nothing to link.</option>';
+    var groups = demoLinkCandidates();
+    if(!groups.length){
+      sel.innerHTML = '<option disabled>No other records recorded yet in this browser, nothing to link.</option>';
     } else {
-      sel.innerHTML = opts;
+      sel.innerHTML = groups.map(function(g){
+        return '<optgroup label="' + g[0] + '">' + g[2].map(function(it){
+          return '<option value="' + g[1] + '|' + esc(encodeURIComponent(it.value)) + '">' + esc(it.label) + '</option>';
+        }).join("") + '</optgroup>';
+      }).join("");
     }
     }
 
@@ -1914,18 +1980,35 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   /* ---------- related links ---------- */
   $("btnLinkJump").addEventListener("click", function(){ showTab("related"); });
   $("btnLink").addEventListener("click", function(){
-    var v = $("linkSelect").value;
-    if(!v){ toast("Nothing left to link."); return; }
-    var parts = v.split(":");
-    if(parts[0]==="asset"){
-      rec.related.assets.push(parts[1]);
-      addActivity("Linked asset " + parts[1] + " by " + me() + ".", "update");
-    } else {
-      rec.related.changes.push(parts[1]);
-      addActivity("Linked change " + parts[1] + " by " + me() + ".", "update");
-    }
+    var v = $("linkSelect").value || "";
+    var at = v.indexOf("|");
+    if(at === -1){ toast("Choose a record to link first."); return; }
+    var kind = v.slice(0, at), value = decodeURIComponent(v.slice(at + 1));
+    var key = DEMO_REL_KEY[kind];
+    if(!key || rec.related[key].indexOf(value) !== -1){ toast("That record is already linked."); return; }
+    rec.related[key].push(value);
+    addActivity("Linked " + kind + " " + value + " by " + me() + ".", "update");
+    demoReverseLink(kind, value, true);
     render();
-    toast("Linked " + parts[1] + ".");
+    toast("Linked " + value + ".");
+  });
+  document.addEventListener("click", function(e){
+    if(apiMode) return;
+    var b = e.target.closest ? e.target.closest("[data-demo-unlink]") : null;
+    if(!b || !rec) return;
+    var v = b.getAttribute("data-demo-unlink") || "";
+    var at = v.indexOf("|");
+    if(at === -1) return;
+    var kind = v.slice(0, at), value = decodeURIComponent(v.slice(at + 1));
+    var key = DEMO_REL_KEY[kind];
+    if(!key) return;
+    var idx = rec.related[key].indexOf(value);
+    if(idx === -1) return;
+    rec.related[key].splice(idx, 1);
+    addActivity("Unlinked " + kind + " " + value + " by " + me() + ".", "update");
+    demoReverseLink(kind, value, false);
+    render();
+    toast("Unlinked " + value + ".");
   });
 
   /* ---------- go ---------- */

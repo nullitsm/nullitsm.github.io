@@ -495,6 +495,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <option value="">All Categories</option>
 <option value="Accounts &amp; Access">Accounts &amp; Access</option><option value="Hardware">Hardware</option><option value="Software">Software</option><option value="Network &amp; Connectivity">Network &amp; Connectivity</option><option value="Security &amp; Compliance">Security &amp; Compliance</option><option value="Printing &amp; Peripherals">Printing &amp; Peripherals</option>
         </select>
+        <input class="kb-cat-select" id="kbTag" type="search" placeholder="Tag" aria-label="Filter by tag" />
         <button class="btn-primary" id="kbSearchBtn" type="button">Search</button>
       </div>
 
@@ -562,7 +563,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
 <script>
 (function(){
-  var ARTICLES = [];
+  var ARTICLES = []; /* displayed set (server-filtered in API mode) */
+  var ALL_ARTICLES = []; /* unfiltered set; figures are computed from this */
   var byId = {};
   var apiMode = false;
   var statusFilter = ""; /* "" all, "draft" drafts/review queue */
@@ -584,19 +586,19 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     };
   }
   function updateFigures(){
-    var published=ARTICLES.filter(function(a){ return a.status==='Published'; }).length;
-    var views=ARTICLES.reduce(function(s,a){ return s+(a.views||0); },0);
-    var drafts=ARTICLES.filter(function(a){ return a.statusKey==='draft'; }).length;
+    var published=ALL_ARTICLES.filter(function(a){ return a.status==='Published'; }).length;
+    var views=ALL_ARTICLES.reduce(function(s,a){ return s+(a.views||0); },0);
+    var drafts=ALL_ARTICLES.filter(function(a){ return a.statusKey==='draft'; }).length;
     set('kpiPublished', published);
     set('kpiViews', views.toLocaleString());
     /* No aggregate feedback endpoint exists, so these stay honest
        placeholders instead of invented rates. */
     set('kpiHelpful', '\u2014');
     set('kpiFeedback', '\u2014');
-    set('kbCountPill', ARTICLES.length);
+    set('kbCountPill', ALL_ARTICLES.length);
     document.querySelectorAll('.cat-row-item').forEach(function(row){
       var cat=row.getAttribute('data-cat');
-      var n=ARTICLES.filter(function(a){ return a.cat===cat; }).length;
+      var n=ALL_ARTICLES.filter(function(a){ return a.cat===cat; }).length;
       var c=row.querySelector('.c-count'); if(c) c.textContent=n;
     });
     var dBtn=document.getElementById('manageDraftsBtn');
@@ -640,6 +642,23 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
   }
   function applyFilter(){
+    if(apiMode){
+      /* Search, category, and tag filtering happen on the server;
+         only the draft status filter is applied here. */
+      var shown = 0;
+      document.querySelectorAll('.kb-card').forEach(function(c){
+        var a = byId[c.getAttribute('data-id')];
+        var hit = !!a && (!statusFilter || a.statusKey === statusFilter);
+        c.hidden = !hit; if(hit) shown++;
+      });
+      countEl.textContent = 'Showing ' + shown + ' of ' + ALL_ARTICLES.length + ' articles' +
+        (statusFilter === 'draft' ? ' (drafts)' : '');
+      noMatch.textContent = ALL_ARTICLES.length === 0
+        ? 'No articles yet \u2014 the knowledge base is empty.'
+        : 'No articles match that search. Try a different word, or clear the category and tag filters.';
+      noMatch.classList.toggle('show', ALL_ARTICLES.length > 0 && shown === 0);
+      return;
+    }
     var q = (kbSearch.value || shellQuery || '').trim().toLowerCase();
     var tokens = q.split(/\s+/).filter(function(w){ return w.length > 0; });
     var cards = [].slice.call(document.querySelectorAll('.kb-card'));
@@ -650,6 +669,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var hay = (a.title + ' ' + a.cat + ' ' + a.summary + ' ' + (a.slug||'')).toLowerCase();
       var hit = tokens.every(function(tok){ return hay.indexOf(tok) > -1; }) &&
         (!activeCat || a.cat === activeCat) &&
+        (!tagValue() || (a.tags || []).some(function(t){ return String(t).toLowerCase() === tagValue(); })) &&
         (!statusFilter || a.statusKey === statusFilter);
       c.hidden = !hit; if (hit) visible++;
     });
@@ -660,27 +680,48 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     noMatch.classList.toggle('show', ARTICLES.length > 0 && visible === 0);
   }
   function scrollToGrid(){ document.getElementById('kbGrid').scrollIntoView({behavior:'smooth', block:'start'}); }
-  kbSearch.addEventListener('input', function(){ applyFilter(); });
-  document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; kbSearch.value = shellQuery; applyFilter(); });
-  kbSearch.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); applyFilter(); scrollToGrid(); } });
-  document.getElementById('kbSearchBtn').addEventListener('click', function(){ applyFilter(); scrollToGrid(); });
-  catSelect.addEventListener('change', function(){ setCat(catSelect.value); applyFilter(); });
+  var tagInput = document.getElementById('kbTag');
+  function tagValue(){ return tagInput ? tagInput.value.trim().toLowerCase() : ''; }
+  var searchTimer = null, searchSeq = 0;
+  function runSearch(){
+    if(!apiMode){ applyFilter(); return; }
+    var seq = ++searchSeq;
+    var params = {};
+    var q = (kbSearch.value || shellQuery || '').trim();
+    if(q) params.q = q;
+    if(activeCat) params.category = activeCat;
+    if(tagValue()) params.tag = tagValue();
+    window.NULLTickets.listArticles(params).then(function(rows){
+      if(seq !== searchSeq) return; /* a newer search superseded this one */
+      ARTICLES = (rows || []).map(mapArticle);
+      renderCards();
+    }).catch(function(err){
+      if(seq === searchSeq) show('Could not search articles: ' + window.NULLTickets.errMessage(err));
+    });
+  }
+  function debouncedSearch(){ clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 300); }
+  kbSearch.addEventListener('input', debouncedSearch);
+  if(tagInput) tagInput.addEventListener('input', debouncedSearch);
+  document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; kbSearch.value = shellQuery; runSearch(); });
+  kbSearch.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); runSearch(); scrollToGrid(); } });
+  document.getElementById('kbSearchBtn').addEventListener('click', function(){ runSearch(); scrollToGrid(); });
+  catSelect.addEventListener('change', function(){ setCat(catSelect.value); runSearch(); });
   document.querySelectorAll('.cat-row-item').forEach(function(row){
     row.addEventListener('click', function(){
       var cat = row.getAttribute('data-cat') || '';
       setCat(cat === activeCat ? '' : cat);
-      applyFilter(); scrollToGrid();
+      runSearch(); scrollToGrid();
     });
   });
   document.getElementById('catViewAll').addEventListener('click', function(){
-    setCat(''); kbSearch.value = ''; shellQuery = ''; statusFilter=''; applyFilter(); scrollToGrid();
+    setCat(''); kbSearch.value = ''; shellQuery = ''; statusFilter=''; if(tagInput) tagInput.value=''; runSearch(); scrollToGrid();
   });
   document.getElementById('popViewAll').addEventListener('click', function(){ scrollToGrid(); });
   document.querySelectorAll('.top-chip').forEach(function(chip){
     chip.addEventListener('click', function(){
       var q = chip.getAttribute('data-q') || chip.textContent;
       kbSearch.value = q; shellQuery = q;
-      setCat(''); applyFilter(); scrollToGrid();
+      setCat(''); runSearch(); scrollToGrid();
     });
   });
 
@@ -736,7 +777,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   document.getElementById('reviewQueueBtn').addEventListener('click', function(){
     statusFilter = 'draft';
     applyFilter(); scrollToGrid();
-    var drafts = ARTICLES.filter(function(a){ return a.statusKey === 'draft'; }).length;
+    var drafts = ALL_ARTICLES.filter(function(a){ return a.statusKey === 'draft'; }).length;
     show(drafts ? drafts + ' draft article(s) awaiting review. Open one to publish it.'
                 : 'Review Queue: no articles are awaiting review.');
   });
@@ -810,10 +851,27 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   document.getElementById('helpYes').addEventListener('click', function(){ sendFeedback(true); });
   document.getElementById('helpNo').addEventListener('click', function(){ sendFeedback(false); });
 
+  function refreshCategoryOptions(){
+    /* Category options come from the loaded articles, so a category
+       outside the static list (for example General) stays filterable. */
+    var cats = {};
+    ALL_ARTICLES.forEach(function(a){ if(a.cat) cats[a.cat] = true; });
+    if(activeCat) cats[activeCat] = true;
+    var cur = catSelect.value;
+    catSelect.innerHTML = '<option value="">All Categories</option>';
+    Object.keys(cats).sort().forEach(function(c){
+      var o = document.createElement('option'); o.value = c; o.textContent = c;
+      catSelect.appendChild(o);
+    });
+    catSelect.value = activeCat || cur || '';
+  }
   function loadArticles(){
     return window.NULLTickets.listArticles().then(function(rows){
-      ARTICLES = (rows || []).map(mapArticle);
+      ALL_ARTICLES = (rows || []).map(mapArticle);
+      refreshCategoryOptions();
+      ARTICLES = ALL_ARTICLES;
       renderCards();
+      if((kbSearch.value || shellQuery || '').trim() || activeCat || tagValue()) runSearch();
     });
   }
   renderCards();

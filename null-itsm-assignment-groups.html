@@ -458,8 +458,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
       <div class="demo-note" id="gDemoNote" hidden>
         <b>Demo mode: groups created here are stored in this browser only.</b>
-        The 12 default groups are seeded when an organization is
-        provisioned. Sign in to the live backend to manage them.
+        This demo starts with no groups, and none are invented for it.
+        A live organization is seeded with 12 default assignment groups
+        when it is provisioned. Sign in to the live backend to manage those.
       </div>
 
       <!-- Table -->
@@ -507,7 +508,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     <p class="msub">Groups route tickets to the right team. Membership and workload come from the backend.</p>
     <div class="field"><label for="gName">Name</label><input id="gName" required maxlength="120" placeholder="e.g. Service Desk"></div>
     <div class="field"><label for="gDesc">Description</label><textarea id="gDesc" placeholder="What this group handles&hellip;"></textarea></div>
-    <div class="field"><label for="gManager">Manager</label><select id="gManager"><option value="">No manager</option></select></div>
+    <div class="field"><label for="gManager">Manager</label><select id="gManager"><option value="">No manager</option></select><p class="msub" id="gManagerHint" hidden style="margin:8px 0 0">Managers come from live organization members, so demo groups have no manager. Sign in to the live backend to assign one.</p></div>
     <div class="field"><label>Supported categories</label><div class="checkbox-row" id="gCats">
       <label><input type="checkbox" value="Network"> Network</label>
       <label><input type="checkbox" value="Software"> Software</label>

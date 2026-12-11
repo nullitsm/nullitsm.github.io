@@ -396,7 +396,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <div class="filters">
         <label class="fsearch"><span aria-hidden="true">⌕</span><input id="filterSearch" type="search" placeholder="Search tickets…" aria-label="Search tickets"></label>
         <select id="filterPriority" aria-label="Filter by priority">
-          <option value="">All Priorities</option><option>High</option><option>Medium</option><option>Normal</option><option>Low</option>
+          <option value="">All Priorities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
         </select>
         <select id="filterCategory" aria-label="Filter by category">
           <option value="">All Categories</option><option>Network</option><option>Software</option><option>Access</option><option>Hardware</option><option>Change</option><option>Security</option>
@@ -406,6 +406,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </select>
         <span class="spacer"></span>
         <span class="count-note">Tickets created here are stored in this browser.</span><span class="count-note" id="countNote"></span>
+      </div>
+
+      <!-- Bulk assignment -->
+      <div class="filters" id="bulkBar" hidden>
+        <span id="bulkCount"></span>
+        <select id="bulkGroup" aria-label="Assign selected to group"><option value="">Assign to group (optional)</option></select>
+        <select id="bulkTech" aria-label="Assign selected to technician"><option value="">Then a technician (optional)</option></select>
+        <button class="btn-primary" id="bulkAssignBtn" type="button">Assign selected</button>
+        <button class="btn-ghost" id="bulkClearBtn" type="button">Clear selection</button>
       </div>
 
       <!-- Table -->
@@ -443,7 +452,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <div class="field"><label for="fCategory">Category</label><select id="fCategory"><option>Network</option><option>Software</option><option>Access</option><option>Hardware</option><option>Change</option><option>Security</option></select></div>
     </div>
     <div class="form-row">
-      <div class="field"><label for="fPriority">Priority</label><select id="fPriority"><option>High</option><option selected>Medium</option><option>Normal</option><option>Low</option></select></div>
+      <div class="field"><label for="fPriority">Priority</label><select id="fPriority"><option>Critical</option><option>High</option><option selected>Medium</option><option>Low</option></select></div>
       <div class="field"><label for="fGroup">Assign to group</label><select id="fGroup"><option>IT Support</option><option>IT Operations</option><option>Identity Team</option><option>End User Support</option></select></div>
     </div>
     <div class="field"><label for="fDesc">Description</label><textarea id="fDesc" placeholder="What happened, who is affected, and what has been tried…"></textarea></div>
@@ -487,6 +496,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         var ok = data && data.v===2 && Array.isArray(data.tickets) && data.tickets.every(function(x){ return x && typeof x.id==="string" && typeof x.title==="string"; });
         if(ok){
           tickets = data.tickets;
+          /* "Normal" was a demo-only priority the backend never had;
+             stored demo tickets carrying it read as Medium. */
+          tickets.forEach(function(t){ if(t.priority==="Normal") t.priority="Medium"; });
           if(typeof data.seq==="number") seq = data.seq;
           return;
         }
@@ -498,19 +510,23 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
        real demo-mode change instead. */
   })();
   var MINE = "J. McQuiller";
-  var state = {tab:"all", q:"", priority:"", category:"", group:"", page:1, perPage:8, selected:null};
+  function esc(v){ return String(v==null?"":v).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  var apiTruncated = false, apiCap = 0;
+  var state = {tab:"all", q:"", priority:"", category:"", group:"", page:1, perPage:8, selected:{}};
   var TABS = [
     {key:"all", label:"All Tickets"},
     {key:"mine", label:"My Tickets"},
     {key:"open", label:"Open"},
     {key:"pending", label:"Pending"},
     {key:"resolved", label:"Resolved"},
+    {key:"closed", label:"Closed"},
+    {key:"on_hold", label:"On Hold"},
     {key:"breached", label:"Breached", danger:true}
   ];
-  function isBreached(t){ return t.slaState==="breached" && t.status!=="resolved"; }
+  function isBreached(t){ return t.slaState==="breached" && ["resolved","closed","on_hold"].indexOf(t.status)===-1; }
   function inTab(t, key){
     if(key==="all") return true;
-    if(key==="mine") return (t._mine===true || t.assignee===MINE) && t.status!=="resolved";
+    if(key==="mine") return (t._mine===true || t.assignee===MINE) && ["resolved","closed"].indexOf(t.status)===-1;
     if(key==="breached") return isBreached(t);
     if(key==="open") return t.status==="open" || t.status==="in_progress";
     return t.status===key;
@@ -535,10 +551,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var el=$("toast"); el.textContent=msg; el.classList.add("show");
     clearTimeout(toastTimer); toastTimer=setTimeout(function(){el.classList.remove("show");},2600);
   }
-  function pill(p){ var norm={critical:"Critical",high:"High",medium:"Medium",low:"Low",normal:"Normal"}[String(p).toLowerCase()]||p; var cls={Critical:"p-high",High:"p-high",Medium:"p-med",Normal:"p-normal",Low:"p-low"}[norm]||"p-low"; return '<span class="pill '+cls+'">'+norm+'</span>'; }
+  function pill(p){ var norm={critical:"Critical",high:"High",medium:"Medium",low:"Low"}[String(p).toLowerCase()]||p; var cls={Critical:"p-high",High:"p-high",Medium:"p-med",Low:"p-low"}[norm]||"p-low"; return '<span class="pill '+cls+'">'+esc(norm)+'</span>'; }
   function statusPill(t){
     if(isBreached(t)) return '<span class="pill p-high">Breached</span>';
-    var map={open:["Open","p-normal"],in_progress:["In Progress","p-med"],pending:["Pending","p-med"],resolved:["Resolved","p-normal"]};
+    var map={open:["Open","p-normal"],in_progress:["In Progress","p-med"],pending:["Pending","p-med"],resolved:["Resolved","p-normal"],closed:["Closed","p-normal"],on_hold:["On Hold","p-med"]};
     var m=map[t.status]||map.open;
     var style = t.status==="resolved" ? ' style="background:var(--green-bg);color:var(--green)"' : "";
     return '<span class="pill '+m[1]+'"'+style+'>'+m[0]+'</span>';
@@ -546,7 +562,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function slaHtml(t){
     if(t.slaState==="breached") return '<span class="sla breached">◷ Breached</span>';
     if(t.sla==="—") return '<span class="sla none">—</span>';
-    return '<span class="sla '+(t.slaState==="warn"?"":"ok")+'"><span class="clock">◷</span> '+t.sla+'</span>';
+    return '<span class="sla '+(t.slaState==="warn"?"":"ok")+'"><span class="clock">◷</span> '+esc(t.sla)+'</span>';
   }
   function renderTabs(){
     $("tabs").innerHTML = TABS.map(function(tb){
@@ -564,15 +580,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var start=(state.page-1)*state.perPage;
     var pageRows=rows.slice(start, start+state.perPage);
     $("tbody").innerHTML = pageRows.map(function(t){
-      return '<tr data-id="'+t.id+'" class="'+(state.selected===t.id?"selected":"")+'">'
-        +'<td class="checkcell" data-label=""><input type="checkbox" class="rowcheck" data-check="'+t.id+'" aria-label="Select '+t.id+'"></td>'
-        +'<td class="id" data-label="#">'+t.id+'</td>'
-        +'<td class="title" data-label="Title">'+t.title+'<span class="req">'+t.req+'</span></td>'
-        +'<td class="cat" data-label="Category">'+t.category+'</td>'
+      return '<tr data-id="'+esc(t.id)+'" class="'+(state.selected[t.id]?"selected":"")+'">'
+        +'<td class="checkcell" data-label=""><input type="checkbox" class="rowcheck" data-check="'+esc(t.id)+'" aria-label="Select '+esc(t.id)+'"'+(state.selected[t.id]?" checked":"")+'></td>'
+        +'<td class="id" data-label="#">'+esc(t.id)+'</td>'
+        +'<td class="title" data-label="Title">'+esc(t.title)+' '+statusPill(t)+'<span class="req">'+esc(t.req)+'</span></td>'
+        +'<td class="cat" data-label="Category">'+esc(t.category)+'</td>'
         +'<td data-label="Priority">'+pill(t.priority)+'</td>'
         +'<td data-label="SLA">'+slaHtml(t)+'</td>'
-        +'<td class="assignee" data-label="Assignee">'+t.assignee+'</td>'
-        +'<td class="updated" data-label="Updated">'+t.updated+'</td></tr>';
+        +'<td class="assignee" data-label="Assignee">'+esc(t.assignee)+'</td>'
+        +'<td class="updated" data-label="Updated">'+esc(t.updated)+'</td></tr>';
     }).join("");
     $("emptyState").hidden = rows.length>0;
     if(rows.length===0){
@@ -589,8 +605,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         if(esSub) esSub.textContent = "Try a different tab, or clear the search and filters.";
       }
     }
-    $("countNote").textContent = rows.length + (rows.length===1?" ticket":" tickets");
-    $("showingNote").textContent = rows.length===0 ? "Showing 0 of 0" : "Showing "+(start+1)+"–"+(start+pageRows.length)+" of "+rows.length;
+    $("countNote").textContent = rows.length + (rows.length===1?" ticket":" tickets") +
+      (apiTruncated ? " (first " + apiCap.toLocaleString() + " loaded; counts cover loaded tickets only)" : "");
+    $("showingNote").textContent = (rows.length===0 ? "Showing 0 of 0" : "Showing "+(start+1)+"–"+(start+pageRows.length)+" of "+rows.length) +
+      (apiTruncated ? " loaded; more tickets exist beyond the first " + apiCap.toLocaleString() : "");
     var pg="";
     pg+='<button data-pg="prev" '+(state.page<=1?"disabled":"")+'>‹</button>';
     for(var i=1;i<=pages;i++){ pg+='<button data-pg="'+i+'" class="'+(i===state.page?"cur":"")+'">'+i+'</button>'; }
@@ -611,16 +629,115 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
     Array.prototype.forEach.call($("tbody").querySelectorAll("[data-check]"), function(c){
       c.addEventListener("change", function(){
-        toast(c.checked ? c.getAttribute("data-check")+" selected" : c.getAttribute("data-check")+" deselected");
+        var key = c.getAttribute("data-check");
+        if(c.checked) state.selected[key] = true; else delete state.selected[key];
+        var tr = c.closest ? c.closest("tr") : null;
+        if(tr) tr.classList.toggle("selected", !!c.checked);
+        renderBulkBar();
       });
     });
+    renderBulkBar();
   }
   document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ $("modalWrap").classList.remove("open"); var sb=$("sidebar"); if(sb) sb.classList.remove("open"); } });
 
+  /* Bulk assignment: selection survives re-renders and paging.
+     API mode posts to the queue bulk-assign endpoint with ticket
+     UUIDs; demo mode assigns the stored demo records in place. */
+  function selectedTickets(){
+    return tickets.filter(function(t){ return state.selected[t.id]; });
+  }
+  function renderBulkBar(){
+    var bar = $("bulkBar"); if(!bar) return;
+    var n = selectedTickets().length;
+    bar.hidden = n === 0;
+    var c = $("bulkCount");
+    if(c) c.textContent = n + (n===1 ? " ticket selected" : " tickets selected");
+  }
+  function fillBulkGroups(){
+    var sel = $("bulkGroup"); if(!sel) return;
+    var cur = sel.value;
+    sel.innerHTML = '<option value="">Assign to group (optional)</option>';
+    if(apiMode && window.NULLTickets){
+      window.NULLTickets.activeGroups().forEach(function(g){
+        var o=document.createElement("option"); o.value=g.id; o.textContent=g.name; sel.appendChild(o);
+      });
+    } else {
+      Array.prototype.forEach.call($("filterGroup").options, function(o){
+        if(!o.value) return;
+        var n=document.createElement("option"); n.value=o.value; n.textContent=o.textContent; sel.appendChild(n);
+      });
+    }
+    sel.value = cur;
+  }
+  var bulkTechSeq = 0;
+  function refreshBulkTech(){
+    var sel = $("bulkTech"); if(!sel) return;
+    if(!apiMode || !window.NULLTickets){
+      sel.innerHTML = '<option value="">Then a technician (optional)</option><option value="'+esc(MINE)+'">'+esc(MINE)+'</option>';
+      return;
+    }
+    var seq = ++bulkTechSeq;
+    var gid = $("bulkGroup") ? $("bulkGroup").value : "";
+    sel.disabled = true;
+    sel.innerHTML = '<option value="">Loading technicians…</option>';
+    window.NULLTickets.eligibleTechnicians(null, gid || null).then(function(rows){
+      if(seq !== bulkTechSeq) return;
+      sel.innerHTML = '<option value="">Then a technician (optional)</option>';
+      (rows || []).forEach(function(p){
+        var o=document.createElement("option"); o.value=p.user_id;
+        o.textContent=p.full_name + ((p.roles && p.roles.length) ? " — " + p.roles.join(", ") : "");
+        sel.appendChild(o);
+      });
+      sel.disabled = false;
+    }).catch(function(){
+      if(seq !== bulkTechSeq) return;
+      sel.innerHTML = '<option value="">Technicians unavailable</option>';
+      sel.disabled = false;
+    });
+  }
+  $("bulkGroup").addEventListener("change", refreshBulkTech);
+  $("bulkClearBtn").addEventListener("click", function(){ state.selected = {}; render(); });
+  $("bulkAssignBtn").addEventListener("click", function(){
+    var sel = selectedTickets();
+    if(!sel.length){ toast("Select at least one ticket first."); return; }
+    var gid = $("bulkGroup").value, tid = $("bulkTech").value;
+    if(!gid && !tid){ toast("Choose a group or a technician first."); return; }
+    if(!apiMode){
+      sel.forEach(function(t){
+        if(gid) t.group = gid;
+        if(tid) t.assignee = tid;
+        t.activity = t.activity || [];
+        t.activity.push(["Bulk assignment" + (gid ? " to " + gid : "") + (tid ? ", assigned to " + tid : ""), MINE, "Just now"]);
+      });
+      save();
+      state.selected = {};
+      render();
+      toast("Bulk assignment: " + sel.length + " assigned.");
+      return;
+    }
+    var uuids = sel.map(function(t){ return t.uuid; }).filter(Boolean);
+    var btn = $("bulkAssignBtn"); btn.disabled = true;
+    window.NULLTickets.bulkAssign(uuids, gid || null, tid || null, "Bulk assignment from the tickets list")
+      .then(function(res){
+        var ok=0, failed=0;
+        (res && res.results ? res.results : []).forEach(function(r){ if(r.success || r.status==="assigned") ok++; else failed++; });
+        toast("Bulk assignment: " + ok + " assigned" + (failed ? ", " + failed + " failed" : "") + ".");
+        state.selected = {};
+        btn.disabled = false;
+        return apiReloadTickets();
+      }).catch(function(err){
+        btn.disabled = false;
+        toast("Bulk assignment failed: " + window.NULLTickets.errMessage(err));
+      });
+  });
+  fillBulkGroups();
+  refreshBulkTech();
+
   /* Filters */
   function bindFilter(id, key){
-    $(id).addEventListener("input", function(){ state[key]=$(id).value; state.page=1; render(); });
-    $(id).addEventListener("change", function(){ state[key]=$(id).value; state.page=1; render(); });
+    var el = $(id);
+    var evt = el.tagName === "SELECT" ? "change" : "input";
+    el.addEventListener(evt, function(){ state[key]=el.value; state.page=1; render(); });
   }
   bindFilter("filterSearch","q"); bindFilter("filterPriority","priority");
   bindFilter("filterCategory","category"); bindFilter("filterGroup","group");
@@ -681,6 +798,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
      the Sign Out control carries data-sign-out and is wired by js/navigation.js. */
   
 
+  refreshCategoryFilter();
   render();
 
   /* ---------- ticket workstream: API mode (specs 1, 3, 6) ----------
@@ -748,6 +866,28 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       window.NULLTickets.fillDeviceSelect($("fDevice"), apiCtx);
     }
   }
+  function refreshCategoryFilter(){
+    var sel = $("filterCategory"); if(!sel) return;
+    var cur = state.category || sel.value || "";
+    var cats = {};
+    tickets.forEach(function(t){ if(t.category) cats[t.category] = true; });
+    if(cur) cats[cur] = true;
+    sel.innerHTML = '<option value="">All Categories</option>';
+    Object.keys(cats).sort().forEach(function(c){
+      var o=document.createElement("option"); o.value=c; o.textContent=c; sel.appendChild(o);
+    });
+    sel.value = cur;
+  }
+  function apiReloadTickets(){
+    return window.NULLTickets.listAllTickets().then(function(res){
+      tickets = (res.tickets || []).map(function(t){ return window.NULLTickets.mapTicket(t, apiMyId); });
+      apiTruncated = !!res.truncated; apiCap = res.cap || 0;
+      refreshCategoryFilter();
+      fillBulkGroups();
+      refreshBulkTech();
+      render();
+    });
+  }
   function apiEnter(){
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
@@ -757,12 +897,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(note) note.textContent = "Live tickets, stored in PostgreSQL.";
     var esBig = $("emptyState") ? $("emptyState").querySelector(".big") : null;
     if(esBig) esBig.textContent = "Loading live tickets…";
+    /* Critical is a static option now, after All Priorities; make sure
+       the visible selection matches the applied (empty) filter. */
     var priSel = $("filterPriority");
-    if(priSel && !priSel.querySelector('option[value="Critical"]')){
-      var o = document.createElement("option");
-      o.textContent = "Critical"; o.value = "Critical";
-      priSel.insertBefore(o, priSel.querySelector("option"));
-    }
+    if(priSel) priSel.value = state.priority || "";
     render();
     window.NULLTickets.me().then(function(m){
       apiMyId = m.user_id;
@@ -786,11 +924,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         window.NULLTickets.ensureDirectory()
       ]);
     }).then(function(){
-      return window.NULLTickets.listTickets({limit: 500});
-    }).then(function(rows){
-      tickets = (rows || []).map(function(t){ return window.NULLTickets.mapTicket(t, apiMyId); });
-      apiLoading = false;
       state.tab = "all"; state.page = 1;
+      return apiReloadTickets();
+    }).then(function(){
+      apiLoading = false;
       render();
     }).catch(function(err){
       apiLoading = false;

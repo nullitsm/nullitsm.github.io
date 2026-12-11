@@ -641,8 +641,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var dn=document.querySelector('.demo-note');
     if(dn) dn.textContent='Live service requests from your organization. Catalog orders appear here once catalog ordering is connected.';
     window.NULLTickets.me().catch(function(){});
-    window.NULLTickets.listTickets({limit: 500}).then(function(rows){
-      requests = (rows || []).filter(function(t){ return t.request_type === "service_request"; }).map(function(t){
+    window.NULLTickets.listAllTickets({request_type: "service_request"}).then(function(res){
+      var rows = res.tickets || [];
+      if(res.truncated && dn){
+        dn.textContent = 'Live service requests from your organization. Showing the first ' +
+          res.cap.toLocaleString() + ' requests; counts cover loaded requests only.';
+      }
+      requests = rows.map(function(t){
         return {id: t.number, uuid: t.id, title: t.title, cat: t.category || "General",
           status: window.NULLTickets.statusLabel(t.status),
           submitted: window.NULLTickets.relTime(t.created_at), updated: window.NULLTickets.relTime(t.updated_at),
