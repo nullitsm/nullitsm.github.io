@@ -229,6 +229,30 @@
       return hit;
     });
   }
+  function getProblemByNumber(number) {
+    return listProblems().then(function (rows) {
+      rows = Array.isArray(rows) ? rows : [];
+      var hit = rows.filter(function (p) { return String(p.number).toUpperCase() === String(number).toUpperCase(); })[0];
+      if (!hit) throw new Error("Problem " + number + " was not found in this organization.");
+      return hit;
+    });
+  }
+  function getChangeByNumber(number) {
+    return listChanges().then(function (rows) {
+      rows = Array.isArray(rows) ? rows : [];
+      var hit = rows.filter(function (c) { return String(c.number).toUpperCase() === String(number).toUpperCase(); })[0];
+      if (!hit) throw new Error("Change " + number + " was not found in this organization.");
+      return hit;
+    });
+  }
+  function listAudit(params) {
+    return req(q(API + "/audit", params || {}));
+  }
+  function directoryPeople() {
+    return Object.keys(_names).map(function (id) {
+      return { user_id: id, name: _names[id].name, initials: _names[id].initials };
+    });
+  }
   function getQueue(params) {
     return req(q(API + "/tickets/queue", Object.assign({ limit: 50 }, params || {})));
   }
@@ -1625,6 +1649,8 @@
   NS.groupName = groupName;
   NS.groupById = groupById;
   NS.rememberPeople = rememberPeople;
+  NS.directoryPeople = directoryPeople;
+  NS.listAudit = listAudit;
   NS.displayName = displayName;
   NS.displayInitials = displayInitials;
   NS.initialsOf = initialsOf;
@@ -1646,6 +1672,7 @@
   NS.mentionAutocomplete = mentionAutocomplete;
   NS.bulkAssign = bulkAssign;
   NS.listProblems = listProblems;
+  NS.getProblemByNumber = getProblemByNumber;
   NS.listKnownErrors = listKnownErrors;
   NS.createProblem = createProblem;
   NS.getProblem = getProblem;
@@ -1653,6 +1680,7 @@
   NS.createKnownError = createKnownError;
   NS.linkKnownError = linkKnownError;
   NS.listChanges = listChanges;
+  NS.getChangeByNumber = getChangeByNumber;
   NS.createChange = createChange;
   NS.submitChange = submitChange;
   NS.approveChange = approveChange;
