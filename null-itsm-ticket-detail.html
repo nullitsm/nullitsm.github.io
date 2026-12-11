@@ -472,6 +472,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     <button type="button" class="btn-ghost" id="btnAssign">Assign</button>
     <button type="button" class="btn-ghost" id="btnAddNote">Add Note</button>
     <button type="button" class="btn-ghost" id="btnEscalate">Escalate</button>
+    <button type="button" class="btn-ghost" id="btnRollback">Roll Back</button>
+    <button type="button" class="btn-ghost" id="btnRejectChange">Reject</button>
     <button type="button" class="btn-primary" id="btnResolve">Resolve</button>
     <div class="d-menu" id="updateMenu" hidden></div>
   </div>
@@ -737,7 +739,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   var STATUS_OPTS = {
     ticket: [["open","Open"],["in_progress","In Progress"],["pending","Pending"],["resolved","Resolved"]],
-    change: [["pending","Pending"],["approved","Approved"],["scheduled","Scheduled"],["in_progress","In Progress"],["completed","Completed"]],
+    change: [["draft","Draft"],["pending","Pending"],["approved","Approved"],["scheduled","Scheduled"],["in_progress","In Progress"],["completed","Completed"],["failed","Failed"],["rolled_back","Rolled Back"],["cancelled","Cancelled"],["closed","Closed"]],
     problem: [["Investigating","Investigating"],["Root Cause Identified","Root Cause Identified"],["Workaround in Place","Workaround in Place"],["Known Error","Known Error"],["Resolved","Resolved"]]
   };
   var STEPS = {
@@ -887,6 +889,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     /* Edit and known-error actions exist for problems only. */
     var eb = $("btnEdit");
     if(eb) eb.style.display = (shape === "problem") ? "" : "none";
+    /* Roll Back exists for changes only, and only from a state the
+       backend can roll back (implementing, implemented, failed; the
+       demo equivalents are in progress and completed). Reject exists
+       for changes only, and only while a decision is pending. */
+    var rb = $("btnRollback");
+    if(rb) rb.style.display = (shape === "change" && ["implementing","implemented","failed","in_progress","completed"].indexOf(rec.status) !== -1) ? "" : "none";
+    var rj = $("btnRejectChange");
+    if(rj) rj.style.display = (shape === "change" && (rec.status === "pending_approval" || (rec.status === "pending" && rec.cab))) ? "" : "none";
     var ka = $("keAction");
     if(ka){
       if(shape === "problem"){
@@ -996,6 +1006,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     /* approvals */
     renderApprovals();
 
+    /* tasks (demo mode only; API mode renders them from the backend
+       in apiRenderChangeTasks after the record loads) */
+    if(shape === "change" && !apiMode) renderChangeTasks();
+
     /* sidebar active link */
     var href = shape==="change" ? "null-itsm-changes.html" : shape==="problem" ? "null-itsm-problem-management.html" : (labelType==="request" ? "null-itsm-requests.html" : "null-itsm-tickets.html");
     var link = document.querySelector('a[href="' + href + '"]');
@@ -1020,16 +1034,21 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var h = "";
     if(rec.approvals.length){
       h += rec.approvals.map(function(ap){
-        return '<div class="d-row"><span>' + esc(ap.decision === "approved" ? "Approved" : "Rejected") + ' by ' + esc(ap.by) + '</span><span class="dim">' + esc(ap.at) + '</span></div>';
+        return '<div class="d-row"><span>' + esc(ap.decision === "approved" ? "Approved" : "Rejected") + ' by ' + esc(ap.by) + '</span><span class="dim">' + esc(ap.at) + (ap.comment ? ' · ' + esc(ap.comment) : '') + '</span></div>';
       }).join("");
     }
     if(shape==="change" && rec.cab){
       if(rec.status==="pending"){
         var alreadyRejected = rec.approvals.some(function(ap){ return ap.decision==="rejected"; });
         h += '<div class="d-note">This change requires CAB approval and is awaiting a decision.' + (alreadyRejected ? ' A previous request was rejected.' : '') + '</div>';
-        h += '<div class="d-inline-form"><button type="button" class="btn-primary" id="btnApprove">Approve</button><button type="button" class="btn-ghost" id="btnReject">Reject</button></div>';
+        h += '<div class="d-inline-form"><input id="apprComment" placeholder="Decision comment (optional)" aria-label="Decision comment" style="flex:1;min-width:160px" /><button type="button" class="btn-primary" id="btnApprove">Approve</button><button type="button" class="btn-ghost" id="btnReject">Reject</button></div>';
       } else {
-        h += '<div class="d-note">CAB approval granted for this change (status: ' + esc(statusLabel(rec)) + ').</div>';
+        var lastDec = rec.approvals.length ? rec.approvals[rec.approvals.length - 1].decision : null;
+        if(lastDec === "rejected"){
+          h += '<div class="d-note">CAB approval was rejected. The change is back to draft for rework.</div>';
+        } else {
+          h += '<div class="d-note">CAB approval granted for this change (status: ' + esc(statusLabel(rec)) + ').</div>';
+        }
       }
     } else if(shape==="change"){
       h += '<div class="d-note">No CAB approval is required for this change.</div>';
@@ -1039,16 +1058,152 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     body.innerHTML = h;
     var ap = $("btnApprove");
     if(ap) ap.addEventListener("click", function(){
-      rec.approvals.push({ decision:"approved", by:me(), at:"Just now" });
+      var c = $("apprComment") ? $("apprComment").value.trim() : "";
+      rec.approvals.push({ decision:"approved", by:me(), at:"Just now", comment:c });
       rec.status = "approved";
       addActivity("CAB approval granted by " + me() + " — change moved to Approved.", "approval");
       render(); toast("Change approved.");
     });
     var rj = $("btnReject");
     if(rj) rj.addEventListener("click", function(){
-      rec.approvals.push({ decision:"rejected", by:me(), at:"Just now" });
-      addActivity("CAB approval rejected by " + me() + " — change stays pending.", "approval");
-      render(); toast("Change approval rejected.");
+      var c = $("apprComment") ? $("apprComment").value.trim() : "";
+      rec.approvals.push({ decision:"rejected", by:me(), at:"Just now", comment:c });
+      /* A rejection sends the change back to draft for rework, the
+         same as the backend: it stays there until it is submitted
+         again. */
+      rec.status = "draft";
+      addActivity("CAB approval rejected by " + me() + ". Change back to Draft for rework.", "approval");
+      render(); toast("Change rejected. It is back to draft.");
+    });
+  }
+
+  /* ---------- change tasks (demo mode) ----------
+     API mode renders tasks from the backend in apiRenderChangeTasks.
+     Demo tasks live on the record (rec.tasks) and are saved to
+     localStorage with it. */
+  var TASK_STATUS_LABELS = { pending:"Pending", in_progress:"In Progress", done:"Done", skipped:"Skipped" };
+  function renderChangeTasks(){
+    var panel = $("tab-tasks");
+    if(!panel) return;
+    var section = panel.querySelector("section");
+    if(!section) return;
+    var rows = rec.tasks || [];
+    var h = '<h2>Tasks (' + rows.length + ')</h2>';
+    h += '<div class="d-inline-form" style="margin-bottom:10px"><button type="button" class="btn-primary" id="btnAddTask">Add task</button></div>';
+    if(!rows.length){
+      h += '<p class="d-empty">No tasks recorded for this change.</p>';
+    } else {
+      h += rows.map(function(t, i){
+        var opts = ["pending","in_progress","done","skipped"].map(function(s){
+          return '<option value="' + s + '"' + (t.status === s ? ' selected' : '') + '>' + TASK_STATUS_LABELS[s] + '</option>';
+        }).join("");
+        return '<div class="d-row"><span>' + esc(t.title) + (t.description ? '<br><span class="dim">' + esc(t.description) + '</span>' : '') + '</span>' +
+          '<span class="dim"><select class="task-status" data-i="' + i + '" aria-label="Task status">' + opts + '</select> ' +
+          '<button type="button" class="btn-ghost task-del" data-i="' + i + '">Remove</button></span></div>';
+      }).join("");
+    }
+    section.innerHTML = h;
+    var addBtn = $("btnAddTask");
+    if(addBtn) addBtn.addEventListener("click", openAddTaskDialog);
+    section.querySelectorAll(".task-status").forEach(function(sel){
+      sel.addEventListener("change", function(){
+        var t = rec.tasks[parseInt(sel.getAttribute("data-i"), 10)];
+        if(!t) return;
+        t.status = sel.value;
+        addActivity("Task \"" + t.title + "\" marked " + TASK_STATUS_LABELS[sel.value] + " by " + me() + ".", "update");
+        render(); toast("Task \"" + t.title + "\" is now " + TASK_STATUS_LABELS[sel.value] + ".");
+      });
+    });
+    section.querySelectorAll(".task-del").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var i = parseInt(btn.getAttribute("data-i"), 10);
+        var t = rec.tasks[i];
+        if(!t) return;
+        rec.tasks.splice(i, 1);
+        addActivity("Task \"" + t.title + "\" removed by " + me() + ".", "update");
+        render(); toast("Task \"" + t.title + "\" removed.");
+      });
+    });
+  }
+
+  /* ---------- reject a change (demo + API) ----------
+     A rejection sends the change back to draft for rework, with an
+     optional comment recorded on the decision. */
+  var rejectModal = null;
+  function openRejectChangeDialog(){
+    if(rejectModal){ rejectModal.remove(); rejectModal = null; }
+    var isApi = apiMode && !!apiChange;
+    var wrap = document.createElement("div");
+    wrap.className = "modal-wrap";
+    wrap.style.display = "flex";
+    wrap.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Reject change">' +
+      '<h2>Reject change</h2><p class="msub">Rejecting sends the change back to draft for rework. It can be submitted again after the rework.</p>' +
+      '<div class="field"><label for="rjComment">Comment (optional)</label><textarea id="rjComment" placeholder="Why is this change being rejected?"></textarea></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn-ghost" id="rjCancel">Cancel</button>' +
+      '<button type="button" class="btn-primary" id="rjSave">Reject change</button></div></div>';
+    document.body.appendChild(wrap);
+    rejectModal = wrap;
+    wrap.querySelector("#rjCancel").addEventListener("click", function(){ wrap.remove(); rejectModal = null; });
+    wrap.addEventListener("click", function(e){ if(e.target === wrap){ wrap.remove(); rejectModal = null; } });
+    wrap.querySelector("#rjSave").addEventListener("click", function(){
+      var c = wrap.querySelector("#rjComment").value.trim();
+      if(isApi){
+        var saveBtn = wrap.querySelector("#rjSave");
+        saveBtn.disabled = true;
+        window.NULLTickets.rejectChange(apiRecordUuid, c).then(function(){
+          wrap.remove(); rejectModal = null;
+          return apiReloadChange();
+        }).then(function(){ toast("Change " + apiChange.number + " rejected. It is back to draft."); })
+          .catch(function(err){ toast("Could not reject: " + window.NULLTickets.errMessage(err)); saveBtn.disabled = false; });
+        return;
+      }
+      rec.approvals.push({ decision:"rejected", by:me(), at:"Just now", comment:c });
+      rec.status = "draft";
+      addActivity("CAB approval rejected by " + me() + ". Change back to Draft for rework.", "approval");
+      wrap.remove(); rejectModal = null;
+      render(); toast("Change " + id + " rejected. It is back to draft.");
+    });
+  }
+
+  /* ---------- add a task to a change (demo + API) ---------- */
+  var taskModal = null;
+  function openAddTaskDialog(){
+    if(taskModal){ taskModal.remove(); taskModal = null; }
+    var isApi = apiMode && !!apiChange;
+    var wrap = document.createElement("div");
+    wrap.className = "modal-wrap";
+    wrap.style.display = "flex";
+    wrap.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Add task">' +
+      '<h2>Add task</h2><p class="msub">Add an implementation step to this change. New tasks start as Pending.</p>' +
+      '<div class="field"><label for="tkTitle">Title</label><input id="tkTitle" /></div>' +
+      '<p class="form-err" id="tkError" hidden>Give the task a title first.</p>' +
+      '<div class="field"><label for="tkDesc">Description</label><textarea id="tkDesc"></textarea></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn-ghost" id="tkCancel">Cancel</button>' +
+      '<button type="button" class="btn-primary" id="tkSave">Add task</button></div></div>';
+    document.body.appendChild(wrap);
+    taskModal = wrap;
+    wrap.querySelector("#tkCancel").addEventListener("click", function(){ wrap.remove(); taskModal = null; });
+    wrap.addEventListener("click", function(e){ if(e.target === wrap){ wrap.remove(); taskModal = null; } });
+    wrap.querySelector("#tkTitle").focus();
+    wrap.querySelector("#tkSave").addEventListener("click", function(){
+      var t = wrap.querySelector("#tkTitle").value.trim();
+      if(!t){ wrap.querySelector("#tkError").hidden = false; return; }
+      var d = wrap.querySelector("#tkDesc").value.trim();
+      if(isApi){
+        var saveBtn = wrap.querySelector("#tkSave");
+        saveBtn.disabled = true;
+        window.NULLTickets.createChangeTask(apiRecordUuid, { title:t, description:d }).then(function(){
+          wrap.remove(); taskModal = null;
+          return apiReloadChange();
+        }).then(function(){ toast("Task added."); })
+          .catch(function(err){ toast("Could not add the task: " + window.NULLTickets.errMessage(err)); saveBtn.disabled = false; });
+        return;
+      }
+      var nt = { id:"task-" + Date.now().toString(36), title:t, description:d, status:"pending" };
+      rec.tasks.push(nt);
+      addActivity("Task \"" + t + "\" added by " + me() + ".", "update");
+      wrap.remove(); taskModal = null;
+      render(); toast("Task \"" + t + "\" added.");
     });
   }
 
@@ -1141,6 +1296,23 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     rec.escalated = true;
     addActivity("Priority escalated from " + oldP + " to " + rec.priority + " by " + me() + ".", "escalation");
     render(); toast("Priority escalated to " + rec.priority + ".");
+  });
+
+  /* ---------- roll back a change (demo mode) ----------
+     API mode rewires this button to POST /rollback in
+     apiWireChangeButtons. Demo mode records the rollback locally. */
+  $("btnRollback").addEventListener("click", function(){
+    if(shape !== "change") return;
+    if(["in_progress","completed"].indexOf(rec.status) === -1){ toast("This change cannot be rolled back from its current state."); return; }
+    var old = statusLabel(rec);
+    rec.status = "rolled_back";
+    addActivity("Change rolled back by " + me() + " (was " + old + ").", "status");
+    render(); toast(TYPE_WORD + " " + id + " rolled back.");
+  });
+
+  $("btnRejectChange").addEventListener("click", function(){
+    if(shape !== "change") return;
+    openRejectChangeDialog();
   });
 
   /* ---------- assign ---------- */
@@ -1922,6 +2094,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(st === "approved") return { label: "Schedule", run: function(){ return window.NULLTickets.updateChange(apiRecordUuid, {status: "scheduled"}); } };
     if(st === "scheduled") return { label: "Start implementation", run: function(){ return window.NULLTickets.executeChange(apiRecordUuid); } };
     if(st === "implementing") return { label: "Mark implemented", run: function(){ return window.NULLTickets.updateChange(apiRecordUuid, {status: "implemented"}); } };
+    if(st === "implemented" || st === "failed" || st === "rolled_back") return { label: "Close", run: function(){ return window.NULLTickets.updateChange(apiRecordUuid, {status: "closed"}); } };
     return null;
   }
   function apiRenderChangeApprovals(){
@@ -1939,20 +2112,22 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }
     if(apiChange.status === "pending_approval"){
       h += '<div class="d-note">This change is awaiting a decision.</div>';
-      h += '<div class="d-inline-form"><button type="button" class="btn-primary" id="btnApprove">Approve</button><button type="button" class="btn-ghost" id="btnReject">Reject</button></div>';
+      h += '<div class="d-inline-form"><input id="apprComment" placeholder="Decision comment (optional)" aria-label="Decision comment" style="flex:1;min-width:160px" /><button type="button" class="btn-primary" id="btnApprove">Approve</button><button type="button" class="btn-ghost" id="btnReject">Reject</button></div>';
     } else if(!rows.length){
       h += '<p class="d-empty">No approvals recorded for this change.</p>';
     }
     body.innerHTML = h;
     var ap = $("btnApprove");
     if(ap) ap.addEventListener("click", function(){
-      window.NULLTickets.approveChange(apiRecordUuid, "").then(function(){ return apiReloadChange(); })
+      var c = $("apprComment") ? $("apprComment").value.trim() : "";
+      window.NULLTickets.approveChange(apiRecordUuid, c).then(function(){ return apiReloadChange(); })
         .then(function(){ toast("Change " + apiChange.number + " approved."); })
         .catch(function(err){ toast("Could not approve: " + window.NULLTickets.errMessage(err)); });
     });
     var rj = $("btnReject");
     if(rj) rj.addEventListener("click", function(){
-      window.NULLTickets.rejectChange(apiRecordUuid, "").then(function(){ return apiReloadChange(); })
+      var c = $("apprComment") ? $("apprComment").value.trim() : "";
+      window.NULLTickets.rejectChange(apiRecordUuid, c).then(function(){ return apiReloadChange(); })
         .then(function(){ toast("Change " + apiChange.number + " rejected. It is back to draft."); })
         .catch(function(err){ toast("Could not reject: " + window.NULLTickets.errMessage(err)); });
     });
@@ -1964,15 +2139,41 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(!section) return;
     var rows = apiChangeTasks || [];
     var h = '<h2>Tasks (' + rows.length + ')</h2>';
+    h += '<div class="d-inline-form" style="margin-bottom:10px"><button type="button" class="btn-primary" id="btnAddTask">Add task</button></div>';
     if(!rows.length){
       h += '<p class="d-empty">No tasks recorded for this change.</p>';
     } else {
       h += rows.map(function(t){
         var who = t.assignee_id ? window.NULLTickets.displayName(t.assignee_id) : "Unassigned";
-        return '<div class="d-row"><span>' + esc(t.title) + '</span><span class="dim">' + esc(t.status) + ' · ' + esc(who) + '</span></div>';
+        var opts = ["pending","in_progress","done","skipped"].map(function(s){
+          return '<option value="' + s + '"' + (t.status === s ? ' selected' : '') + '>' + TASK_STATUS_LABELS[s] + '</option>';
+        }).join("");
+        return '<div class="d-row"><span>' + esc(t.title) + (t.description ? '<br><span class="dim">' + esc(t.description) + '</span>' : '') + '</span>' +
+          '<span class="dim">' + esc(who) + ' · <select class="task-status" data-id="' + esc(t.id) + '" aria-label="Task status">' + opts + '</select> ' +
+          '<button type="button" class="btn-ghost task-del" data-id="' + esc(t.id) + '" data-title="' + esc(t.title) + '">Remove</button></span></div>';
       }).join("");
     }
     section.innerHTML = h;
+    var addBtn = $("btnAddTask");
+    if(addBtn) addBtn.addEventListener("click", openAddTaskDialog);
+    section.querySelectorAll(".task-status").forEach(function(sel){
+      sel.addEventListener("change", function(){
+        var tid = sel.getAttribute("data-id");
+        var v = sel.value;
+        window.NULLTickets.updateChangeTask(apiRecordUuid, tid, {status: v}).then(function(){ return apiReloadChange(); })
+          .then(function(){ toast("Task marked " + TASK_STATUS_LABELS[v] + "."); })
+          .catch(function(err){ toast("Could not update the task: " + window.NULLTickets.errMessage(err)); });
+      });
+    });
+    section.querySelectorAll(".task-del").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var tid = btn.getAttribute("data-id");
+        var title = btn.getAttribute("data-title") || "Task";
+        window.NULLTickets.deleteChangeTask(apiRecordUuid, tid).then(function(){ return apiReloadChange(); })
+          .then(function(){ toast("Task \"" + title + "\" removed."); })
+          .catch(function(err){ toast("Could not remove the task: " + window.NULLTickets.errMessage(err)); });
+      });
+    });
   }
   function apiWireChangeButtons(){
     apiCloneReplace("btnAssign", apiOpenRecordAssign);
@@ -1985,6 +2186,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         .then(function(){ toast("Risk escalated to " + window.NULLTickets.cap(next) + "."); })
         .catch(function(err){ toast("Could not escalate: " + window.NULLTickets.errMessage(err)); });
     });
+    apiCloneReplace("btnRollback", function(){
+      window.NULLTickets.rollbackChange(apiRecordUuid).then(function(){ return apiReloadChange(); })
+        .then(function(){ toast("Change " + apiChange.number + " rolled back."); })
+        .catch(function(err){ toast("Could not roll back: " + window.NULLTickets.errMessage(err)); });
+    });
+    apiCloneReplace("btnRejectChange", function(){ openRejectChangeDialog(); });
     var next = apiChangeNextStep();
     var resBtn = $("btnResolve");
     if(next){
@@ -2015,7 +2222,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         b.addEventListener("click", function(){
           var v = b.getAttribute("data-status");
           closeMenu();
-          window.NULLTickets.updateChange(apiRecordUuid, {status: v}).then(function(){ return apiReloadChange(); })
+          /* Rolling back goes through the dedicated endpoint, not a
+             plain status PATCH, so the backend records it as a
+             rollback. Every other move is a PATCH status change. */
+          var p = (v === "rolled_back")
+            ? window.NULLTickets.rollbackChange(apiRecordUuid)
+            : window.NULLTickets.updateChange(apiRecordUuid, {status: v});
+          p.then(function(){ return apiReloadChange(); })
             .then(function(){ toast("Change " + apiChange.number + " is now " + window.NULLTickets.changeStatusLabel(v) + "."); })
             .catch(function(err){ toast("Could not update status: " + window.NULLTickets.errMessage(err)); });
         });
