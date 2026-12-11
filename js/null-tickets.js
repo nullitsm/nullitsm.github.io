@@ -359,6 +359,14 @@
   function listChanges() {
     return req(API + "/changes");
   }
+  function listChangeApprovers() {
+    return req(API + "/changes/approvers").then(function (rows) {
+      rememberPeople((rows || []).map(function (u) {
+        return { user_id: u.id, full_name: u.full_name };
+      }));
+      return rows || [];
+    });
+  }
   function createChange(body) {
     return req(API + "/changes", { method: "POST", body: body });
   }
@@ -552,7 +560,11 @@
       typeKey: String(c.type || "normal").toLowerCase(),
       status: st,
       statusLabel: changeStatusLabel(st),
-      cab: "\u2014", // the backend has no CAB-approval flag on a change
+      cab: true, // every submitted backend change goes through assigned approval
+      assignedApproverIds: c.assigned_approver_ids || [],
+      approvalQuorum: c.approval_quorum || 1,
+      approvalsReceived: c.approvals_received || 0,
+      pendingApproverIds: c.pending_approver_ids || [],
       when: when ? fmtDateTime(when) : "TBD",
       desc: c.description || "",
       created: c.created_at,
@@ -1834,6 +1846,7 @@
   NS.linkKnownError = linkKnownError;
   NS.unlinkKnownError = unlinkKnownError;
   NS.listChanges = listChanges;
+  NS.listChangeApprovers = listChangeApprovers;
   NS.getChangeByNumber = getChangeByNumber;
   NS.createChange = createChange;
   NS.submitChange = submitChange;
