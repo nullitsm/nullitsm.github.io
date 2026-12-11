@@ -2079,6 +2079,7 @@
     var searchText = "";
     var selectedId = null;
     var editingId = null;
+    var editingEscalation = null; /* stored config snapshot for the open form */
     var pendingDelete = null; /* group awaiting delete confirmation */
     var demoMode = false; /* true with no backend: groups live in this browser only */
 
@@ -2156,6 +2157,16 @@
       setText("gdManager", g.manager_id ? displayName(g.manager_id) : "No manager assigned.");
       setText("gdCats", (g.supported_categories || []).join(", ") || "All categories");
       setText("gdStatus", g.is_active ? "Active" : "Inactive");
+      var escCfg = g.escalation_config || {};
+      if (escCfg.escalate_to_group_id) {
+        var target = list.filter(function (x) { return String(x.id) === String(escCfg.escalate_to_group_id); })[0];
+        setText("gdEscalation",
+          "After " + escCfg.sla_breach_minutes + " minutes in SLA breach, tickets move to " +
+          (target ? target.name : "a group that no longer exists") + "." +
+          (demoMode ? " Demo groups never escalate; there is no backend sweep in demo." : ""));
+      } else {
+        setText("gdEscalation", "Off. Breached tickets stay in this group.");
+      }
       var editBtn = $("gdEdit");
       if (editBtn) editBtn.hidden = !(demoMode || hasPerm("assignment_groups.update"));
       var toggleBtn = $("gdToggle");
@@ -2225,10 +2236,11 @@
       box.textContent = "Loading workload…";
       groupWorkload(id).then(function (w) {
         var parts = [];
-        if (w && typeof w.open_tickets === "number") parts.push(w.open_tickets + " open tickets");
-        if (w && typeof w.unassigned === "number") parts.push(w.unassigned + " unassigned");
-        if (w && w.by_priority) Object.keys(w.by_priority).forEach(function (k) { parts.push(cap(k) + ": " + w.by_priority[k]); });
-        if (w && w.by_member) Object.keys(w.by_member).forEach(function (k) { parts.push(displayName(k) + ": " + w.by_member[k]); });
+        if (w && typeof w.open === "number") parts.push(w.open + " open tickets");
+        if (w && typeof w.unassigned_in_group === "number") parts.push(w.unassigned_in_group + " unassigned in group");
+        if (w && typeof w.high_priority === "number") parts.push(w.high_priority + " high priority");
+        if (w && typeof w.overdue === "number") parts.push(w.overdue + " overdue");
+        if (w && typeof w.member_count === "number") parts.push(w.member_count + " members");
         box.textContent = parts.length ? parts.join(" · ") : "No open tickets.";
       }).catch(function () { box.textContent = "Workload unavailable."; });
     }
@@ -2269,6 +2281,30 @@
       }
       var act = $("gActive");
       if (act) act.checked = g ? !!g.is_active : true;
+      var escTarget = $("gEscTarget");
+      var escMinutes = $("gEscMinutes");
+      var escCfg = (g && g.escalation_config) || {};
+      editingEscalation = escCfg;
+      if (escTarget) {
+        escTarget.innerHTML = '<option value="">No group escalation</option>';
+        list.forEach(function (x) {
+          if (g && String(x.id) === String(g.id)) return;
+          if (!x.is_active) return;
+          var o = document.createElement("option");
+          o.value = x.id;
+          o.textContent = x.name;
+          escTarget.appendChild(o);
+        });
+        escTarget.value = escCfg.escalate_to_group_id || "";
+        /* Changing escalation needs its own permission in API mode;
+           the backend enforces it, the disabled state just says so
+           before save. Demo stores the setting locally. */
+        escTarget.disabled = !demoMode && !hasPerm("assignment_groups.manage_escalations");
+      }
+      if (escMinutes) {
+        escMinutes.value = escCfg.sla_breach_minutes != null ? escCfg.sla_breach_minutes : "";
+        escMinutes.disabled = !demoMode && !hasPerm("assignment_groups.manage_escalations");
+      }
       wrap.classList.add("open");
       if (name) name.focus();
     }
@@ -2311,6 +2347,18 @@
       var cats = [];
       var catsBox = $("gCats");
       if (catsBox) Array.prototype.forEach.call(catsBox.querySelectorAll("input[type=checkbox]:checked"), function (cb) { cats.push(cb.value); });
+      var escTargetId = (($("gEscTarget") || {}).value || "") || null;
+      var escMinutesRaw = (($("gEscMinutes") || {}).value || "").trim();
+      var escalationConfig = {};
+      if (escTargetId || escMinutesRaw) {
+        var escMinutes = Number(escMinutesRaw);
+        if (!escTargetId || !escMinutesRaw || !isFinite(escMinutes) ||
+            Math.floor(escMinutes) !== escMinutes || escMinutes < 0 || escMinutes > 43200) {
+          toast("Escalation needs a target group and whole breach minutes between 0 and 43200, or neither.");
+          return;
+        }
+        escalationConfig = { sla_breach_minutes: escMinutes, escalate_to_group_id: escTargetId };
+      }
       var body = {
         name: name,
         description: (($("gDesc") || {}).value || "").trim(),
@@ -2318,6 +2366,13 @@
         supported_categories: cats,
         is_active: ($("gActive") || {}).checked !== false,
       };
+      /* Send escalation_config only when it changed, so editing a
+         group without the manage-escalations permission still works
+         and legacy stored values are never silently rewritten. */
+      var prevEsc = editingEscalation || {};
+      if (JSON.stringify(escalationConfig) !== JSON.stringify(prevEsc)) {
+        body.escalation_config = escalationConfig;
+      }
       var p;
       if (demoMode) {
         var now = new Date().toISOString();
@@ -2329,11 +2384,13 @@
           g.description = body.description;
           g.manager_id = null;
           g.supported_categories = cats;
+          g.escalation_config = escalationConfig;
           g.is_active = body.is_active;
           g.updated_at = now;
         } else {
           g = { id: "demo-" + Math.random().toString(36).slice(2, 10), name: name,
             description: body.description, manager_id: null, supported_categories: cats,
+            escalation_config: escalationConfig,
             is_active: body.is_active, created_at: now, updated_at: now };
           demoGroups.unshift(g);
         }
