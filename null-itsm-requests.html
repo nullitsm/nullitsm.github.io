@@ -479,8 +479,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <div class="qa-list">
             <a class="qa" href="null-itsm-service-catalog.html"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>Create Request<span class="arrow">&rarr;</span></a>
             <a class="qa" href="#my-requests"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v17H5z"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg></span>My Requests<span class="arrow">&rarr;</span></a>
-            <button class="qa" type="button" data-toast="No requests are awaiting approval."><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg></span>Request Approvals<span class="count" id="approvalCount">0</span></button>
-            <button class="qa" type="button" data-toast="No active escalations."><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/></svg></span>Escalations<span class="arrow">&rarr;</span></button>
+            <button class="qa" type="button" data-toast="Request approvals are not connected on this screen yet. Approvals live on the catalog request record."><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg></span>Request Approvals<span class="count" id="approvalCount">0</span></button>
+            <button class="qa" type="button" data-toast="Escalations are not connected on this screen yet. Use the ticket queue to escalate work."><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/></svg></span>Escalations<span class="arrow">&rarr;</span></button>
             <a class="qa" href="null-itsm-service-catalog.html"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></svg></span>Service Catalog<span class="arrow">&rarr;</span></a>
           </div>
         </section>
@@ -577,7 +577,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function updateStats(){
     var open=requests.filter(function(r){ return r.status!=='Resolved'; }).length;
     var prog=requests.filter(function(r){ return r.status==='In Progress'; }).length;
-    var res=requests.filter(function(r){ return r.status==='Resolved'; }).length;
+    var cutoff=Date.now()-30*86400000;
+    var res=requests.filter(function(r){ return r.status==='Resolved' && (!r.updatedTs || r.updatedTs>=cutoff); }).length;
     var resolved=requests.filter(function(r){ return r.status==='Resolved' && r.submittedTs && r.updatedTs && r.updatedTs>=r.submittedTs; });
     var avg='\u2014';
     if(resolved.length){
@@ -590,7 +591,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var kpiAvg=document.getElementById('kpiAvg'); if(kpiAvg) kpiAvg.innerHTML=avg==='\u2014'?'&mdash;':avg+'<small> days</small>';
     var pill=document.getElementById('reqCountPill'); if(pill) pill.textContent=requests.length;
     var head=document.getElementById('myReqCount'); if(head) head.textContent=requests.length;
-    var appr=document.getElementById('approvalCount'); if(appr) appr.textContent='0';
+    var appr=document.getElementById('approvalCount'); if(appr) appr.textContent='\u2014';
   }
   // Status filter + search (table search and top-bar search both filter)
   var statusSel=document.getElementById('statusFilter');
@@ -637,6 +638,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
     apiMode = true;
+    var dn=document.querySelector('.demo-note');
+    if(dn) dn.textContent='Live service requests from your organization. Catalog orders appear here once catalog ordering is connected.';
+    window.NULLTickets.me().catch(function(){});
     window.NULLTickets.listTickets({limit: 500}).then(function(rows){
       requests = (rows || []).filter(function(t){ return t.request_type === "service_request"; }).map(function(t){
         return {id: t.number, uuid: t.id, title: t.title, cat: t.category || "General",

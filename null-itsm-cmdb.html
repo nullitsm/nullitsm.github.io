@@ -497,6 +497,10 @@ function saveCIs(){
   try{ localStorage.setItem(CMDB_STORE_KEY, JSON.stringify({version: CMDB_STORE_VERSION, items: CIS})); }catch(e){}
 }
 var CIS = loadCIs();
+var apiMode = false;
+var RELROWS = [];
+function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 var RELS = {}; /* no mapped relationships yet — added CIs start with none */
 var TABS = [
   {key:"assets", label:"Assets"}, {key:"applications", label:"Applications"},
@@ -505,13 +509,13 @@ var TABS = [
 ];
 /* Tree counts are computed from the register in renderTree() — no hardcoded totals. */
 var TREE = [
-  {label:"Endpoints", depth:1, types:null},
-  {label:"Laptops", depth:2, types:["Laptop"]},
-  {label:"Desktops", depth:2, types:["Desktop"]},
+  {label:"Workstations", depth:1, types:["Workstation","Laptop","Desktop"]},
   {label:"Servers", depth:1, types:["Server"]},
-  {label:"Network", depth:1, types:["Firewall","Printer"]},
+  {label:"Network", depth:1, types:["Network Device","Firewall","Printer"]},
   {label:"Software", depth:1, types:["Application"]},
-  {label:"Facilities", depth:1, types:["Facility"]}
+  {label:"Services", depth:1, types:["Service"]},
+  {label:"Databases", depth:1, types:["Database"]},
+  {label:"Other", depth:1, types:["Other","Facility"]}
 ];
 function treeCount(n){
   if(!n.types) return CIS.length;
@@ -652,7 +656,9 @@ function flashNote(msg){
 function renderTabs(){
   var el = document.getElementById('tabs'); var html='';
   TABS.forEach(function(t){
-    var n = CIS.filter(function(c){return c.tab===t.key;}).length;
+    var n = t.key==="relationships" ? RELROWS.length
+      : t.key==="lifecycle" ? CIS.filter(function(c){return c.status==="Retired"||c.status==="Disposed";}).length
+      : CIS.filter(function(c){return c.tab===t.key;}).length;
     html += '<button type="button" role="tab" class="tab" data-tab="'+t.key+'" aria-selected="'+(state.tab===t.key)+'">'+t.label+' <span class="cnt">('+n+')</span></button>';
   });
   el.innerHTML = html;
@@ -676,7 +682,10 @@ function renderTree(){
   });
 }
 function filtered(){
-  var rows = CIS.filter(function(c){ return c.tab===state.tab; });
+  var rows;
+  if(state.tab === "relationships"){ rows = RELROWS.slice(); }
+  else if(state.tab === "lifecycle"){ rows = CIS.filter(function(c){ return c.status==="Retired" || c.status==="Disposed"; }); }
+  else { rows = CIS.filter(function(c){ return c.tab===state.tab; }); }
   if(state.treeTypes){ rows = rows.filter(function(c){ return state.treeTypes.indexOf(c.type)>-1; }); }
   var q = state.search.trim().toLowerCase();
   if(q){ rows = rows.filter(function(c){ return (c.name+' '+c.type+' '+c.owner+' '+c.status).toLowerCase().indexOf(q)>-1; }); }
@@ -691,13 +700,13 @@ function renderTable(){
   var pageRows = rows.slice(start, start+PAGE_SIZE);
   var body = document.getElementById('ciBody'); var html='';
   pageRows.forEach(function(c, i){
-    var nameHtml = c.name.replace(' → ', ' <span class="rel-arrow">→</span> ');
-    html += '<tr data-idx="'+CIS.indexOf(c)+'" class="'+(state.selected===c.name?'selected':'')+'" tabindex="0">'
+    var nameHtml = esc(c.name).replace(' \u2192 ', ' <span class="rel-arrow">\u2192</span> ');
+    html += '<tr data-idx="'+rows.indexOf(c)+'" class="'+(state.selected===c.name?'selected':'')+'" tabindex="0">'
       + '<td data-l="CI Name"><span class="ci-name">'+nameHtml+'</span></td>'
-      + '<td data-l="CI Type" style="white-space:nowrap">'+c.type+'</td>'
-      + '<td data-l="Environment" style="white-space:nowrap">'+c.env+'</td>'
-      + '<td data-l="Owner" style="white-space:nowrap">'+(c.owner||'—')+'</td>'
-      + '<td data-l="Status"><span class="'+statusClass(c.status)+'">'+c.status+'</span></td></tr>';
+      + '<td data-l="CI Type" style="white-space:nowrap">'+esc(c.type)+'</td>'
+      + '<td data-l="Environment" style="white-space:nowrap">'+esc(c.env)+'</td>'
+      + '<td data-l="Owner" style="white-space:nowrap">'+esc(c.owner||'\u2014')+'</td>'
+      + '<td data-l="Status"><span class="'+statusClass(c.status)+'">'+esc(c.status)+'</span></td></tr>';
   });
   body.innerHTML = html;
   document.getElementById('emptyState').hidden = rows.length>0;
@@ -707,7 +716,7 @@ function renderTable(){
   pg.innerHTML = ph;
   pg.querySelectorAll('[data-page]').forEach(function(b){ b.addEventListener('click', function(){ state.page=parseInt(b.getAttribute('data-page'),10); renderTable(); }); });
   body.querySelectorAll('tr').forEach(function(tr){
-    function open(){ var c = CIS[parseInt(tr.getAttribute('data-idx'),10)]; openDrawer(c); renderTable(); }
+    function open(){ var c = rows[parseInt(tr.getAttribute('data-idx'),10)]; if(c) openDrawer(c); renderTable(); }
     tr.addEventListener('click', open);
     tr.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
   });
@@ -722,21 +731,58 @@ function openDrawer(c){
   var st = document.getElementById('dStatus'); st.textContent = c.status; st.className = 'val ' + statusClass(c.status);
   var rels = RELS[c.name] || [];
   var rh = '';
-  if(rels.length){ rels.forEach(function(r){ rh += '<span class="relchip">'+r[0]+'</span><span class="relverb">'+r[1]+'</span><span class="relchip">'+r[2]+'</span>'; }); }
-  else { rh = '<span style="color:var(--dim)">No mapped dependencies for this item in this view. Open the Relationships tab to see the dependency register.</span>'; }
+  if(rels.length){ rels.forEach(function(r){
+    rh += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><span class="relchip">'+esc(r[0])+'</span><span class="relverb">'+esc(r[1])+'</span><span class="relchip">'+esc(r[2])+'</span>'
+      + (apiMode && r[3] ? '<button type="button" data-del-rel="'+esc(r[3])+'" style="font:inherit;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer">Remove</button>' : '')
+      + '</div>'; }); }
+  else { rh = '<span style="color:var(--dim)">No mapped dependencies for this item yet.</span>'; }
+  if(apiMode && c.id){
+    var others = CIS.filter(function(x){ return x.id && x.id !== c.id; });
+    rh += '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+      + '<select id="relType" aria-label="Relationship type" style="font:inherit;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)">'
+      + ["depends_on","runs_on","hosts","connects_to","uses","manages"].map(function(v){ return '<option value="'+v+'">'+v.replace(/_/g," ")+'</option>'; }).join('')
+      + '</select><select id="relTarget" aria-label="Related configuration item" style="font:inherit;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)">'
+      + (others.length ? others.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>'; }).join('') : '<option value="">No other CIs yet</option>')
+      + '</select><button type="button" id="relAdd" style="font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border:0;border-radius:6px;background:var(--purple,#97ba9c);color:#fff;cursor:pointer">Add relationship</button>'
+      + '<button type="button" id="ciDelete" style="font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer">Delete CI</button></div>';
+  }
   document.getElementById('dRels').innerHTML = rh;
+  document.querySelectorAll('[data-del-rel]').forEach(function(b){
+    b.addEventListener('click', function(){
+      window.NULLTickets.deleteCmdbRelationship(b.getAttribute('data-del-rel')).then(function(){
+        flashNote('Relationship removed.'); return loadApiCis();
+      }).catch(function(err){ flashNote('Could not remove relationship: ' + window.NULLTickets.errMessage(err)); });
+    });
+  });
+  var relAdd = document.getElementById('relAdd');
+  if(relAdd) relAdd.addEventListener('click', function(){
+    var target = document.getElementById('relTarget').value;
+    if(!target){ flashNote('Add another configuration item first.'); return; }
+    window.NULLTickets.createCmdbRelationship(c.id, {
+      target_ci_id: target,
+      relationship_type: document.getElementById('relType').value
+    }).then(function(){ flashNote('Relationship added.'); return loadApiCis(); })
+      .catch(function(err){ flashNote('Could not add relationship: ' + window.NULLTickets.errMessage(err)); });
+  });
+  var ciDelete = document.getElementById('ciDelete');
+  if(ciDelete) ciDelete.addEventListener('click', function(){
+    window.NULLTickets.deleteCmdbItem(c.id).then(function(){
+      document.getElementById('drawer').hidden = true; state.selected = null;
+      flashNote('Configuration item deleted.'); return loadApiCis();
+    }).catch(function(err){ flashNote('Could not delete: ' + window.NULLTickets.errMessage(err)); });
+  });
   document.getElementById('drawer').hidden = false;
 }
 document.getElementById('drawerClose').addEventListener('click', function(){ document.getElementById('drawer').hidden = true; state.selected=null; renderTable(); });
 
 function renderStats(){
-  var laptops=CIS.filter(function(c){return c.type==="Laptop";}).length;
-  var desktops=CIS.filter(function(c){return c.type==="Desktop";}).length;
-  var apps=CIS.filter(function(c){return c.type==="Application";}).length;
-  var rels=CIS.filter(function(c){return c.tab==="relationships";}).length;
+  var laptops=CIS.filter(function(c){return ["Workstation","Laptop","Desktop"].indexOf(c.type)>-1;}).length;
+  var desktops=CIS.filter(function(c){return c.type==="Server";}).length;
+  var apps=CIS.filter(function(c){return ["Application","Service"].indexOf(c.type)>-1;}).length;
+  var rels=RELROWS.length;
   document.getElementById("statAll").textContent=CIS.length;
   document.getElementById("statEndpoints").textContent=laptops+desktops;
-  document.getElementById("statEndpointsNote").textContent="laptops "+laptops+" · desktops "+desktops;
+  document.getElementById("statEndpointsNote").textContent="workstations "+laptops+" \u00b7 servers "+desktops;
   document.getElementById("statApps").textContent=apps;
   document.getElementById("statRels").textContent=rels;
   var h=document.getElementById("treeAllLabel"); if(h) h.textContent="All CIs ("+CIS.length+")";
@@ -787,13 +833,91 @@ document.getElementById('ciForm').addEventListener('submit', function(e){
   e.preventDefault();
   var name = document.getElementById('fName').value.trim();
   if(!name){ document.getElementById('fErr').hidden = false; return; }
-  var ci = { name:name, type:document.getElementById('fType').value, tab:document.getElementById('fTab').value,
-    env:document.getElementById('fEnv').value, owner:document.getElementById('fOwner').value.trim(), status:document.getElementById('fStatus').value };
+  var typeLabel = document.getElementById('fType').value;
+  var env = document.getElementById('fEnv').value;
+  var owner = document.getElementById('fOwner').value.trim();
+  var statusLabel = document.getElementById('fStatus').value;
+  if(apiMode){
+    var typeMap = {"Laptop":"workstation","Desktop":"workstation","Server":"server","Firewall":"network_device",
+      "Printer":"network_device","Application":"application","Facility":"other"};
+    window.NULLTickets.createCmdbItem({
+      name: name, ci_type: typeMap[typeLabel] || "other",
+      status: {"Active":"active","In Use":"active","Retired":"retired"}[statusLabel] || "inactive",
+      attributes: {environment: env, owner_label: owner}
+    }).then(function(){
+      closeModal(); document.getElementById('fName').value=''; document.getElementById('fOwner').value='';
+      flashNote('Added ' + name + ' to the CMDB.');
+      return loadApiCis();
+    }).catch(function(err){ flashNote('Could not add CI: ' + window.NULLTickets.errMessage(err)); });
+    return;
+  }
+  var ci = { name:name, type:typeLabel, tab:document.getElementById('fTab').value,
+    env:env, owner:owner, status:statusLabel };
   CIS.push(ci); saveCIs(); state.tab = ci.tab; state.page = 1; state.search=''; document.getElementById('ciSearch').value='';
   closeModal(); document.getElementById('fName').value=''; document.getElementById('fOwner').value='';
   render(); openDrawer(ci); renderTable();
-  flashNote('Added '+ci.name+' to the '+ci.tab+' view for this session.');
+  flashNote('Added '+ci.name+' to the demo register in this browser. Sign in to save CIs to the live CMDB.');
 });
+
+/* ---- live CMDB ---- */
+var CI_TYPE_LABELS = {server:"Server", workstation:"Workstation", network_device:"Network Device",
+  application:"Application", service:"Service", database:"Database", other:"Other"};
+function mapCi(a){
+  var label = CI_TYPE_LABELS[a.ci_type] || a.ci_type || "Other";
+  var tab = (a.ci_type==="application"||a.ci_type==="service"||a.ci_type==="database") ? "applications"
+    : (a.ci_type==="workstation"||a.ci_type==="server"||a.ci_type==="network_device") ? "devices" : "assets";
+  var attrs = a.attributes || {};
+  return { id:a.id, name:a.name, type:label, tab:tab,
+    env: attrs.environment || "\u2014", owner: attrs.owner_label || "",
+    status: String(a.status||"active").replace(/_/g," ").replace(/\b\w/g, function(ch){ return ch.toUpperCase(); }) };
+}
+function loadApiCis(){
+  return window.NULLTickets.listCmdbItems().then(function(rows){
+    CIS = (rows || []).map(mapCi);
+    var byId = {}; CIS.forEach(function(c){ byId[c.id] = c; });
+    return Promise.all(CIS.map(function(c){
+      return window.NULLTickets.cmdbRelationships(c.id).catch(function(){ return []; });
+    })).then(function(lists){
+      var seen = {}; RELS = {}; RELROWS = [];
+      lists.forEach(function(list){
+        (list || []).forEach(function(r){
+          if(seen[r.id]) return; seen[r.id] = 1;
+          var src = byId[r.source_ci_id], tgt = byId[r.target_ci_id];
+          var verb = String(r.relationship_type||"").replace(/_/g," ");
+          var row = [src ? src.name : "Unknown CI", verb, tgt ? tgt.name : "Unknown CI", r.id];
+          if(src){ (RELS[src.name] = RELS[src.name] || []).push(row); }
+          if(tgt){ (RELS[tgt.name] = RELS[tgt.name] || []).push(row); }
+          RELROWS.push({ id:r.id, name:row[0] + " \u2192 " + row[2], type:verb,
+            tab:"relationships", env:"\u2014", owner:"", status:"Active" });
+        });
+      });
+      render();
+      var sel = CIS.filter(function(c){ return c.name === state.selected; })[0];
+      if(sel && !document.getElementById('drawer').hidden) openDrawer(sel);
+    });
+  });
+}
+var apiBootTries = 0;
+(function bootCmdbApi(){
+  if(!window.NULLTickets || !window.NULLTickets.whenReady){
+    if(++apiBootTries < 100) setTimeout(bootCmdbApi, 100);
+    return;
+  }
+  window.NULLTickets.whenReady(function(st){
+    if(st === 'api'){
+      apiMode = true;
+      if(window.NULLTickets.applyNavGating()) return;
+      window.NULLTickets.initBell();
+      window.NULLTickets.me().catch(function(){});
+      loadApiCis().catch(function(err){
+        flashNote('Could not load the CMDB: ' + window.NULLTickets.errMessage(err));
+      });
+    } else {
+      if(st === 'down') window.NULLTickets.showApiBanner('down');
+      if(st === 'signedout') window.NULLTickets.showApiBanner('signedout');
+    }
+  });
+})();
 </script>
 <script src="data:application/javascript;base64,LyogTlVMTCBJVFNNIOKAlCBzaGFyZWQgZGVtb25zdHJhdGlvbiBhdXRoZW50aWNhdGlvbiAoanMvYXV0aC5qcykKICAgRGVtb25zdHJhdGlvbiBvbmx5OiBzZXNzaW9uU3RvcmFnZS1iYXNlZCBjaGVjayBmb3IgdGhlIHN0YXRpYyBHaXRIdWIgUGFnZXMKICAgZGVwbG95bWVudC4gUmVhbCBhdXRoZW50aWNhdGlvbiByZXF1aXJlcyBhIHNlY3VyZSBiYWNrZW5kLgogICBTZXNzaW9uIGtleTogJ251bGwtaXRzbS1zZXNzaW9uJyDigJQgSlNPTiwgZS5nLiB7InVzZXIiOiJKYW1pYWggTWNRdWlsbGVyIn0gKi8KKGZ1bmN0aW9uICgpIHsKICB2YXIgS0VZID0gJ251bGwtaXRzbS1zZXNzaW9uJzsKICB2YXIgU0lHTklOID0gJ251bGwtaXRzbS1zaWduLWluLmh0bWwnOwoKICBmdW5jdGlvbiBnZXRTZXNzaW9uKCkgewogICAgdHJ5IHsKICAgICAgdmFyIHJhdyA9IHNlc3Npb25TdG9yYWdlLmdldEl0ZW0oS0VZKTsKICAgICAgaWYgKCFyYXcpIHJldHVybiBudWxsOwogICAgICB2YXIgcyA9IEpTT04ucGFyc2UocmF3KTsKICAgICAgcmV0dXJuIChzICYmIHMudXNlcikgPyBzIDogbnVsbDsKICAgIH0gY2F0Y2ggKGUpIHsgcmV0dXJuIG51bGw7IH0KICB9CgogIGZ1bmN0aW9uIHJlcXVpcmVBdXRoKCkgewogICAgaWYgKGRvY3VtZW50LmJvZHkgJiYgZG9jdW1lbnQuYm9keS5oYXNBdHRyaWJ1dGUoJ2RhdGEtcmVxdWlyZXMtYXV0aCcpICYmICFnZXRTZXNzaW9uKCkpIHsKICAgICAgd2luZG93LmxvY2F0aW9uLnJlcGxhY2UoU0lHTklOKTsKICAgICAgcmV0dXJuIGZhbHNlOwogICAgfQogICAgcmV0dXJuIHRydWU7CiAgfQoKICBmdW5jdGlvbiBzaWduT3V0KCkgewogICAgdHJ5IHsgc2Vzc2lvblN0b3JhZ2UucmVtb3ZlSXRlbShLRVkpOyB9IGNhdGNoIChlKSB7fQogICAgd2luZG93LmxvY2F0aW9uLnJlcGxhY2UoU0lHTklOKTsKICB9CgogIHdpbmRvdy5OdWxsQXV0aCA9IHsgZ2V0U2Vzc2lvbjogZ2V0U2Vzc2lvbiwgcmVxdWlyZUF1dGg6IHJlcXVpcmVBdXRoLCBzaWduT3V0OiBzaWduT3V0LCBLRVk6IEtFWSwgU0lHTklOOiBTSUdOSU4gfTsKCiAgLyogSW1tZWRpYXRlIGd1YXJkIOKAlCB0aGlzIHNjcmlwdCBsb2FkcyBqdXN0IGJlZm9yZSA8L2JvZHk+LCBzbyA8Ym9keT4gZXhpc3RzLiAqLwogIHJlcXVpcmVBdXRoKCk7CgogIC8qIEJhY2svZm9yd2FyZCBjYWNoZTogYSByZXN0b3JlZCBwYWdlIGFmdGVyIHNpZ24tb3V0IG11c3Qgbm90IHNob3cgcHJvdGVjdGVkIGNvbnRlbnQuICovCiAgd2luZG93LmFkZEV2ZW50TGlzdGVuZXIoJ3BhZ2VzaG93JywgZnVuY3Rpb24gKCkgeyByZXF1aXJlQXV0aCgpOyB9KTsKICBkb2N1bWVudC5hZGRFdmVudExpc3RlbmVyKCd2aXNpYmlsaXR5Y2hhbmdlJywgZnVuY3Rpb24gKCkgeyBpZiAoIWRvY3VtZW50LmhpZGRlbikgcmVxdWlyZUF1dGgoKTsgfSk7CiAgaWYgKGRvY3VtZW50LnJlYWR5U3RhdGUgPT09ICdsb2FkaW5nJykgewogICAgZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcignRE9NQ29udGVudExvYWRlZCcsIGZ1bmN0aW9uICgpIHsgcmVxdWlyZUF1dGgoKTsgfSk7CiAgfQp9KSgpOwo="></script>
 <script src="data:application/javascript;base64,LyogTlVMTCBJVFNNIOKAlCBzaGFyZWQgbmF2aWdhdGlvbiB3aXJpbmcgKGpzL25hdmlnYXRpb24uanMpCiAgIFdpcmVzIFtkYXRhLXNpZ24tb3V0XSBjb250cm9scyBhbmQgcmVmbGVjdHMgdGhlIHNpZ25lZC1pbiB1c2VyIGZyb20gdGhlCiAgIHNoYXJlZCBzZXNzaW9uIGludG8gdGhlIHRvcC1iYXIgdXNlciBjaGlwLiBNb2R1bGUgbGlua3MgYW5kIGFjdGl2ZQogICBoaWdobGlnaHRpbmcgbGl2ZSBpbiBlYWNoIHBhZ2UncyBzaWRlYmFyIG1hcmt1cCAodGhpcyBwYWdlOiBDTURCIGFjdGl2ZSkuICovCihmdW5jdGlvbiAoKSB7CiAgdmFyIFNJR05JTiA9ICdudWxsLWl0c20tc2lnbi1pbi5odG1sJzsKCiAgZnVuY3Rpb24gZ2V0U2Vzc2lvbigpIHsKICAgIGlmICh3aW5kb3cuTnVsbEF1dGgpIHJldHVybiB3aW5kb3cuTnVsbEF1dGguZ2V0U2Vzc2lvbigpOwogICAgdHJ5IHsKICAgICAgdmFyIHMgPSBKU09OLnBhcnNlKHNlc3Npb25TdG9yYWdlLmdldEl0ZW0oJ251bGwtaXRzbS1zZXNzaW9uJykgfHwgJ251bGwnKTsKICAgICAgcmV0dXJuIChzICYmIHMudXNlcikgPyBzIDogbnVsbDsKICAgIH0gY2F0Y2ggKGUpIHsgcmV0dXJuIG51bGw7IH0KICB9CgogIGZ1bmN0aW9uIGRvU2lnbk91dCgpIHsKICAgIGlmICh3aW5kb3cuTnVsbEF1dGgpIHsgd2luZG93Lk51bGxBdXRoLnNpZ25PdXQoKTsgcmV0dXJuOyB9CiAgICB0cnkgeyBzZXNzaW9uU3RvcmFnZS5yZW1vdmVJdGVtKCdudWxsLWl0c20tc2Vzc2lvbicpOyB9IGNhdGNoIChlKSB7fQogICAgd2luZG93LmxvY2F0aW9uLnJlcGxhY2UoU0lHTklOKTsKICB9CgogIGZ1bmN0aW9uIHdpcmUoKSB7CiAgICB2YXIgc2VzcyA9IGdldFNlc3Npb24oKTsKICAgIGlmIChzZXNzICYmIHNlc3MudXNlcikgewogICAgICB2YXIgY2hpcHMgPSBkb2N1bWVudC5xdWVyeVNlbGVjdG9yQWxsKCcjdXNlckNoaXAsIC51c2VyY2hpcCcpOwogICAgICBmb3IgKHZhciBpID0gMDsgaSA8IGNoaXBzLmxlbmd0aDsgaSsrKSB7CiAgICAgICAgdmFyIG5hbWVFbCA9IGNoaXBzW2ldLnF1ZXJ5U2VsZWN0b3IoJy53aG8gYicpOwogICAgICAgIGlmIChuYW1lRWwpIG5hbWVFbC50ZXh0Q29udGVudCA9IHNlc3MudXNlcjsKICAgICAgICB2YXIgYXYgPSBjaGlwc1tpXS5xdWVyeVNlbGVjdG9yKCcuYXZhdGFyJyk7CiAgICAgICAgaWYgKGF2KSB7CiAgICAgICAgICBhdi50ZXh0Q29udGVudCA9IHNlc3MudXNlci5zcGxpdCgvXHMrLykubWFwKGZ1bmN0aW9uICh3KSB7IHJldHVybiB3LmNoYXJBdCgwKTsgfSkuam9pbignJykuc2xpY2UoMCwgMikudG9VcHBlckNhc2UoKTsKICAgICAgICB9CiAgICAgIH0KICAgIH0KICAgIHZhciBvdXRzID0gZG9jdW1lbnQucXVlcnlTZWxlY3RvckFsbCgnW2RhdGEtc2lnbi1vdXRdJyk7CiAgICBmb3IgKHZhciBqID0gMDsgaiA8IG91dHMubGVuZ3RoOyBqKyspIHsKICAgICAgaWYgKG91dHNbal0uX19udWxsU2lnbk91dFdpcmVkKSBjb250aW51ZTsKICAgICAgb3V0c1tqXS5fX251bGxTaWduT3V0V2lyZWQgPSB0cnVlOwogICAgICBvdXRzW2pdLmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJywgZnVuY3Rpb24gKGV2KSB7CiAgICAgICAgaWYgKGV2KSBldi5wcmV2ZW50RGVmYXVsdCgpOwogICAgICAgIGRvU2lnbk91dCgpOwogICAgICB9KTsKICAgIH0KICB9CgogIGlmIChkb2N1bWVudC5yZWFkeVN0YXRlID09PSAnbG9hZGluZycpIHsKICAgIGRvY3VtZW50LmFkZEV2ZW50TGlzdGVuZXIoJ0RPTUNvbnRlbnRMb2FkZWQnLCB3aXJlKTsKICB9IGVsc2UgeyB3aXJlKCk7IH0KICB3aW5kb3cuYWRkRXZlbnRMaXN0ZW5lcigncGFnZXNob3cnLCB3aXJlKTsKfSkoKTsK"></script>
