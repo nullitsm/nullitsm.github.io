@@ -74,14 +74,14 @@ textarea{min-height:80px}
 </header>
 <nav class="global" aria-label="Endpoint console"><a href="null-endpoint-home-me.html">Home</a><a href="null-endpoint-configurations.html" class="on">Configurations</a><a href="null-endpoint-threats-patches.html">Threats and Patches</a><a href="null-endpoint-vulnerabilities.html">Vulnerabilities</a><a href="null-endpoint-deployment-policies.html">Deployment Policies</a><a href="null-endpoint-software-deployment.html">Software Deployment</a><a href="null-endpoint-os-deployment.html">OS Deployment</a><a href="null-endpoint-inventory.html">Inventory</a><a href="null-endpoint-dex.html">DEX</a><a href="null-endpoint-mdm.html">MDM</a><a href="null-endpoint-admin.html">Admin</a><a href="null-endpoint-role-admin.html">Role Admin</a><a href="null-endpoint-remote.html">Tools</a><a href="null-endpoint-agent.html">Agent</a><a href="null-endpoint-browser-security.html">Browsers</a><a href="null-endpoint-application-control.html">Application Control</a><a href="null-endpoint-privilege.html">Privilege</a><a href="null-endpoint-device-control.html">Device Control</a><a href="null-endpoint-dlp.html">Endpoint DLP</a><a href="null-endpoint-bitlocker.html">BitLocker</a><a href="null-endpoint-edr.html">EDR</a><a href="null-endpoint-ngav.html">NGAV</a><a href="null-endpoint-ztna.html">ZTNA</a><a href="null-endpoint-reports.html">Reports</a></nav>
 <div class="shell">
-<aside><h2>Configurations</h2><ul><li><button type="button" class="on" data-side="all">All Configurations</button></li><li><button type="button" class="" data-side="create">Create Configuration</button></li><li><button type="button" class="" data-side="profiles">Profiles</button></li><li><button type="button" class="" data-side="scripts">Script Repository</button></li></ul></aside>
+<aside><h2>Configurations</h2><ul><li><button type="button" class="on" data-side="all">All Configurations</button></li><li><button type="button" class="" data-side="create">Create Configuration</button></li><li><button type="button" class="" data-side="profiles">Profiles</button></li><li><button type="button" class="" data-side="scripts">Script Repository</button></li><li><button type="button" class="" data-side="kiosk">Kiosk Management</button></li><li><button type="button" class="" data-side="scope">User vs Computer</button></li><li><button type="button" class="" data-side="scheduling">Scheduling and Automation</button></li></ul></aside>
 <main>
 <div class="eyebrow">NULL Endpoint - Configurations</div>
 <h1>Configuration Management</h1>
-<p class="sub">Create, deploy, and monitor configurations and profiles for users and computers.</p>
-<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="all" aria-selected="true">All Configurations</button><button type="button" class="" role="tab" data-tab="create" aria-selected="false">Create</button><button type="button" class="" role="tab" data-tab="profiles" aria-selected="false">Profiles</button><button type="button" class="" role="tab" data-tab="scripts" aria-selected="false">Script Repository</button></div>
+<p class="sub">Create, deploy, schedule, and monitor configurations and profiles for users and computers, including kiosk mode.</p>
+<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="all" aria-selected="true">All Configurations</button><button type="button" class="" role="tab" data-tab="create" aria-selected="false">Create</button><button type="button" class="" role="tab" data-tab="profiles" aria-selected="false">Profiles</button><button type="button" class="" role="tab" data-tab="scripts" aria-selected="false">Script Repository</button><button type="button" class="" role="tab" data-tab="kiosk" aria-selected="false">Kiosk Management</button><button type="button" class="" role="tab" data-tab="scope" aria-selected="false">User vs Computer</button><button type="button" class="" role="tab" data-tab="scheduling" aria-selected="false">Scheduling and Automation</button></div>
 
-<div class="banners" data-tabs="all create profiles scripts">
+<div class="banners" data-tabs="all create profiles scripts kiosk scope scheduling">
 <div class="banner"><div class="lab">Draft</div><div class="big">0</div><div class="note">No draft configurations.</div></div>
 <div class="banner"><div class="lab">Approved</div><div class="big">0</div><div class="note">No approved configurations.</div></div>
 <div class="banner"><div class="lab">Applied</div><div class="big">0</div><div class="note">No applied configurations.</div></div>
@@ -115,6 +115,9 @@ textarea{min-height:80px}
 <p class="empty">No scripts in demo. The repository holds tested scripts for tasks that need custom logic, alongside the pre-defined configurations.</p>
 </div>
 
+<div class="panel" data-tabs="kiosk"><div class="head"><h3>Kiosk Management</h3><span class="badge">Design only, no kiosk assigned</span></div><p class="note">A kiosk profile locks a device to one application or an allowlisted set, hides the rest of the system, and resets between users. No demo device is in kiosk mode.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="cfg-kiosk" aria-label="Search"><select data-filter-select="cfg-kiosk" data-filter-attr="data-km" aria-label="mode"><option value="">All</option><option value="single">Single-app</option><option value="multi">Multi-app</option><option value="shared">Shared</option></select><span class="note" data-count-for="cfg-kiosk"></span></div><table id="cfg-kiosk" data-sortable><thead><tr><th>Kiosk profile</th><th>Mode</th><th>Allowed applications</th><th>Reset rule</th><th>State</th></tr></thead><tbody><tr data-km="single"><td>Single-app kiosk</td><td>One application, full screen</td><td>One named application</td><td>Restart app on exit</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-km="multi"><td>Multi-app kiosk</td><td>Allowlisted set only</td><td>Named list, everything else hidden</td><td>Clear session on sign-out</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-km="shared"><td>Shared-device kiosk</td><td>Guest session, no personal data</td><td>Allowlisted set</td><td>Wipe session data between users</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="cfg-kiosk-dev" aria-label="Search"><span class="note" data-count-for="cfg-kiosk-dev"></span></div><table id="cfg-kiosk-dev" data-sortable><thead><tr><th>Device</th><th>Kiosk profile</th><th>State</th></tr></thead><tbody><tr><td>Mac workstation</td><td>None assigned</td><td>Not in kiosk mode</td></tr><tr><td>iPhone</td><td>None assigned</td><td>Not in kiosk mode</td></tr></tbody></table><form data-add-to="cfg-kiosk"><div class="formgrid"><div><label>Kiosk profile</label><input type="text" placeholder="Example: Lobby display" data-cell></div><div><label>Mode</label><select data-cell><option>Single-app</option><option>Multi-app</option><option>Shared</option></select></div><div><label>Allowed applications</label><input type="text" placeholder="Example: One named application" data-cell></div><div><label>Reset rule</label><input type="text" placeholder="Example: Restart app on exit" data-cell></div></div><p><button class="btn" type="submit">Add Profile (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: kiosk assignment needs the backend policy service. Nothing was assigned.">Assign Kiosk Profile (demo)</button></p></div>
+<div class="panel" data-tabs="scope"><div class="head"><h3>User vs Computer Scope</h3><span class="badge">Rule preview, nothing applied</span></div><p class="note">Computer-based configurations apply at the device level for every user. User-based configurations follow the account. When both set the same setting, the precedence rule below decides, and the losing value is reported instead of silently dropped.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="cfg-scope" aria-label="Search"><span class="note" data-count-for="cfg-scope"></span></div><table id="cfg-scope" data-sortable><thead><tr><th>Setting area</th><th>Computer-based</th><th>User-based</th><th>Precedence</th></tr></thead><tbody><tr><td>Security baseline</td><td>Enforced for all users</td><td>Cannot weaken</td><td>Computer wins</td></tr><tr><td>Drive mappings</td><td>Device-wide mappings</td><td>Per-user mappings</td><td>Merged, user wins on conflict</td></tr><tr><td>Application settings</td><td>Defaults for new users</td><td>Personal settings</td><td>User wins</td></tr><tr><td>Restrictions</td><td>Hard limits</td><td>Within computer limits</td><td>Most restrictive wins</td></tr></tbody></table><div class="formgrid"><div><label>Conflict preview</label><select data-d3-eval-for="cfg-scope-out"><option value="Rule preview: the computer-based value wins and the user-based value is reported as overridden. Deterministic rules, nothing applied.">Security setting set by both scopes</option><option value="Rule preview: mappings merge, and the user-based mapping wins where the same letter conflicts. Deterministic rules, nothing applied.">Drive mapping set by both scopes</option><option value="Rule preview: the most restrictive value wins. Deterministic rules, nothing applied.">Restriction set by both scopes</option></select></div></div><p class="note" id="cfg-scope-out" role="status"></p><form data-add-to="cfg-scope"><div class="formgrid"><div><label>Setting area</label><input type="text" placeholder="Example: Printers" data-cell></div><div><label>Computer-based</label><input type="text" placeholder="Example: Default printer" data-cell></div><div><label>User-based</label><input type="text" placeholder="Example: Personal printer" data-cell></div></div><p><button class="btn" type="submit">Add Rule (demo)</button></p></form></div>
+<div class="panel" data-tabs="scheduling"><div class="head"><h3>Scheduling and Automation</h3><span class="badge">Design only, nothing scheduled</span></div><p class="note">Configurations can deploy on a schedule, on a trigger such as enrollment or sign-in, or in stages across groups, with a retry rule and a rollback on failure. No schedule exists in demo.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="cfg-sched" aria-label="Search"><select data-filter-select="cfg-sched" data-filter-attr="data-tr" aria-label="trigger"><option value="">All</option><option value="time">Time</option><option value="event">Event</option><option value="stage">Staged</option></select><span class="note" data-count-for="cfg-sched"></span></div><table id="cfg-sched" data-sortable><thead><tr><th>Schedule</th><th>Trigger</th><th>Targets</th><th>Retry and rollback</th><th>State</th></tr></thead><tbody><tr data-tr="time"><td>Off-hours window</td><td>Weekly, Sunday 02:00</td><td>All managed endpoints (2)</td><td>Retry twice, roll back on failure</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-tr="event"><td>On enrollment</td><td>New device enrolled</td><td>Enrolling device</td><td>Retry on next check-in</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-tr="event"><td>On sign-in</td><td>User signs in</td><td>User-based configurations</td><td>Apply once per sign-in</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-tr="stage"><td>Staged rollout</td><td>Pilot group first, then all</td><td>Pilot, then remaining</td><td>Halt stage on failure rate</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="cfg-sched-run" aria-label="Search"><span class="note" data-count-for="cfg-sched-run"></span></div><table id="cfg-sched-run" data-sortable><thead><tr><th>Configuration</th><th>Next run</th><th>Last result</th></tr></thead><tbody><tr data-empty-row><td colspan="3">No records in demo.</td></tr></tbody></table><form data-add-to="cfg-sched"><div class="formgrid"><div><label>Schedule</label><input type="text" placeholder="Example: Monthly baseline" data-cell></div><div><label>Trigger</label><select data-cell><option>Time</option><option>Event</option><option>Staged</option></select></div><div><label>Targets</label><select data-cell><option>All managed endpoints (2)</option><option>Mac workstation</option><option>iPhone</option></select></div><div><label>Retry and rollback</label><input type="text" placeholder="Example: Retry twice" data-cell></div></div><p><button class="btn" type="submit">Add Schedule (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: scheduling needs the backend policy service. Nothing was scheduled.">Enable Schedule (demo)</button></p></div>
 <p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Compliant. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout pattern follows the approved home and login references, NULL branding only. </p>
 </main>
 </div>
@@ -125,41 +128,71 @@ textarea{min-height:80px}
 var toastEl=document.getElementById('toast'),timer=null;
 function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3000);}
 window.__toast=toast;
-document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var name=b.getAttribute('data-tab');
+function showTab(name){
   document.querySelectorAll('.tabs [data-tab]').forEach(function(x){var on=x.getAttribute('data-tab')===name;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-side')===name);});
   document.querySelectorAll('[data-tabs]').forEach(function(p){var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);p.style.display=tags.indexOf(name)>=0?'':'none';});
-});});
-document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-  var name=b.getAttribute('data-side');
-  document.querySelectorAll('[data-side-panel]').forEach(function(p){p.style.display=p.getAttribute('data-side-panel')===name?'':'none';});
-});});
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
+document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-side'));});});
+document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-goto'));});});
+function applyFilters(table){
+  var q='',sel=null,attr=null;
+  document.querySelectorAll('[data-filter-for="'+table.id+'"]').forEach(function(i){q=i.value.toLowerCase();});
+  document.querySelectorAll('[data-filter-select="'+table.id+'"]').forEach(function(s){sel=s.value;attr=s.getAttribute('data-filter-attr');});
+  var rows=Array.prototype.slice.call(table.querySelectorAll('tbody tr:not([data-empty-row])'));
+  var shown=0;
+  rows.forEach(function(r){
+    var ok=(!q||r.textContent.toLowerCase().indexOf(q)>=0)&&(!sel||r.getAttribute(attr)===sel);
+    r.style.display=ok?'':'none';if(ok)shown++;
+  });
+  document.querySelectorAll('[data-count-for="'+table.id+'"]').forEach(function(c){
+    c.textContent=rows.length?('Showing '+shown+' of '+rows.length+' demo rows'):'';
+  });
+  var empty=table.querySelector('[data-empty-row]');
+  if(empty)empty.style.display=rows.length?'none':'';
+  return shown;
+}
+document.querySelectorAll('[data-filter-for]').forEach(function(inp){
+  inp.addEventListener('input',function(){var t=document.getElementById(inp.getAttribute('data-filter-for'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('[data-filter-select]').forEach(function(s){
+  s.addEventListener('change',function(){var t=document.getElementById(s.getAttribute('data-filter-select'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('table[id]').forEach(applyFilters);
 document.querySelectorAll('table[data-sortable]').forEach(function(t){
-  var ths=t.querySelectorAll('thead th');var asc=true,last=-1;
-  ths.forEach(function(th,idx){th.addEventListener('click',function(){
-    var tb=t.querySelector('tbody');var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
+  var asc=true,last=-1;
+  t.querySelectorAll('thead th').forEach(function(th,idx){th.addEventListener('click',function(){
+    var tb=t.querySelector('tbody');
+    var rows=Array.prototype.slice.call(tb.querySelectorAll('tr:not([data-empty-row])'));
     asc=(last===idx)?!asc:true;last=idx;
     rows.sort(function(a,b){var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();var nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny))return asc?nx-ny:ny-nx;return asc?x.localeCompare(y):y.localeCompare(x);});
     rows.forEach(function(r){tb.appendChild(r);});
   });});
 });
-document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-  inp.addEventListener('input',function(){
-    var q=inp.value.toLowerCase();var tb=document.getElementById(inp.getAttribute('data-filter-for'));if(!tb)return;
-    tb.querySelectorAll('tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none';});
-  });
-});
 document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
-document.querySelectorAll('.wizard').forEach(function(w){
-  var steps=w.querySelectorAll('.wstep');var i=0;
-  function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
-  w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
-  w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
-  w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast('Demo only: no deployment was started. Nothing was changed on any device.');show(0);});});
-  show(0);
-});
+document.querySelectorAll('[data-demo-form]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();toast(f.getAttribute('data-demo-form'));});});
 var so=document.getElementById('signout');if(so)so.addEventListener('click',function(){toast('Demo only: sign out returns to the Endpoint login in the live home page.');});
+showTab('all');
+
+document.querySelectorAll('[data-add-to]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+ var t=document.getElementById(f.getAttribute('data-add-to'));if(!t)return;
+ var vals=[];f.querySelectorAll('[data-cell]').forEach(function(i){vals.push(i.value.trim()||'Not set');});
+ var tr=document.createElement('tr');
+ vals.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+ var td=document.createElement('td');td.innerHTML='<span class="badge gold">Demo, not saved</span>';tr.appendChild(td);
+ var empty=t.querySelector('[data-empty-row]');if(empty)empty.remove();
+ t.querySelector('tbody').appendChild(tr);f.reset();
+ toast('Demo only: row added in this page only. Nothing was saved or deployed.');});});
+document.querySelectorAll('.wizard').forEach(function(w){var steps=w.querySelectorAll('.wstep');var i=0;
+ function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});
+  w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
+ w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
+ w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
+ w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-finish'));show(0);});});
+ show(0);});
+
+document.querySelectorAll('[data-d3-eval-for]').forEach(function(s){function upd(){var o=document.getElementById(s.getAttribute('data-d3-eval-for'));if(o)o.textContent=s.value;}s.addEventListener('change',upd);upd();});
 })();
 </script>
 

@@ -74,14 +74,14 @@ textarea{min-height:80px}
 </header>
 <nav class="global" aria-label="Endpoint console"><a href="null-endpoint-home-me.html">Home</a><a href="null-endpoint-configurations.html">Configurations</a><a href="null-endpoint-threats-patches.html">Threats and Patches</a><a href="null-endpoint-vulnerabilities.html">Vulnerabilities</a><a href="null-endpoint-deployment-policies.html">Deployment Policies</a><a href="null-endpoint-software-deployment.html" class="on">Software Deployment</a><a href="null-endpoint-os-deployment.html">OS Deployment</a><a href="null-endpoint-inventory.html">Inventory</a><a href="null-endpoint-dex.html">DEX</a><a href="null-endpoint-mdm.html">MDM</a><a href="null-endpoint-admin.html">Admin</a><a href="null-endpoint-role-admin.html">Role Admin</a><a href="null-endpoint-remote.html">Tools</a><a href="null-endpoint-agent.html">Agent</a><a href="null-endpoint-browser-security.html">Browsers</a><a href="null-endpoint-application-control.html">Application Control</a><a href="null-endpoint-privilege.html">Privilege</a><a href="null-endpoint-device-control.html">Device Control</a><a href="null-endpoint-dlp.html">Endpoint DLP</a><a href="null-endpoint-bitlocker.html">BitLocker</a><a href="null-endpoint-edr.html">EDR</a><a href="null-endpoint-ngav.html">NGAV</a><a href="null-endpoint-ztna.html">ZTNA</a><a href="null-endpoint-reports.html">Reports</a></nav>
 <div class="shell">
-<aside><h2>Deployment</h2><ul><li><button type="button" class="on" data-side="packages">Packages</button></li><li><button type="button" class="" data-side="templates">Templates</button></li><li><button type="button" class="" data-side="repository">Repository</button></li><li><button type="button" class="" data-side="deploy">Deploy</button></li></ul><h2>Related</h2><ul><li><a href="null-endpoint-os-deployment.html">OS Deployment</a></li><li><a href="null-endpoint-deployment-policies.html">Deployment Policies</a></li></ul></aside>
+<aside><h2>Deployment</h2><ul><li><button type="button" class="on" data-side="packages">Packages</button></li><li><button type="button" class="" data-side="templates">Templates</button></li><li><button type="button" class="" data-side="repository">Repository</button></li><li><button type="button" class="" data-side="deploy">Deploy</button></li><li><button type="button" class="" data-side="selfservice">Self-Service Portal</button></li><li><button type="button" class="" data-side="mobileapps">Mobile App Distribution</button></li></ul><h2>Related</h2><ul><li><a href="null-endpoint-os-deployment.html">OS Deployment</a></li><li><a href="null-endpoint-deployment-policies.html">Deployment Policies</a></li></ul></aside>
 <main>
 <div class="eyebrow">NULL Endpoint - Software Deployment</div>
 <h1>Software Deployment</h1>
-<p class="sub">Packages, templates, repositories, scheduling, and deployment with pre and post steps.</p>
-<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="packages" aria-selected="true">Packages</button><button type="button" class="" role="tab" data-tab="templates" aria-selected="false">Templates</button><button type="button" class="" role="tab" data-tab="repository" aria-selected="false">Repository</button><button type="button" class="" role="tab" data-tab="deploy" aria-selected="false">Deploy</button></div>
+<p class="sub">Packages, templates, repositories, self-service publishing, mobile app distribution, scheduling, and deployment with pre and post steps.</p>
+<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="packages" aria-selected="true">Packages</button><button type="button" class="" role="tab" data-tab="templates" aria-selected="false">Templates</button><button type="button" class="" role="tab" data-tab="repository" aria-selected="false">Repository</button><button type="button" class="" role="tab" data-tab="deploy" aria-selected="false">Deploy</button><button type="button" class="" role="tab" data-tab="selfservice" aria-selected="false">Self-Service Portal</button><button type="button" class="" role="tab" data-tab="mobileapps" aria-selected="false">Mobile App Distribution</button></div>
 
-<div class="banners" data-tabs="packages templates repository deploy">
+<div class="banners" data-tabs="packages templates repository deploy selfservice mobileapps">
 <div class="banner"><div class="lab">Packages</div><div class="big">0</div><div class="note">No packages in demo.</div></div>
 <div class="banner"><div class="lab">Templates</div><div class="big">0</div><div class="note">No templates in demo.</div></div>
 <div class="banner"><div class="lab">Deployments</div><div class="big">0</div><div class="note">No deployments in demo.</div></div>
@@ -96,7 +96,7 @@ textarea{min-height:80px}
 <div class="panel" data-tabs="templates">
 <div class="head"><h3>Application Templates</h3><span class="badge">Pre-defined templates</span></div>
 <p class="empty">No templates in demo. Templates pre-fill install and uninstall switches so a package can be created quickly, and can auto-update when a new template version is available.</p>
-</div>
+<div class="head"><h3>Template Catalog</h3><span class="badge">Demo defaults</span></div><p class="note">A template records the silent install and uninstall switches, detection rule, and restart behavior for a common application type, so a package starts from tested settings instead of a blank form. No template is connected to a publisher catalog in this preview.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="sw-tpl" aria-label="Search"><select data-filter-select="sw-tpl" data-filter-attr="data-plat" aria-label="platform"><option value="">All</option><option value="macos">macOS</option><option value="windows">Windows</option><option value="linux">Linux</option><option value="ios">iOS</option></select><span class="note" data-count-for="sw-tpl"></span></div><table id="sw-tpl" data-sortable><thead><tr><th>Template</th><th>Platform</th><th>Install switch pattern</th><th>Detection rule</th><th>State</th></tr></thead><tbody><tr data-plat="macos"><td>Standard macOS app</td><td>macOS</td><td>Package installer, silent</td><td>App bundle present with version check</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-plat="windows"><td>Standard Windows app</td><td>Windows</td><td>Silent install, no restart</td><td>Registry uninstall entry with version check</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-plat="windows"><td>Windows installer package</td><td>Windows</td><td>Quiet mode, restart suppressed</td><td>Product code present</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-plat="linux"><td>Linux package</td><td>Linux</td><td>Package manager, non-interactive</td><td>Package database version check</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-plat="ios"><td>Managed mobile app</td><td>iOS</td><td>Managed install, remove with profile</td><td>Managed app inventory report</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-add-to="sw-tpl"><div class="formgrid"><div><label>Template name</label><input type="text" placeholder="Example: Standard design app" data-cell></div><div><label>Platform</label><select data-cell><option>macOS</option><option>Windows</option><option>Linux</option><option>iOS</option></select></div><div><label>Install switch pattern</label><input type="text" placeholder="Example: Silent, no restart" data-cell></div><div><label>Detection rule</label><input type="text" placeholder="Example: Version check" data-cell></div></div><p><button class="btn" type="submit">Add Template (demo)</button></p></form></div>
 <div class="panel" data-tabs="repository">
 <div class="head"><h3>Software Repository</h3><span class="badge">Network share and HTTP</span></div>
 <p class="empty">No repository data in demo. Packages are stored in a central repository and reused across deployments. A network share repository serves local agents and an HTTP repository serves remote agents.</p>
@@ -114,6 +114,8 @@ textarea{min-height:80px}
 <p class="note">Demo only: no deployment is started from this preview. Software metering, usage, and license optimization are future reports, not built here.</p>
 </div>
 
+<div class="panel" data-tabs="selfservice"><div class="head"><h3>Self-Service Portal</h3><span class="badge">Design only, nothing published</span></div><p class="note">Approved applications and tested patches can be published to a self-service catalog that users install on request, with approval where the category requires it. Nothing is published in demo and no user request exists.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="sw-self" aria-label="Search"><select data-filter-select="sw-self" data-filter-attr="data-cat" aria-label="category"><option value="">All</option><option value="app">Application</option><option value="patch">Patch</option><option value="tool">Tool</option></select><span class="note" data-count-for="sw-self"></span></div><table id="sw-self" data-sortable><thead><tr><th>Catalog item</th><th>Category</th><th>Approval</th><th>Install window</th><th>State</th></tr></thead><tbody><tr data-cat="app"><td>Standard office suite (example)</td><td>Application</td><td>None, pre-approved</td><td>Any time</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-cat="app"><td>Design tool (example)</td><td>Application</td><td>Manager approval</td><td>Any time</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-cat="patch"><td>Tested security updates</td><td>Patch</td><td>None, pre-approved</td><td>Off hours prompt</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-cat="tool"><td>Support diagnostics bundle</td><td>Tool</td><td>IT approval</td><td>Any time</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><div class="head"><h3>Install Requests</h3><span class="badge grey">No requests in demo</span></div><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="sw-req" aria-label="Search"><span class="note" data-count-for="sw-req"></span></div><table id="sw-req" data-sortable><thead><tr><th>Requester</th><th>Item</th><th>Device</th><th>Status</th></tr></thead><tbody><tr data-empty-row><td colspan="4">No records in demo.</td></tr></tbody></table><form data-add-to="sw-req"><div class="formgrid"><div><label>Requester</label><input type="text" placeholder="Example: Demo user" data-cell></div><div><label>Item</label><input type="text" placeholder="Example: Design tool" data-cell></div><div><label>Device</label><select data-cell><option>Mac workstation</option><option>iPhone</option></select></div></div><p><button class="btn" type="submit">Add Request (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: publishing needs the backend catalog service. Nothing was published.">Publish to Catalog (demo)</button></p></div>
+<div class="panel" data-tabs="mobileapps"><div class="head"><h3>Mobile App Distribution</h3><span class="badge">Design only, no app pushed</span></div><p class="note">Managed mobile apps are assigned by group, installed as managed apps so they can be removed with the profile, and configured per app where the platform allows it. The demo iPhone reports no managed app inventory, so install state reads Not reported.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="sw-mob" aria-label="Search"><select data-filter-select="sw-mob" data-filter-attr="data-ch" aria-label="channel"><option value="">All</option><option value="managed">Managed</option><option value="volume">Volume licence</option><option value="catalog">Catalog</option></select><span class="note" data-count-for="sw-mob"></span></div><table id="sw-mob" data-sortable><thead><tr><th>Channel</th><th>Assignment</th><th>Removal</th><th>Configuration</th><th>State</th></tr></thead><tbody><tr data-ch="managed"><td>Managed app install</td><td>Device group</td><td>Removed with profile</td><td>Per-app settings where supported</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-ch="volume"><td>Volume licence assignment</td><td>User or device</td><td>Licence reclaimed on unassign</td><td>Per-app settings where supported</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-ch="catalog"><td>Self-service mobile catalog</td><td>User request</td><td>User or admin removal</td><td>Defaults only</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="sw-mob-dev" aria-label="Search"><span class="note" data-count-for="sw-mob-dev"></span></div><table id="sw-mob-dev" data-sortable><thead><tr><th>Device</th><th>Platform</th><th>Managed apps</th><th>Last app inventory</th></tr></thead><tbody><tr><td>iPhone</td><td>iOS 27.3</td><td>Not reported</td><td>Not reported</td></tr></tbody></table><form data-add-to="sw-mob"><div class="formgrid"><div><label>Channel</label><input type="text" placeholder="Example: Managed app install" data-cell></div><div><label>Assignment</label><select data-cell><option>Device group</option><option>User</option><option>Device</option></select></div><div><label>Removal</label><input type="text" placeholder="Example: Removed with profile" data-cell></div><div><label>Configuration</label><input type="text" placeholder="Example: Per-app settings" data-cell></div></div><p><button class="btn" type="submit">Add Channel (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: mobile app distribution needs the backend and a push service. Nothing was pushed.">Push App (demo)</button></p></div>
 <p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Compliant. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout pattern follows the approved home and login references, NULL branding only. </p>
 </main>
 </div>
@@ -124,41 +126,71 @@ textarea{min-height:80px}
 var toastEl=document.getElementById('toast'),timer=null;
 function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3000);}
 window.__toast=toast;
-document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var name=b.getAttribute('data-tab');
+function showTab(name){
   document.querySelectorAll('.tabs [data-tab]').forEach(function(x){var on=x.getAttribute('data-tab')===name;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-side')===name);});
   document.querySelectorAll('[data-tabs]').forEach(function(p){var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);p.style.display=tags.indexOf(name)>=0?'':'none';});
-});});
-document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-  var name=b.getAttribute('data-side');
-  document.querySelectorAll('[data-side-panel]').forEach(function(p){p.style.display=p.getAttribute('data-side-panel')===name?'':'none';});
-});});
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
+document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-side'));});});
+document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-goto'));});});
+function applyFilters(table){
+  var q='',sel=null,attr=null;
+  document.querySelectorAll('[data-filter-for="'+table.id+'"]').forEach(function(i){q=i.value.toLowerCase();});
+  document.querySelectorAll('[data-filter-select="'+table.id+'"]').forEach(function(s){sel=s.value;attr=s.getAttribute('data-filter-attr');});
+  var rows=Array.prototype.slice.call(table.querySelectorAll('tbody tr:not([data-empty-row])'));
+  var shown=0;
+  rows.forEach(function(r){
+    var ok=(!q||r.textContent.toLowerCase().indexOf(q)>=0)&&(!sel||r.getAttribute(attr)===sel);
+    r.style.display=ok?'':'none';if(ok)shown++;
+  });
+  document.querySelectorAll('[data-count-for="'+table.id+'"]').forEach(function(c){
+    c.textContent=rows.length?('Showing '+shown+' of '+rows.length+' demo rows'):'';
+  });
+  var empty=table.querySelector('[data-empty-row]');
+  if(empty)empty.style.display=rows.length?'none':'';
+  return shown;
+}
+document.querySelectorAll('[data-filter-for]').forEach(function(inp){
+  inp.addEventListener('input',function(){var t=document.getElementById(inp.getAttribute('data-filter-for'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('[data-filter-select]').forEach(function(s){
+  s.addEventListener('change',function(){var t=document.getElementById(s.getAttribute('data-filter-select'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('table[id]').forEach(applyFilters);
 document.querySelectorAll('table[data-sortable]').forEach(function(t){
-  var ths=t.querySelectorAll('thead th');var asc=true,last=-1;
-  ths.forEach(function(th,idx){th.addEventListener('click',function(){
-    var tb=t.querySelector('tbody');var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
+  var asc=true,last=-1;
+  t.querySelectorAll('thead th').forEach(function(th,idx){th.addEventListener('click',function(){
+    var tb=t.querySelector('tbody');
+    var rows=Array.prototype.slice.call(tb.querySelectorAll('tr:not([data-empty-row])'));
     asc=(last===idx)?!asc:true;last=idx;
     rows.sort(function(a,b){var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();var nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny))return asc?nx-ny:ny-nx;return asc?x.localeCompare(y):y.localeCompare(x);});
     rows.forEach(function(r){tb.appendChild(r);});
   });});
 });
-document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-  inp.addEventListener('input',function(){
-    var q=inp.value.toLowerCase();var tb=document.getElementById(inp.getAttribute('data-filter-for'));if(!tb)return;
-    tb.querySelectorAll('tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none';});
-  });
-});
 document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
-document.querySelectorAll('.wizard').forEach(function(w){
-  var steps=w.querySelectorAll('.wstep');var i=0;
-  function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
-  w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
-  w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
-  w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast('Demo only: no deployment was started. Nothing was changed on any device.');show(0);});});
-  show(0);
-});
+document.querySelectorAll('[data-demo-form]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();toast(f.getAttribute('data-demo-form'));});});
 var so=document.getElementById('signout');if(so)so.addEventListener('click',function(){toast('Demo only: sign out returns to the Endpoint login in the live home page.');});
+showTab('packages');
+
+document.querySelectorAll('[data-add-to]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+ var t=document.getElementById(f.getAttribute('data-add-to'));if(!t)return;
+ var vals=[];f.querySelectorAll('[data-cell]').forEach(function(i){vals.push(i.value.trim()||'Not set');});
+ var tr=document.createElement('tr');
+ vals.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+ var td=document.createElement('td');td.innerHTML='<span class="badge gold">Demo, not saved</span>';tr.appendChild(td);
+ var empty=t.querySelector('[data-empty-row]');if(empty)empty.remove();
+ t.querySelector('tbody').appendChild(tr);f.reset();
+ toast('Demo only: row added in this page only. Nothing was saved or deployed.');});});
+document.querySelectorAll('.wizard').forEach(function(w){var steps=w.querySelectorAll('.wstep');var i=0;
+ function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});
+  w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
+ w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
+ w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
+ w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-finish'));show(0);});});
+ show(0);});
+
+document.querySelectorAll('[data-d3-eval-for]').forEach(function(s){function upd(){var o=document.getElementById(s.getAttribute('data-d3-eval-for'));if(o)o.textContent=s.value;}s.addEventListener('change',upd);upd();});
 })();
 </script>
 

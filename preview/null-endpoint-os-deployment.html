@@ -74,14 +74,14 @@ textarea{min-height:80px}
 </header>
 <nav class="global" aria-label="Endpoint console"><a href="null-endpoint-home-me.html">Home</a><a href="null-endpoint-configurations.html">Configurations</a><a href="null-endpoint-threats-patches.html">Threats and Patches</a><a href="null-endpoint-vulnerabilities.html">Vulnerabilities</a><a href="null-endpoint-deployment-policies.html">Deployment Policies</a><a href="null-endpoint-software-deployment.html">Software Deployment</a><a href="null-endpoint-os-deployment.html" class="on">OS Deployment</a><a href="null-endpoint-inventory.html">Inventory</a><a href="null-endpoint-dex.html">DEX</a><a href="null-endpoint-mdm.html">MDM</a><a href="null-endpoint-admin.html">Admin</a><a href="null-endpoint-role-admin.html">Role Admin</a><a href="null-endpoint-remote.html">Tools</a><a href="null-endpoint-agent.html">Agent</a><a href="null-endpoint-browser-security.html">Browsers</a><a href="null-endpoint-application-control.html">Application Control</a><a href="null-endpoint-privilege.html">Privilege</a><a href="null-endpoint-device-control.html">Device Control</a><a href="null-endpoint-dlp.html">Endpoint DLP</a><a href="null-endpoint-bitlocker.html">BitLocker</a><a href="null-endpoint-edr.html">EDR</a><a href="null-endpoint-ngav.html">NGAV</a><a href="null-endpoint-ztna.html">ZTNA</a><a href="null-endpoint-reports.html">Reports</a></nav>
 <div class="shell">
-<aside><h2>OS Deployment</h2><ul><li><button type="button" class="on" data-side="images">Images</button></li><li><button type="button" class="" data-side="templates">Templates</button></li><li><button type="button" class="" data-side="deployments">Deployments</button></li><li><button type="button" class="" data-side="deploy">Deploy</button></li></ul></aside>
+<aside><h2>OS Deployment</h2><ul><li><button type="button" class="on" data-side="images">Images</button></li><li><button type="button" class="" data-side="templates">Templates</button></li><li><button type="button" class="" data-side="deployments">Deployments</button></li><li><button type="button" class="" data-side="deploy">Deploy</button></li><li><button type="button" class="" data-side="imaging">Online and Offline Imaging</button></li><li><button type="button" class="" data-side="zerotouch">Zero-Touch Deployment</button></li><li><button type="button" class="" data-side="hardware">Hardware Independence</button></li><li><button type="button" class="" data-side="migration">User Profile Migration</button></li><li><button type="button" class="" data-side="postdeploy">Post-Deployment</button></li></ul></aside>
 <main>
 <div class="eyebrow">NULL Endpoint - OS Deployment</div>
 <h1>OS Imaging and Deployment</h1>
-<p class="sub">Image repositories, deployment templates, driver management, and deployment monitoring.</p>
-<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="images" aria-selected="true">Images</button><button type="button" class="" role="tab" data-tab="templates" aria-selected="false">Templates</button><button type="button" class="" role="tab" data-tab="deployments" aria-selected="false">Deployments</button><button type="button" class="" role="tab" data-tab="deploy" aria-selected="false">Deploy</button></div>
+<p class="sub">Image repositories, online and offline imaging, zero-touch deployment, hardware independence, profile migration, templates, and deployment monitoring.</p>
+<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="images" aria-selected="true">Images</button><button type="button" class="" role="tab" data-tab="templates" aria-selected="false">Templates</button><button type="button" class="" role="tab" data-tab="deployments" aria-selected="false">Deployments</button><button type="button" class="" role="tab" data-tab="deploy" aria-selected="false">Deploy</button><button type="button" class="" role="tab" data-tab="imaging" aria-selected="false">Online and Offline Imaging</button><button type="button" class="" role="tab" data-tab="zerotouch" aria-selected="false">Zero-Touch Deployment</button><button type="button" class="" role="tab" data-tab="hardware" aria-selected="false">Hardware Independence</button><button type="button" class="" role="tab" data-tab="migration" aria-selected="false">User Profile Migration</button><button type="button" class="" role="tab" data-tab="postdeploy" aria-selected="false">Post-Deployment</button></div>
 
-<div class="banners" data-tabs="images templates deployments deploy">
+<div class="banners" data-tabs="images templates deployments deploy imaging zerotouch hardware migration postdeploy">
 <div class="banner"><div class="lab">OS images</div><div class="big">0</div><div class="note">No images in demo.</div></div>
 <div class="banner"><div class="lab">Deployment templates</div><div class="big">0</div><div class="note">No templates in demo.</div></div>
 <div class="banner"><div class="lab">Deployments in progress</div><div class="big">0</div><div class="note">No deployments in demo.</div></div>
@@ -110,6 +110,11 @@ textarea{min-height:80px}
 <p class="note">Demo only: no deployment is started from this preview.</p>
 </div>
 
+<div class="panel" data-tabs="imaging"><div class="head"><h3>Online and Offline Imaging</h3><span class="badge">Design only, no image captured</span></div><p class="note">Online imaging captures or deploys over the network from the repository. Offline imaging uses removable media for sites with no reliable network path, with the same template and verification steps. No image exists in demo.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="os-img-mode" aria-label="Search"><select data-filter-select="os-img-mode" data-filter-attr="data-mode" aria-label="mode"><option value="">All</option><option value="online">Online</option><option value="offline">Offline</option></select><span class="note" data-count-for="os-img-mode"></span></div><table id="os-img-mode" data-sortable><thead><tr><th>Mode</th><th>Source</th><th>Network needed</th><th>Verification</th><th>State</th></tr></thead><tbody><tr data-mode="online"><td>Online capture</td><td>Running reference device</td><td>Yes</td><td>Checksum recorded at capture</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-mode="online"><td>Online deploy</td><td>Repository image</td><td>Yes</td><td>Checksum verified before apply</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-mode="offline"><td>Offline deploy</td><td>Removable media</td><td>No</td><td>Checksum verified from media manifest</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-mode="offline"><td>Offline capture</td><td>Reference device to media</td><td>No</td><td>Manifest signed at capture</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-add-to="os-img-mode"><div class="formgrid"><div><label>Mode</label><input type="text" placeholder="Example: Offline deploy" data-cell></div><div><label>Source</label><input type="text" placeholder="Example: Removable media" data-cell></div><div><label>Network needed</label><select data-cell><option>Yes</option><option>No</option></select></div><div><label>Verification</label><input type="text" placeholder="Example: Checksum verified" data-cell></div></div><p><button class="btn" type="submit">Add Mode (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: imaging needs the backend and a target device. Nothing was captured.">Capture Image (demo)</button></p></div>
+<div class="panel" data-tabs="zerotouch"><div class="head"><h3>Zero-Touch Deployment</h3><span class="badge">Design only, nothing provisioned</span></div><p class="note">A new device powers on, identifies itself, and receives its image, template, and enrollment without a technician touching it. Each stage must pass before the next starts, and a failure stops the chain with a reason instead of half-provisioning the device.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="os-zero" aria-label="Search"><span class="note" data-count-for="os-zero"></span></div><table id="os-zero" data-sortable><thead><tr><th>Stage</th><th>Check</th><th>On failure</th><th>State</th></tr></thead><tbody><tr><td>1. Device identifies itself</td><td>Serial or hardware identity matches an order record</td><td>Hold for manual matching</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>2. Template assigned</td><td>Group rule resolves to one template</td><td>Hold, no default template applied</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>3. Image applied</td><td>Checksum verified, drivers matched</td><td>Stop and report, device untouched further</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>4. Enrollment and policies</td><td>Agent enrolled, baseline policies applied</td><td>Retry once, then hold for review</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>5. User sign-in ready</td><td>Profile migration complete if requested</td><td>Notify technician with stage detail</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-add-to="os-zero"><div class="formgrid"><div><label>Stage</label><input type="text" placeholder="Example: 6. Asset tag recorded" data-cell></div><div><label>Check</label><input type="text" placeholder="Example: Tag matches order" data-cell></div><div><label>On failure</label><input type="text" placeholder="Example: Hold for review" data-cell></div></div><p><button class="btn" type="submit">Add Stage (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: zero-touch needs the backend provisioning service. Nothing was enabled.">Enable Zero-Touch (demo)</button></p></div>
+<div class="panel" data-tabs="hardware"><div class="head"><h3>Hardware Independence</h3><span class="badge">Design only, no drivers collected</span></div><p class="note">One image serves many models: drivers are matched per model at deploy time instead of baked into the image, and a model with no matched driver set is flagged before deployment, not after.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="os-hw" aria-label="Search"><select data-filter-select="os-hw" data-filter-attr="data-ds" aria-label="strategy"><option value="">All</option><option value="match">Matching</option><option value="collect">Collection</option></select><span class="note" data-count-for="os-hw"></span></div><table id="os-hw" data-sortable><thead><tr><th>Driver strategy</th><th>When it applies</th><th>Fallback</th><th>State</th></tr></thead><tbody><tr data-ds="match"><td>Per-model driver set</td><td>Model known in catalog</td><td>Generic drivers plus warning</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-ds="match"><td>Network and storage first</td><td>Always, before image apply</td><td>Stop if storage driver missing</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-ds="collect"><td>Driver collection from reference device</td><td>New model first seen</td><td>Manual upload by admin</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-ds="collect"><td>Driver version pinning</td><td>Template requires a known-good set</td><td>Latest matched set</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="os-hw-dev" aria-label="Search"><span class="note" data-count-for="os-hw-dev"></span></div><table id="os-hw-dev" data-sortable><thead><tr><th>Device</th><th>Model</th><th>Driver set</th><th>Match state</th></tr></thead><tbody><tr><td>Mac workstation</td><td>Not reported</td><td>Not reported</td><td>Not assessed</td></tr><tr><td>iPhone</td><td>Not reported</td><td>Not applicable</td><td>Not assessed</td></tr></tbody></table><form data-add-to="os-hw"><div class="formgrid"><div><label>Driver strategy</label><input type="text" placeholder="Example: Firmware check" data-cell></div><div><label>When it applies</label><input type="text" placeholder="Example: Before image apply" data-cell></div><div><label>Fallback</label><input type="text" placeholder="Example: Warn and continue" data-cell></div></div><p><button class="btn" type="submit">Add Strategy (demo)</button></p></form></div>
+<div class="panel" data-tabs="migration"><div class="head"><h3>User Profile Migration</h3><span class="badge">Design only, no profile captured</span></div><p class="note">Profile migration captures user files and settings from the old device and restores them on the new one, with an exclusion list so caches and temporary files do not travel. Nothing is captured in demo.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="os-mig" aria-label="Search"><select data-filter-select="os-mig" data-filter-attr="data-pi" aria-label="item type"><option value="">All</option><option value="files">Files</option><option value="settings">Settings</option><option value="exclude">Excluded</option></select><span class="note" data-count-for="os-mig"></span></div><table id="os-mig" data-sortable><thead><tr><th>Profile item</th><th>Capture rule</th><th>Restore rule</th><th>State</th></tr></thead><tbody><tr data-pi="files"><td>Documents and desktop files</td><td>Include, with size report</td><td>Restore to same folders</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-pi="settings"><td>Application settings</td><td>Include allowlisted settings only</td><td>Apply after apps install</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-pi="settings"><td>Browser profile</td><td>Include bookmarks, exclude cache</td><td>Restore on first sign-in</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-pi="exclude"><td>Caches and temporary files</td><td>Always excluded</td><td>Not restored</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-pi="exclude"><td>Credentials and keys</td><td>Never captured</td><td>User re-authenticates</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-add-to="os-mig"><div class="formgrid"><div><label>Profile item</label><input type="text" placeholder="Example: Mail signature" data-cell></div><div><label>Capture rule</label><input type="text" placeholder="Example: Include" data-cell></div><div><label>Restore rule</label><input type="text" placeholder="Example: Apply on sign-in" data-cell></div></div><p><button class="btn" type="submit">Add Item (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: profile capture needs the agent and backend storage. Nothing was captured.">Capture Profile (demo)</button></p></div>
+<div class="panel" data-tabs="postdeploy"><div class="head"><h3>Post-Deployment Activities</h3><span class="badge">Design only, no deployment ran</span></div><p class="note">After the image lands, a fixed sequence installs applications, applies configurations, enrolls the device, and verifies the result before the device is handed over.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="os-post" aria-label="Search"><span class="note" data-count-for="os-post"></span></div><table id="os-post" data-sortable><thead><tr><th>Order</th><th>Activity</th><th>Verification</th><th>State</th></tr></thead><tbody><tr><td>1</td><td>Join directory or identity provider</td><td>Sign-in test passes</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>2</td><td>Install template applications</td><td>Detection rule per app</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>3</td><td>Apply baseline configurations</td><td>Configuration status reported</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>4</td><td>Restore migrated profile</td><td>File count matches capture report</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>5</td><td>Enroll and assign owner</td><td>Inventory record complete</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr><td>6</td><td>Final verification scan</td><td>No failed checks outstanding</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-add-to="os-post"><div class="formgrid"><div><label>Order</label><input type="text" placeholder="Example: 7" data-cell></div><div><label>Activity</label><input type="text" placeholder="Example: Printers mapped" data-cell></div><div><label>Verification</label><input type="text" placeholder="Example: Test page queued" data-cell></div></div><p><button class="btn" type="submit">Add Activity (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: post-deployment steps need the backend and a target device. Nothing ran.">Run Post-Deployment (demo)</button></p></div>
 <p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Compliant. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout pattern follows the approved home and login references, NULL branding only. </p>
 </main>
 </div>
@@ -120,41 +125,71 @@ textarea{min-height:80px}
 var toastEl=document.getElementById('toast'),timer=null;
 function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3000);}
 window.__toast=toast;
-document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var name=b.getAttribute('data-tab');
+function showTab(name){
   document.querySelectorAll('.tabs [data-tab]').forEach(function(x){var on=x.getAttribute('data-tab')===name;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-side')===name);});
   document.querySelectorAll('[data-tabs]').forEach(function(p){var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);p.style.display=tags.indexOf(name)>=0?'':'none';});
-});});
-document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-  var name=b.getAttribute('data-side');
-  document.querySelectorAll('[data-side-panel]').forEach(function(p){p.style.display=p.getAttribute('data-side-panel')===name?'':'none';});
-});});
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
+document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-side'));});});
+document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-goto'));});});
+function applyFilters(table){
+  var q='',sel=null,attr=null;
+  document.querySelectorAll('[data-filter-for="'+table.id+'"]').forEach(function(i){q=i.value.toLowerCase();});
+  document.querySelectorAll('[data-filter-select="'+table.id+'"]').forEach(function(s){sel=s.value;attr=s.getAttribute('data-filter-attr');});
+  var rows=Array.prototype.slice.call(table.querySelectorAll('tbody tr:not([data-empty-row])'));
+  var shown=0;
+  rows.forEach(function(r){
+    var ok=(!q||r.textContent.toLowerCase().indexOf(q)>=0)&&(!sel||r.getAttribute(attr)===sel);
+    r.style.display=ok?'':'none';if(ok)shown++;
+  });
+  document.querySelectorAll('[data-count-for="'+table.id+'"]').forEach(function(c){
+    c.textContent=rows.length?('Showing '+shown+' of '+rows.length+' demo rows'):'';
+  });
+  var empty=table.querySelector('[data-empty-row]');
+  if(empty)empty.style.display=rows.length?'none':'';
+  return shown;
+}
+document.querySelectorAll('[data-filter-for]').forEach(function(inp){
+  inp.addEventListener('input',function(){var t=document.getElementById(inp.getAttribute('data-filter-for'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('[data-filter-select]').forEach(function(s){
+  s.addEventListener('change',function(){var t=document.getElementById(s.getAttribute('data-filter-select'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('table[id]').forEach(applyFilters);
 document.querySelectorAll('table[data-sortable]').forEach(function(t){
-  var ths=t.querySelectorAll('thead th');var asc=true,last=-1;
-  ths.forEach(function(th,idx){th.addEventListener('click',function(){
-    var tb=t.querySelector('tbody');var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
+  var asc=true,last=-1;
+  t.querySelectorAll('thead th').forEach(function(th,idx){th.addEventListener('click',function(){
+    var tb=t.querySelector('tbody');
+    var rows=Array.prototype.slice.call(tb.querySelectorAll('tr:not([data-empty-row])'));
     asc=(last===idx)?!asc:true;last=idx;
     rows.sort(function(a,b){var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();var nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny))return asc?nx-ny:ny-nx;return asc?x.localeCompare(y):y.localeCompare(x);});
     rows.forEach(function(r){tb.appendChild(r);});
   });});
 });
-document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-  inp.addEventListener('input',function(){
-    var q=inp.value.toLowerCase();var tb=document.getElementById(inp.getAttribute('data-filter-for'));if(!tb)return;
-    tb.querySelectorAll('tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none';});
-  });
-});
 document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
-document.querySelectorAll('.wizard').forEach(function(w){
-  var steps=w.querySelectorAll('.wstep');var i=0;
-  function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
-  w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
-  w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
-  w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast('Demo only: no deployment was started. Nothing was changed on any device.');show(0);});});
-  show(0);
-});
+document.querySelectorAll('[data-demo-form]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();toast(f.getAttribute('data-demo-form'));});});
 var so=document.getElementById('signout');if(so)so.addEventListener('click',function(){toast('Demo only: sign out returns to the Endpoint login in the live home page.');});
+showTab('images');
+
+document.querySelectorAll('[data-add-to]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+ var t=document.getElementById(f.getAttribute('data-add-to'));if(!t)return;
+ var vals=[];f.querySelectorAll('[data-cell]').forEach(function(i){vals.push(i.value.trim()||'Not set');});
+ var tr=document.createElement('tr');
+ vals.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+ var td=document.createElement('td');td.innerHTML='<span class="badge gold">Demo, not saved</span>';tr.appendChild(td);
+ var empty=t.querySelector('[data-empty-row]');if(empty)empty.remove();
+ t.querySelector('tbody').appendChild(tr);f.reset();
+ toast('Demo only: row added in this page only. Nothing was saved or deployed.');});});
+document.querySelectorAll('.wizard').forEach(function(w){var steps=w.querySelectorAll('.wstep');var i=0;
+ function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});
+  w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
+ w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
+ w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
+ w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-finish'));show(0);});});
+ show(0);});
+
+document.querySelectorAll('[data-d3-eval-for]').forEach(function(s){function upd(){var o=document.getElementById(s.getAttribute('data-d3-eval-for'));if(o)o.textContent=s.value;}s.addEventListener('change',upd);upd();});
 })();
 </script>
 

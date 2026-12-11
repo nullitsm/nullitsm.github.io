@@ -74,14 +74,14 @@ textarea{min-height:80px}
 </header>
 <nav class="global" aria-label="Endpoint console"><a href="null-endpoint-home-me.html">Home</a><a href="null-endpoint-configurations.html">Configurations</a><a href="null-endpoint-threats-patches.html">Threats and Patches</a><a href="null-endpoint-vulnerabilities.html">Vulnerabilities</a><a href="null-endpoint-deployment-policies.html">Deployment Policies</a><a href="null-endpoint-software-deployment.html">Software Deployment</a><a href="null-endpoint-os-deployment.html">OS Deployment</a><a href="null-endpoint-inventory.html">Inventory</a><a href="null-endpoint-dex.html">DEX</a><a href="null-endpoint-mdm.html">MDM</a><a href="null-endpoint-admin.html">Admin</a><a href="null-endpoint-role-admin.html">Role Admin</a><a href="null-endpoint-remote.html">Tools</a><a href="null-endpoint-agent.html">Agent</a><a href="null-endpoint-browser-security.html">Browsers</a><a href="null-endpoint-application-control.html">Application Control</a><a href="null-endpoint-privilege.html">Privilege</a><a href="null-endpoint-device-control.html">Device Control</a><a href="null-endpoint-dlp.html">Endpoint DLP</a><a href="null-endpoint-bitlocker.html">BitLocker</a><a href="null-endpoint-edr.html">EDR</a><a href="null-endpoint-ngav.html">NGAV</a><a href="null-endpoint-ztna.html">ZTNA</a><a href="null-endpoint-reports.html" class="on">Reports</a></nav>
 <div class="shell">
-<aside><h2>Reporting</h2><ul><li><button type="button" class="on" data-side="predefined">Predefined Reports</button></li><li><button type="button" class="" data-side="custom">Custom Queries</button></li><li><button type="button" class="" data-side="scheduled">Scheduled Reports</button></li><li><button type="button" class="" data-side="export">Export</button></li></ul></aside>
+<aside><h2>Reporting</h2><ul><li><button type="button" class="on" data-side="predefined">Predefined Reports</button></li><li><button type="button" class="" data-side="custom">Custom Queries</button></li><li><button type="button" class="" data-side="scheduled">Scheduled Reports</button></li><li><button type="button" class="" data-side="export">Export</button></li><li><button type="button" class="" data-side="security">Security Reports</button></li><li><button type="button" class="" data-side="compliance">Compliance Templates</button></li></ul></aside>
 <main>
 <div class="eyebrow">NULL Endpoint - Reports</div>
 <h1>Enterprise Reporting and Scheduled Reports</h1>
-<p class="sub">Predefined reports, custom queries, scheduled delivery, and export.</p>
-<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="predefined" aria-selected="true">Predefined Reports</button><button type="button" class="" role="tab" data-tab="custom" aria-selected="false">Custom Queries</button><button type="button" class="" role="tab" data-tab="scheduled" aria-selected="false">Scheduled Reports</button><button type="button" class="" role="tab" data-tab="export" aria-selected="false">Export</button></div>
+<p class="sub">Predefined reports, security reports, custom queries, compliance templates, scheduled delivery, and export.</p>
+<div class="tabs" role="tablist" aria-label="Views"><button type="button" class="on" role="tab" data-tab="predefined" aria-selected="true">Predefined Reports</button><button type="button" class="" role="tab" data-tab="custom" aria-selected="false">Custom Queries</button><button type="button" class="" role="tab" data-tab="scheduled" aria-selected="false">Scheduled Reports</button><button type="button" class="" role="tab" data-tab="export" aria-selected="false">Export</button><button type="button" class="" role="tab" data-tab="security" aria-selected="false">Security Reports</button><button type="button" class="" role="tab" data-tab="compliance" aria-selected="false">Compliance Templates</button></div>
 
-<div class="banners" data-tabs="predefined custom scheduled export">
+<div class="banners" data-tabs="predefined custom scheduled export security compliance">
 <div class="banner"><div class="lab">Predefined reports</div><div class="big">0 <span>run</span></div><div class="note">No report data in demo.</div></div>
 <div class="banner"><div class="lab">Custom queries</div><div class="big">0</div><div class="note">No custom queries in demo.</div></div>
 <div class="banner"><div class="lab">Scheduled reports</div><div class="big">0</div><div class="note">No schedules in demo.</div></div>
@@ -107,7 +107,7 @@ textarea{min-height:80px}
 <div><label>Columns</label><input type="text" placeholder="Example: device, OS, health"></div>
 </div>
 <button class="btn" type="button" data-demo-action="Demo only: custom queries are not connected in this preview.">Run Query</button>
-</div>
+<div class="head"><h3>Query Builder</h3><span class="badge">Composes locally, runs nowhere</span></div><p class="note">Pick a source, columns, and a filter. The builder composes the query text in this page only. Running it needs the backend query service, which is unavailable in this preview, so no rows are returned.</p><div class="formgrid"><div><label>Query preview</label><select data-d3-eval-for="rp-query-out"><option value="Query preview: SELECT operating_system, COUNT(*) FROM devices GROUP BY operating_system. Composed locally, not run. No data was read.">Computers by operating system</option><option value="Query preview: SELECT severity, COUNT(*) FROM missing_patches GROUP BY severity. Composed locally, not run. No data was read.">Missing patches by severity</option><option value="Query preview: SELECT device FROM devices WHERE last_assessment IS NULL. Composed locally, not run. No data was read.">Devices not assessed</option><option value="Query preview: SELECT product FROM licences WHERE installed &gt; seats. Composed locally, not run. No data was read.">Licences over installed count</option></select></div></div><p class="note" id="rp-query-out" role="status"></p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="rp-saved" aria-label="Search"><span class="note" data-count-for="rp-saved"></span></div><table id="rp-saved" data-sortable><thead><tr><th>Saved query</th><th>Source</th><th>Owner</th><th>State</th></tr></thead><tbody><tr data-empty-row><td colspan="4">No records in demo.</td></tr></tbody></table><form data-add-to="rp-saved"><div class="formgrid"><div><label>Saved query</label><input type="text" placeholder="Example: Unassessed devices" data-cell></div><div><label>Source</label><select data-cell><option>Computers</option><option>Patches</option><option>Vulnerabilities</option><option>Software</option><option>Agents</option></select></div><div><label>Owner</label><input type="text" placeholder="Example: Demo admin" data-cell></div></div><p><button class="btn" type="submit">Save Query (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: custom queries need the backend query service. Nothing ran and no data was read.">Run Query (demo)</button></p></div>
 <div class="panel" data-tabs="scheduled">
 <div class="head"><h3>Scheduled Reports</h3><span class="badge">Scheduled delivery</span></div>
 <div class="formgrid">
@@ -125,6 +125,8 @@ textarea{min-height:80px}
 </div>
 <div class="panel"><div class="head"><h3>Backend Status</h3><span class="badge grey">Preview only, not wired</span></div><p class="note">Reports need a backend that runs the query against real agent data and respects the requester's role and scope. No report in this preview reads real data.</p></div>
 
+<div class="panel" data-tabs="security"><div class="head"><h3>Security Reports</h3><span class="badge">Design only, no report data</span></div><p class="note">Security reports cover exposure, patch posture, and control state. They read the same assessed data as the security pages, so with no assessment in demo every result would be empty or Not reported, never a clean bill of health.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="rp-sec" aria-label="Search"><select data-filter-select="rp-sec" data-filter-attr="data-sr" aria-label="report type"><option value="">All</option><option value="exposure">Exposure</option><option value="patch">Patch</option><option value="control">Control</option></select><span class="note" data-count-for="rp-sec"></span></div><table id="rp-sec" data-sortable><thead><tr><th>Security report</th><th>Covers</th><th>Source page</th><th>State</th></tr></thead><tbody><tr data-sr="exposure"><td>Open vulnerabilities by severity</td><td>Exposure and aging</td><td>Vulnerabilities</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-sr="exposure"><td>Known exploited exposure</td><td>Exploited items and deadlines</td><td>Vulnerabilities</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-sr="patch"><td>Patch compliance by group</td><td>Missing and failed patches</td><td>Threats and Patches</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-sr="control"><td>Encryption coverage</td><td>Encrypted, not encrypted, Not reported</td><td>Encryption</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-sr="control"><td>Misconfiguration findings</td><td>Failed controls with evidence</td><td>Vulnerabilities</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-sr="control"><td>Prohibited software found</td><td>Flagged installs by device</td><td>Inventory</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-add-to="rp-sec"><div class="formgrid"><div><label>Security report</label><input type="text" placeholder="Example: Stale agents" data-cell></div><div><label>Covers</label><input type="text" placeholder="Example: No check-in in 14 days" data-cell></div><div><label>Source page</label><select data-cell><option>Vulnerabilities</option><option>Threats and Patches</option><option>Inventory</option><option>Encryption</option></select></div></div><p><button class="btn" type="submit">Add Report (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: reports need the backend query service. No report ran and no data was read.">Run Security Report (demo)</button></p></div>
+<div class="panel" data-tabs="compliance"><div class="head"><h3>Compliance Report Templates</h3><span class="badge">No compliance claimed</span></div><p class="note">A compliance template maps report sections to a framework control set and pulls evidence from assessed data. A template is a layout, not a result: with no assessment evidence in demo, no compliance is claimed for any framework.</p><div class="toolbar"><input type="search" placeholder="Search demo rows" data-filter-for="rp-comp" aria-label="Search"><select data-filter-select="rp-comp" data-filter-attr="data-fw" aria-label="framework"><option value="">All</option><option value="cis">CIS</option><option value="hipaa">HIPAA</option><option value="cjis">CJIS</option><option value="internal">Internal</option></select><span class="note" data-count-for="rp-comp"></span></div><table id="rp-comp" data-sortable><thead><tr><th>Template</th><th>Framework</th><th>Evidence source</th><th>Demo result</th><th>State</th></tr></thead><tbody><tr data-fw="cis"><td>CIS benchmark summary</td><td>CIS Controls</td><td>Configuration audit results</td><td>Not reported</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-fw="hipaa"><td>HIPAA safeguards summary</td><td>HIPAA</td><td>Encryption, access, and audit evidence</td><td>Not reported</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-fw="cjis"><td>CJIS controls summary</td><td>CJIS</td><td>Access, audit, and encryption evidence</td><td>Not reported</td><td><span class="badge gold">Demo default, not applied</span></td></tr><tr data-fw="internal"><td>Internal baseline summary</td><td>Internal policy</td><td>Baseline configuration status</td><td>Not reported</td><td><span class="badge gold">Demo default, not applied</span></td></tr></tbody></table><form data-add-to="rp-comp"><div class="formgrid"><div><label>Template</label><input type="text" placeholder="Example: Quarterly access review" data-cell></div><div><label>Framework</label><select data-cell><option>CIS</option><option>HIPAA</option><option>CJIS</option><option>Internal</option></select></div><div><label>Evidence source</label><input type="text" placeholder="Example: Audit history" data-cell></div><div><label>Demo result</label><select data-cell><option>Not reported</option></select></div></div><p><button class="btn" type="submit">Add Template (demo)</button></p></form><p><button class="btn ghost" type="button" data-demo-action="Unavailable in preview: compliance reporting needs assessed evidence and the backend. No report was generated and no compliance is claimed.">Generate Compliance Report (demo)</button></p></div>
 <p class="foot">Preview only, not live. Demo data only: 2 managed endpoints, macOS 26.6.2 and iOS 27.3, both Compliant. No Endpoint data is shared with NULL Service on this page. NULL Endpoint is an independent platform. Primary accent Jade #A0BA9F. Palette: Black #080808, Pearl #F3EFE3, Jade #A0BA9F, Gold #CEB04E, Vermilion #AA393D. Layout pattern follows the approved home and login references, NULL branding only. </p>
 </main>
 </div>
@@ -135,41 +137,71 @@ textarea{min-height:80px}
 var toastEl=document.getElementById('toast'),timer=null;
 function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(timer);timer=setTimeout(function(){toastEl.style.display='none';},3000);}
 window.__toast=toast;
-document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var name=b.getAttribute('data-tab');
+function showTab(name){
   document.querySelectorAll('.tabs [data-tab]').forEach(function(x){var on=x.getAttribute('data-tab')===name;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-side')===name);});
   document.querySelectorAll('[data-tabs]').forEach(function(p){var tags=(p.getAttribute('data-tabs')||'').split(/\s+/);p.style.display=tags.indexOf(name)>=0?'':'none';});
-});});
-document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('aside [data-side]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-  var name=b.getAttribute('data-side');
-  document.querySelectorAll('[data-side-panel]').forEach(function(p){p.style.display=p.getAttribute('data-side-panel')===name?'':'none';});
-});});
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
+document.querySelectorAll('aside [data-side]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-side'));});});
+document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-goto'));});});
+function applyFilters(table){
+  var q='',sel=null,attr=null;
+  document.querySelectorAll('[data-filter-for="'+table.id+'"]').forEach(function(i){q=i.value.toLowerCase();});
+  document.querySelectorAll('[data-filter-select="'+table.id+'"]').forEach(function(s){sel=s.value;attr=s.getAttribute('data-filter-attr');});
+  var rows=Array.prototype.slice.call(table.querySelectorAll('tbody tr:not([data-empty-row])'));
+  var shown=0;
+  rows.forEach(function(r){
+    var ok=(!q||r.textContent.toLowerCase().indexOf(q)>=0)&&(!sel||r.getAttribute(attr)===sel);
+    r.style.display=ok?'':'none';if(ok)shown++;
+  });
+  document.querySelectorAll('[data-count-for="'+table.id+'"]').forEach(function(c){
+    c.textContent=rows.length?('Showing '+shown+' of '+rows.length+' demo rows'):'';
+  });
+  var empty=table.querySelector('[data-empty-row]');
+  if(empty)empty.style.display=rows.length?'none':'';
+  return shown;
+}
+document.querySelectorAll('[data-filter-for]').forEach(function(inp){
+  inp.addEventListener('input',function(){var t=document.getElementById(inp.getAttribute('data-filter-for'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('[data-filter-select]').forEach(function(s){
+  s.addEventListener('change',function(){var t=document.getElementById(s.getAttribute('data-filter-select'));if(t)applyFilters(t);});
+});
+document.querySelectorAll('table[id]').forEach(applyFilters);
 document.querySelectorAll('table[data-sortable]').forEach(function(t){
-  var ths=t.querySelectorAll('thead th');var asc=true,last=-1;
-  ths.forEach(function(th,idx){th.addEventListener('click',function(){
-    var tb=t.querySelector('tbody');var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
+  var asc=true,last=-1;
+  t.querySelectorAll('thead th').forEach(function(th,idx){th.addEventListener('click',function(){
+    var tb=t.querySelector('tbody');
+    var rows=Array.prototype.slice.call(tb.querySelectorAll('tr:not([data-empty-row])'));
     asc=(last===idx)?!asc:true;last=idx;
     rows.sort(function(a,b){var x=(a.cells[idx]||{textContent:''}).textContent.trim(),y=(b.cells[idx]||{textContent:''}).textContent.trim();var nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny))return asc?nx-ny:ny-nx;return asc?x.localeCompare(y):y.localeCompare(x);});
     rows.forEach(function(r){tb.appendChild(r);});
   });});
 });
-document.querySelectorAll('[data-filter-for]').forEach(function(inp){
-  inp.addEventListener('input',function(){
-    var q=inp.value.toLowerCase();var tb=document.getElementById(inp.getAttribute('data-filter-for'));if(!tb)return;
-    tb.querySelectorAll('tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none';});
-  });
-});
 document.querySelectorAll('[data-demo-action]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-demo-action'));});});
-document.querySelectorAll('.wizard').forEach(function(w){
-  var steps=w.querySelectorAll('.wstep');var i=0;
-  function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
-  w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
-  w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
-  w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast('Demo only: no deployment was started. Nothing was changed on any device.');show(0);});});
-  show(0);
-});
+document.querySelectorAll('[data-demo-form]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();toast(f.getAttribute('data-demo-form'));});});
 var so=document.getElementById('signout');if(so)so.addEventListener('click',function(){toast('Demo only: sign out returns to the Endpoint login in the live home page.');});
+showTab('predefined');
+
+document.querySelectorAll('[data-add-to]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+ var t=document.getElementById(f.getAttribute('data-add-to'));if(!t)return;
+ var vals=[];f.querySelectorAll('[data-cell]').forEach(function(i){vals.push(i.value.trim()||'Not set');});
+ var tr=document.createElement('tr');
+ vals.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+ var td=document.createElement('td');td.innerHTML='<span class="badge gold">Demo, not saved</span>';tr.appendChild(td);
+ var empty=t.querySelector('[data-empty-row]');if(empty)empty.remove();
+ t.querySelector('tbody').appendChild(tr);f.reset();
+ toast('Demo only: row added in this page only. Nothing was saved or deployed.');});});
+document.querySelectorAll('.wizard').forEach(function(w){var steps=w.querySelectorAll('.wstep');var i=0;
+ function show(n){i=n;steps.forEach(function(s,k){s.style.display=k===n?'':'none';});
+  w.querySelectorAll('.steps li').forEach(function(li,k){li.classList.toggle('on',k===n);li.classList.toggle('done',k<n);});}
+ w.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(i<steps.length-1)show(i+1);});});
+ w.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(i>0)show(i-1);});});
+ w.querySelectorAll('[data-finish]').forEach(function(b){b.addEventListener('click',function(){toast(b.getAttribute('data-finish'));show(0);});});
+ show(0);});
+
+document.querySelectorAll('[data-d3-eval-for]').forEach(function(s){function upd(){var o=document.getElementById(s.getAttribute('data-d3-eval-for'));if(o)o.textContent=s.value;}s.addEventListener('change',upd);upd();});
 })();
 </script>
 
