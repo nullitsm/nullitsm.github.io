@@ -886,9 +886,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       $("dDesc").textContent = rec.desc || "No detailed description was recorded for this problem. The title and the activity timeline carry the available detail.";
     }
 
-    /* Edit and known-error actions exist for problems only. */
+    /* Edit exists for problems and changes (tickets have no edit dialog). */
     var eb = $("btnEdit");
-    if(eb) eb.style.display = (shape === "problem") ? "" : "none";
+    if(eb) eb.style.display = (shape === "problem" || shape === "change") ? "" : "none";
     /* Roll Back exists for changes only, and only from a state the
        backend can roll back (implementing, implemented, failed; the
        demo equivalents are in progress and completed). Reject exists
@@ -1407,7 +1407,92 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       render(); toast("Problem " + id + " updated.");
     });
   }
-  $("btnEdit").addEventListener("click", openEditProblemDialog);
+  $("btnEdit").addEventListener("click", function(){ if(shape === "change") openEditChangeDialog(); else openEditProblemDialog(); });
+
+  /* ---------- edit change (demo and API share one dialog) ---------- */
+  var editChangeModal = null;
+  function toLocalInput(iso){
+    if(!iso) return "";
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return "";
+    var pad = function(n){ return String(n).padStart(2,"0"); };
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
+  }
+  function openEditChangeDialog(){
+    if(editChangeModal){ editChangeModal.remove(); editChangeModal = null; }
+    var isApi = apiMode && !!apiChange;
+    var src = isApi ? apiChange : rec;
+    var title = src.title || "";
+    var desc = isApi ? (src.description || "") : (src.desc || "");
+    var riskKey = String(isApi ? (src.risk || "medium") : (src.risk || "Medium")).toLowerCase();
+    var riskLabel = isApi ? ({ low:"Low", medium:"Medium", high:"High" }[riskKey] || "Medium") : (src.risk || "Medium");
+    var priKey = String(isApi ? (src.priority || "medium") : (src.priority || "Medium")).toLowerCase();
+    var priLabel = isApi ? ({ low:"Low", medium:"Medium", high:"High", critical:"Critical" }[priKey] || "Medium") : (src.priority || "Medium");
+    var typeKey = String(isApi ? (src.type || "normal") : (src.type || "Normal")).toLowerCase();
+    var typeLabel = isApi ? ({ normal:"Normal", standard:"Standard", emergency:"Emergency" }[typeKey] || "Normal") : (src.type || "Normal");
+    var whenVal = toLocalInput(isApi ? (src.scheduled_at || "") : (src.scheduledAt || ""));
+    var plan = isApi ? (src.rollback_plan || "") : (src.rollbackPlan || "");
+    var riskOpts = (isApi ? ["Low","Medium","High"] : ["Low","Normal","Medium","High"]).map(function(r){
+      return '<option value="' + r.toLowerCase() + '"' + (r === riskLabel ? ' selected' : '') + '>' + r + '</option>';
+    }).join("");
+    var priOpts = ["Low","Medium","High","Critical"].map(function(p){
+      return '<option value="' + p.toLowerCase() + '"' + (p === priLabel ? ' selected' : '') + '>' + p + '</option>';
+    }).join("");
+    var typeOpts = (isApi ? ["Normal","Standard","Emergency"] : ["Normal","Standard","Emergency","Major"]).map(function(t){
+      return '<option value="' + t.toLowerCase() + '"' + (t === typeLabel ? ' selected' : '') + '>' + t + '</option>';
+    }).join("");
+    var wrap = document.createElement("div");
+    wrap.className = "modal-wrap";
+    wrap.style.display = "flex";
+    wrap.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Edit change">' +
+      '<h2>Edit change</h2><p class="msub">Update the title, description, risk, priority, type, schedule, or rollback plan. Status changes stay on the Update menu.</p>' +
+      '<div class="field"><label for="ecTitle">Title</label><input id="ecTitle" value="' + esc(title) + '" /></div>' +
+      '<p class="form-err" id="ecError" hidden>Give the change a title first.</p>' +
+      '<div class="field"><label for="ecDesc">Description</label><textarea id="ecDesc">' + esc(desc) + '</textarea></div>' +
+      '<div class="form-row"><div class="field"><label for="ecRisk">Risk</label><select id="ecRisk">' + riskOpts + '</select></div>' +
+      '<div class="field"><label for="ecPri">Priority</label><select id="ecPri">' + priOpts + '</select></div></div>' +
+      '<div class="field"><label for="ecType">Type</label><select id="ecType">' + typeOpts + '</select></div>' +
+      '<div class="field"><label for="ecWhen">Scheduled start</label><input id="ecWhen" type="datetime-local" value="' + esc(whenVal) + '" /></div>' +
+      '<div class="field"><label for="ecPlan">Rollback plan</label><textarea id="ecPlan">' + esc(plan) + '</textarea></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn-ghost" id="ecCancel">Cancel</button>' +
+      '<button type="button" class="btn-primary" id="ecSave">Save Changes</button></div></div>';
+    document.body.appendChild(wrap);
+    editChangeModal = wrap;
+    wrap.querySelector("#ecCancel").addEventListener("click", function(){ wrap.remove(); editChangeModal=null; });
+    wrap.addEventListener("click", function(e){ if(e.target===wrap){ wrap.remove(); editChangeModal=null; } });
+    wrap.querySelector("#ecSave").addEventListener("click", function(){
+      var t = wrap.querySelector("#ecTitle").value.trim();
+      if(!t){ wrap.querySelector("#ecError").hidden = false; return; }
+      var d = wrap.querySelector("#ecDesc").value.trim();
+      var r = wrap.querySelector("#ecRisk").value;
+      var p = wrap.querySelector("#ecPri").value;
+      var ty = wrap.querySelector("#ecType").value;
+      var w = wrap.querySelector("#ecWhen").value;
+      var planVal = wrap.querySelector("#ecPlan").value.trim();
+      if(isApi){
+        var saveBtn = wrap.querySelector("#ecSave");
+        saveBtn.disabled = true;
+        window.NULLTickets.updateChange(apiRecordUuid, { title:t, description:d || null, risk:r, priority:p, type:ty, scheduled_at:w ? new Date(w).toISOString() : null, rollback_plan:planVal || null }).then(function(){
+          wrap.remove(); editChangeModal = null;
+          return apiReloadChange();
+        }).then(function(){ toast("Change " + apiChange.number + " updated."); })
+          .catch(function(err){ toast("Could not update the change: " + window.NULLTickets.errMessage(err)); saveBtn.disabled = false; });
+        return;
+      }
+      rec.title = t; rec.desc = d;
+      rec.risk = { low:"Low", normal:"Normal", medium:"Medium", high:"High" }[r] || "Medium";
+      rec.priority = { low:"Low", medium:"Medium", high:"High", critical:"Critical" }[p] || "Medium";
+      rec.type = { normal:"Normal", standard:"Standard", emergency:"Emergency", major:"Major" }[ty] || "Normal";
+      rec.rollbackPlan = planVal;
+      if(w){
+        rec.scheduledAt = new Date(w).toISOString();
+        if(window.NULLTickets && window.NULLTickets.fmtDateTime) rec.when = window.NULLTickets.fmtDateTime(rec.scheduledAt);
+      }
+      addActivity("Details updated by " + me() + ".", "update");
+      wrap.remove(); editChangeModal=null;
+      render(); toast("Change " + id + " updated.");
+    });
+  }
 
   /* ---------- known errors on the problem detail ---------- */
   var keModal = null;
@@ -2178,6 +2263,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function apiWireChangeButtons(){
     apiCloneReplace("btnAssign", apiOpenRecordAssign);
     apiCloneReplace("btnReassign", apiOpenRecordAssign);
+    apiCloneReplace("btnEdit", function(){ openEditChangeDialog(); });
     apiCloneReplace("btnEscalate", function(){
       var ladder = { low:"medium", medium:"high" };
       var next = ladder[String(apiChange.risk || "medium").toLowerCase()];

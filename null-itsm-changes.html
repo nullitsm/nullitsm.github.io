@@ -583,6 +583,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     draft:"Draft", pending_approval:"Pending Approval", implementing:"In Progress", implemented:"Completed",
     failed:"Failed", rolled_back:"Rolled Back", closed:"Closed", cancelled:"Cancelled"};
 
+  /* Row actions mirror the detail page exactly: reject only while a
+     decision is pending (demo pending + CAB, or pending_approval), roll
+     back only from a state the backend can roll back (implementing,
+     implemented, failed; the demo equivalents are in progress and
+     completed). */
+  function canReject(c){ return c.status === "pending_approval" || (c.status === "pending" && !!c.cab); }
+  function canRollback(c){ return ["implementing","implemented","failed","in_progress","completed"].indexOf(c.status) !== -1; }
+  function meName(){ try{ var raw = sessionStorage.getItem("null-itsm-session"); if(raw){ var s = JSON.parse(raw); return s.user || s.username || s.name || "Jamiah McQuiller"; } }catch(e){} return "Jamiah McQuiller"; }
+
   var activeTab = "all";
   var searchTerm = "";
   var apiMode = false;       /* true once the live backend takes over the list */
@@ -632,6 +641,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         '</tr></thead><tbody>'+
         rows.map(function(c){
           var next = NEXT[c.status];
+          var acts = "";
+          if(next) acts += '<button type="button" class="row-action" data-advance="'+esc(c.ref)+'">'+next.label+' →</button>';
+          if(canReject(c)) acts += ' <button type="button" class="row-action" data-reject="'+esc(c.ref)+'">Reject</button>';
+          if(canRollback(c)) acts += ' <button type="button" class="row-action" data-rollback="'+esc(c.ref)+'">Roll Back</button>';
           return '<tr>'+
             '<td data-label="#"><span class="ref">'+esc(c.ref)+'</span></td>'+
             '<td data-label="Title" class="title-cell">'+esc(c.title)+'</td>'+
@@ -640,7 +653,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             '<td data-label="Status"><span class="chip st-'+esc(c.status)+'">'+STATUS_LABEL[c.status]+'</span></td>'+
             '<td data-label="CAB">'+(c.cab==="\u2014"?"\u2014":(c.cab?"Yes":"No"))+'</td>'+
             '<td data-label="Scheduled" class="nowrap dim">'+esc(c.when)+'</td>'+
-            '<td data-label="Action">'+(next ? '<button type="button" class="row-action" data-advance="'+esc(c.ref)+'">'+next.label+' →</button>' : '<span class="dim">—</span>')+'</td>'+
+            '<td data-label="Action">'+(acts || '<span class="dim">—</span>')+'</td>'+
           '</tr>';
         }).join("")+
         '</tbody></table></div>';
@@ -691,8 +704,75 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       toast(c.ref + " moved to " + STATUS_LABEL[now ? now.status : c.status] + ".");
     }).catch(function(err){ toast("Could not advance " + c.ref + ": " + T.errMessage(err)); });
   }
+  /* Row-level reject / rollback: the same flows as the detail page,
+     driven from the list without opening the record. */
+  function findRaw(ref){
+    return apiChangesRaw.filter(function(x){ return x.number===ref; })[0] || null;
+  }
+  function openRejectDialog(ref){
+    var c = changes.filter(function(x){ return x.ref===ref; })[0];
+    if(!c) return;
+    modalRoot.innerHTML =
+      '<div class="modal-back" id="modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="Reject change">'+
+        '<div class="modal-head"><h2>Reject this change?</h2><button type="button" id="modal-close" aria-label="Close dialog" style="font-size:22px;line-height:1;padding:4px 8px">×</button></div>'+
+        '<div class="modal-body">'+
+          '<p style="margin:0">Rejecting sends the change back to draft for rework.</p>'+
+          '<label class="f-label"><span class="eyebrow">Comment (optional)</span><textarea class="field" id="rj-comment" placeholder="Why is this change being sent back?"></textarea></label>'+
+          '<div class="modal-actions"><button type="button" class="btn-cancel" id="modal-cancel">Cancel</button>'+
+          '<button type="button" class="btn-primary" id="rj-save">Reject change</button></div>'+
+        '</div></div>';
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    document.getElementById("modal-cancel").addEventListener("click", closeModal);
+    document.getElementById("modal-back").addEventListener("click", function(e){ if(e.target===this) closeModal(); });
+    document.getElementById("rj-save").addEventListener("click", function(){
+      var comment = document.getElementById("rj-comment").value.trim();
+      if(apiMode){
+        var T = window.NULLTickets;
+        var raw = findRaw(ref);
+        if(!raw){ toast("Could not find " + ref + " on the backend."); return; }
+        T.rejectChange(raw.id, comment).then(function(){ return apiLoad(); }).then(function(){
+          closeModal(); render();
+          toast(ref + " rejected. It is back to draft.");
+        }).catch(function(err){ toast("Could not reject " + ref + ": " + T.errMessage(err)); });
+        return;
+      }
+      if(!c.approvals) c.approvals = [];
+      c.approvals.push({decision:"rejected", by:meName(), at:"Just now", comment:comment});
+      if(!c.activity) c.activity = [];
+      c.activity.push(["CAB approval rejected by " + meName() + ". Change back to Draft for rework.", meName(), "Just now", "approval"]);
+      c.status = "draft";
+      save(); closeModal(); render();
+      toast(ref + " rejected. It is back to draft.");
+    });
+  }
+  function doRollback(ref){
+    var c = changes.filter(function(x){ return x.ref===ref; })[0];
+    if(!c) return;
+    if(apiMode){
+      var T = window.NULLTickets;
+      var raw = findRaw(ref);
+      if(!raw){ toast("Could not find " + ref + " on the backend."); return; }
+      T.rollbackChange(raw.id).then(function(){ return apiLoad(); }).then(function(){
+        toast(ref + " rolled back.");
+      }).catch(function(err){ toast("Could not roll back " + ref + ": " + T.errMessage(err)); });
+      return;
+    }
+    c.status = "rolled_back";
+    if(!c.activity) c.activity = [];
+    c.activity.push(["Change rolled back by " + meName() + ".", meName(), "Just now", "update"]);
+    save(); render();
+    toast(ref + " rolled back.");
+  }
   document.getElementById("table-region").addEventListener("click", function(e){
-    if(e.target.closest("[data-advance]")) return;
+    var b = e.target.closest("[data-reject]"); if(!b) return;
+    openRejectDialog(b.getAttribute("data-reject"));
+  });
+  document.getElementById("table-region").addEventListener("click", function(e){
+    var b = e.target.closest("[data-rollback]"); if(!b) return;
+    doRollback(b.getAttribute("data-rollback"));
+  });
+  document.getElementById("table-region").addEventListener("click", function(e){
+    if(e.target.closest("[data-advance]") || e.target.closest("[data-reject]") || e.target.closest("[data-rollback]")) return;
     var row = e.target.closest("tr"); if(!row) return;
     var refEl = row.querySelector(".ref"); if(!refEl) return;
     var ref = refEl.textContent.trim(); if(!ref) return;
