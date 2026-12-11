@@ -634,6 +634,36 @@
   function listEscalationEvents(ruleId) {
     return req(API + "/sla/escalation-rules/" + encodeURIComponent(ruleId) + "/events");
   }
+
+  /* ---------------- major incidents ---------------- */
+  function listMajorIncidents() {
+    return req(API + "/problems/incidents");
+  }
+  function getMajorIncident(id) {
+    return req(API + "/problems/incidents/" + encodeURIComponent(id));
+  }
+  function declareMajorIncident(body) {
+    return req(API + "/problems/incidents", { method: "POST", body: body });
+  }
+  function updateMajorIncident(id, body) {
+    return req(API + "/problems/incidents/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function listMajorIncidentNotes(id) {
+    return req(API + "/problems/incidents/" + encodeURIComponent(id) + "/notes");
+  }
+  function createMajorIncidentNote(id, body, isInternal) {
+    return req(API + "/problems/incidents/" + encodeURIComponent(id) + "/notes", {
+      method: "POST", body: { body: body, is_internal: !!isInternal },
+    });
+  }
+  function listMajorIncidentAttachments(id) {
+    return req(API + "/problems/incidents/" + encodeURIComponent(id) + "/attachments");
+  }
+  function createMajorIncidentAttachment(id, body) {
+    return req(API + "/problems/incidents/" + encodeURIComponent(id) + "/attachments", {
+      method: "POST", body: body,
+    });
+  }
   function unreadCount() {
     return req(API + "/notifications/unread-count").then(function (d) {
       if (d && typeof d.unread === "number") return d.unread;
@@ -845,6 +875,7 @@
     "null-itsm-problem-management.html": "problems",
     "null-itsm-analytics.html": "reports",
     "null-itsm-sla.html": "sla",
+    "null-itsm-major-incidents.html": "incidents",
     "null-itsm-platform-settings.html": "organizations",
     "null-itsm-assignment-groups.html": "assignment_groups",
     "null-itsm-organization-users.html": "users",
@@ -854,7 +885,7 @@
     knowledge_base: "Knowledge Base", endpoints: "Endpoints", patching: "Patching",
     vulnerabilities: "Vulnerabilities", assets: "CMDB", changes: "Changes",
     problems: "Problem Management", reports: "Reports & Analytics",
-    sla: "Service Level Management",
+    sla: "Service Level Management", incidents: "Major Incidents",
     organizations: "Platform Settings", assignment_groups: "Assignment Groups",
     users: "Organization Users",
   };
@@ -2172,6 +2203,14 @@
   NS.updateEscalationRule = updateEscalationRule;
   NS.deleteEscalationRule = deleteEscalationRule;
   NS.listEscalationEvents = listEscalationEvents;
+  NS.listMajorIncidents = listMajorIncidents;
+  NS.getMajorIncident = getMajorIncident;
+  NS.declareMajorIncident = declareMajorIncident;
+  NS.updateMajorIncident = updateMajorIncident;
+  NS.listMajorIncidentNotes = listMajorIncidentNotes;
+  NS.createMajorIncidentNote = createMajorIncidentNote;
+  NS.listMajorIncidentAttachments = listMajorIncidentAttachments;
+  NS.createMajorIncidentAttachment = createMajorIncidentAttachment;
   NS.unreadCount = unreadCount;
   NS.listNotifications = listNotifications;
   NS.markRead = markRead;
