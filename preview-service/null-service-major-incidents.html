@@ -1,0 +1,119 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NULL Service: Major Incidents (Preview)</title><style>
+:root{--black:#080808;--pearl:#F3EFE3;--sakura:#DDB2BC;--sakura-d:#8a4a5e;--sakura-soft:#f6e3e8;--gold:#CEB04E;--verm:#AA393D;--ink:#191919;--mut:#62625e;--line:#ddd6c8;--card:#fffdf8;--ok:#2e6b46;--warn:#9a6a00}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--pearl);color:var(--ink);font-size:14px}
+a{color:var(--sakura-d)}button,input,select,textarea{font:inherit}
+.top{position:sticky;top:0;z-index:30;background:var(--black);color:var(--pearl);display:flex;align-items:center;gap:14px;padding:0 16px;height:54px}
+.logo{font-weight:900;letter-spacing:.14em;font-size:19px}.logo span{color:var(--sakura);font-weight:700;letter-spacing:.22em;font-size:11px;margin-left:8px}
+.top .sp{flex:1}.demo{background:var(--gold);color:#111;font-weight:800;font-size:11px;letter-spacing:.06em;padding:4px 9px;border-radius:20px}
+.top input{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:6px;padding:7px 10px;width:210px}
+.iconbtn{background:none;border:1px solid #444;color:var(--pearl);border-radius:6px;padding:6px 10px;cursor:pointer}
+.shell{display:flex;min-height:calc(100vh - 54px)}
+.side{width:218px;flex:0 0 218px;background:#111;color:#eee;padding:14px 10px;transition:margin .2s}
+.side.hide{margin-left:-218px}.side h4{margin:14px 8px 6px;font-size:11px;letter-spacing:.14em;color:var(--sakura);text-transform:uppercase}
+.side a{display:block;color:#eee;text-decoration:none;padding:8px 10px;border-radius:6px;font-weight:600}.side a:hover{background:#242424}.side a.on{background:var(--sakura);color:#111}
+.side .off{padding:7px 10px;color:#888;font-size:13px}.side .off small{display:block;color:#666;font-size:11px}
+main{flex:1;min-width:0;padding:20px 24px 48px;max-width:1460px;margin:0 auto;width:100%}
+.wtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}.wtabs a{background:#e9e2d2;color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:7px 7px 0 0;font-weight:700;font-size:13px;border:1px solid var(--line);border-bottom:none}.wtabs a.on{background:var(--card);box-shadow:inset 0 3px var(--sakura)}
+.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:var(--sakura-d);text-transform:uppercase}
+h1{margin:4px 0 4px;font-size:29px;letter-spacing:-.01em}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 16px;max-width:900px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.btn{background:var(--black);color:var(--pearl);border:1px solid var(--black);padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:700}
+.btn.alt{background:#fff;color:var(--ink);border-color:#bbb}.btn.sakura{background:var(--sakura);color:#111;border-color:var(--sakura)}.btn.danger{background:var(--verm);border-color:var(--verm);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:1000px){.g4,.g3,.g2{grid-template-columns:1fr}.side{position:fixed;z-index:25;height:100%}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.kpi{font-size:32px;font-weight:900}.kpi small{font-size:13px;color:var(--mut);font-weight:600}.lbl{font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid #eee5d5;vertical-align:top}tr.row{cursor:pointer}tr.row:hover td{background:var(--sakura-soft)}tr.sel td{background:var(--sakura-soft)}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
+.p1{background:var(--verm);color:#fff}.p2{background:#f0d9a8;color:#6b4a00}.p3{background:var(--sakura-soft);color:var(--sakura-d)}.p4{background:#e3e8dd;color:#43543a}
+.st{background:#eee7d6;color:#444}.ok{background:#dcebe0;color:var(--ok)}.bad{background:#f3d7d8;color:var(--verm)}.warnp{background:#f6e8c3;color:var(--warn)}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin:16px 0 14px}
+.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:9px 13px;font-weight:700;color:var(--mut);cursor:pointer}.tabs button.on{color:var(--ink);border-bottom-color:var(--sakura-d)}
+.pane{display:none}.pane.on{display:block}
+input[type=text],input[type=search],input[type=number],input[type=date],input[type=time],select,textarea{border:1px solid #c9c2b2;border-radius:7px;padding:8px 10px;background:#fff;width:100%}
+label{font-size:12px;font-weight:700;color:var(--mut);display:block;margin:10px 0 4px}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:14px;align-items:start}@media(max-width:1000px){.split{grid-template-columns:1fr}}
+.tl{border-left:3px solid var(--sakura);margin-left:6px;padding-left:16px}.tl div{position:relative;padding:0 0 14px}.tl div:before{content:'';position:absolute;left:-23px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--sakura-d);border:2px solid var(--pearl)}
+.tl time{color:var(--mut);font-size:12px}.empty{border:1.5px dashed #c9bfa8;border-radius:10px;padding:22px;text-align:center;color:var(--mut);background:#faf6ec}
+.note{background:#fff8e6;border:1px solid var(--gold);border-radius:9px;padding:11px 13px;font-size:13px}.note.pink{background:var(--sakura-soft);border-color:var(--sakura)}
+.bar{height:12px;background:#ece4d2;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sakura-d)}.bar i.gold{background:var(--gold)}.bar i.verm{background:var(--verm)}.bar i.okb{background:var(--ok)}
+.steps{display:flex;gap:0;flex-wrap:wrap;margin:12px 0}.step{flex:1;min-width:105px;text-align:center;padding:9px 4px;background:#ece4d2;font-size:12px;font-weight:700;color:var(--mut);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%)}
+.step.done{background:var(--sakura);color:#111}.step.cur{background:var(--black);color:var(--pearl)}
+#toast{position:fixed;right:18px;bottom:18px;background:var(--black);color:var(--pearl);padding:13px 16px;border-radius:10px;max-width:380px;display:none;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:1000px){.board{grid-template-columns:1fr}}
+.col{background:#efe8d8;border-radius:10px;padding:10px;min-height:150px}.task{background:#fff;border:1px solid var(--line);border-left:4px solid var(--sakura-d);border-radius:8px;padding:10px;margin:8px 0}
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}.node{background:#fff;border:2px solid var(--sakura-d);border-radius:10px;padding:12px;min-width:140px;text-align:center;font-weight:700}.arrow{align-self:center;padding:0 8px;font-size:20px;color:var(--sakura-d)}
+.check{display:flex;gap:8px;align-items:flex-start;padding:7px 0}.check input{margin-top:3px}
+footer{color:var(--mut);font-size:12px;margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.chatmsg{background:#f1ebdb;border-radius:12px;padding:10px 13px;margin:8px 0;max-width:85%}.chatmsg.me{background:var(--sakura-soft);margin-left:auto}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:86px;font-size:12px}.day b{display:block;margin-bottom:5px}.shift{background:var(--sakura-soft);border-radius:5px;padding:3px 6px;margin:3px 0}.shift.g{background:#f6e8c3}
+</style></head><body>
+<header class="top"><button class="iconbtn" id="navtoggle" aria-label="Toggle module navigation">&#9776;</button>
+<div class="logo">NULL<span>SERVICE</span></div><span class="demo">DEMO DATA</span><div class="sp"></div>
+<input type="search" placeholder="Search this page" data-filter="main .searchable" aria-label="Search this page">
+<span style="font-size:13px">Demo Agent</span></header>
+<div class="shell"><aside class="side" id="side"><h4>Service Workspace</h4><a class="" href="null-service-home.html">Home</a><a class="" href="null-service-incidents.html">Incidents</a><a class="on" href="null-service-major-incidents.html">Major Incidents</a><a class="" href="null-service-oncall.html">On-Call</a><a class="" href="null-service-problems.html">Problems</a><a class="" href="null-service-changes.html">Changes</a><a class="" href="null-service-requests.html">Requests</a><a class="" href="null-service-sla.html">Service Levels</a><a class="" href="null-service-employee-center.html">Employee Center</a><a class="" href="null-service-knowledge.html">Knowledge</a><a class="" href="null-service-cmdb.html">CMDB</a><h4>More Modules</h4><a class="" href="null-service-virtual-agent.html">Virtual Agent</a><a class="" href="null-service-ai-assistant.html">AI Assistant</a><a class="" href="null-service-assets.html">Asset Management</a><a class="" href="null-service-analytics.html">Platform Analytics</a><a class="" href="null-service-workflows.html">Workflow Automation</a><a class="" href="null-service-mobile.html">Mobile Access</a></aside>
+<main><nav class="wtabs" aria-label="Workspace tabs"><a class="" href="null-service-home.html">Home</a><a class="" href="null-service-incidents.html">Incidents</a><a class="on" href="null-service-major-incidents.html">Major Incidents</a><a class="" href="null-service-oncall.html">On-Call</a><a class="" href="null-service-problems.html">Problems</a><a class="" href="null-service-changes.html">Changes</a></nav>
+<div class="eyebrow">Major Incident Management</div><h1>Major Incidents</h1><p class="sub">Workbench with impacted services, structured communications, responder mobilisation, and post-incident reporting. Demo incident only.</p>
+<div class="note pink"><b>Preview honesty:</b> every record on this page is invented demo data. In-page interactions respond locally; anything needing a live backend is labeled and does not pretend to save.</div>
+<div class="grid g4" style="margin:16px 0"><div class="card"><div class="lbl">Impacted services</div><div class="kpi">2</div><div style="color:var(--mut)">Email, VPN (demo)</div></div><div class="card"><div class="lbl">Affected locations</div><div class="kpi">3</div><div style="color:var(--mut)">demo</div></div><div class="card"><div class="lbl">Child incidents</div><div class="kpi">14</div><div style="color:var(--mut)">linked to INC-1050</div></div><div class="card"><div class="lbl">Duration</div><div class="kpi">01:12</div><div style="color:var(--mut)">demo clock, static</div></div></div>
+<div class="card"><h2><span class="pill p1">Major Incident</span> INC-1050: Email and VPN degraded for remote staff</h2>
+<p><b>State:</b> In Progress &nbsp; <b>Incident commander:</b> J. Brooks &nbsp; <b>Opened:</b> today 07:58 (demo)</p>
+<div class="toolbar"><button class="btn" data-backend="major incident resolution">Resolve</button>
+<button class="btn alt" data-backend="major incident downgrade">Downgrade to incident</button>
+<a class="btn alt" href="null-service-incidents.html">Open child incidents</a></div></div>
+<div><div class="tabs"><button class="on" data-pane="m-sum">Summary and activity</button><button class="" data-pane="m-comms">Communicate</button><button class="" data-pane="m-mob">Mobilise responders</button><button class="" data-pane="m-pir">Post-incident report</button><button class="" data-pane="m-new">Create from workbench</button></div><section class="pane on" id="m-sum"><div class="split"><div class="card"><h2>Latest activity</h2><div class="tl" id="maj-tl">
+<div><time>09:05</time><br><b>Network</b>: Gateway failover complete, monitoring session stability.</div>
+<div><time>08:40</time><br><b>Comms</b>: Update 2 sent to affected groups (demo).</div>
+<div><time>08:02</time><br><b>J. Brooks</b>: Declared major incident, responders mobilised.</div></div>
+<form data-note="maj-tl"><label>Work note</label><textarea rows="3" placeholder="Commander update"></textarea>
+<div class="toolbar"><button class="btn sakura" type="submit">Post to demo timeline</button></div></form></div>
+<aside class="card"><h2>Groups engaged</h2><p>Network, Messaging, Service Desk, Security.</p><h3>Affected services</h3><p>Email, Remote Access.</p></aside></div></section><section class="pane " id="m-comms"><div class="card"><h2>Structured communications</h2>
+<label>Template</label><select id="comm-tmpl"><option value="update">Status update</option><option value="initial">Initial notification</option><option value="resolved">Resolution notice</option></select>
+<label>Audience</label><select id="comm-aud"><option>Affected users</option><option>Executives</option><option>Service Desk</option></select>
+<label>Message</label><textarea id="comm-msg" rows="4"></textarea>
+<div class="toolbar"><button class="btn sakura" id="comm-gen">Generate from template</button>
+<button class="btn alt" data-backend="sending stakeholder communications">Send</button></div>
+<h3>Communication tasks</h3><table><thead><tr><th>Task</th><th>Owner</th><th>Due</th><th>State</th></tr></thead><tbody>
+<tr class="searchable"><td>Update 3 to affected users</td><td>Comms</td><td>09:40</td><td><span class="pill warnp">Due soon</span></td></tr>
+<tr class="searchable"><td>Executive summary</td><td>J. Brooks</td><td>10:00</td><td><span class="pill st">Pending</span></td></tr>
+</tbody></table></div></section><section class="pane " id="m-mob"><div class="card"><h2>Responder roster (demo)</h2>
+<label class="check"><input type="checkbox" class="resp" checked> R. Alvarez, Network lead, acknowledged</label>
+<label class="check"><input type="checkbox" class="resp" checked> T. Nguyen, Service Desk lead, acknowledged</label>
+<label class="check"><input type="checkbox" class="resp"> P. Shah, Messaging, not yet paged</label>
+<label class="check"><input type="checkbox" class="resp"> L. Grant, Security, not yet paged</label>
+<p id="resp-out"></p><div class="toolbar"><button class="btn alt" data-backend="paging responders">Page selected</button>
+<a class="btn alt" href="null-service-oncall.html">Check on-call roster</a></div></div></section><section class="pane " id="m-pir"><div class="card"><h2>Post-incident report draft</h2><form id="pir-form">
+<label>Timeline summary</label><textarea rows="3" placeholder="Detection, declaration, mitigation, resolution"></textarea>
+<label>Root cause</label><textarea rows="2" placeholder="Confirmed cause, or unknown with investigation owner"></textarea>
+<label>What went well / poorly</label><textarea rows="2"></textarea>
+<label>Follow-up actions</label><textarea rows="2" placeholder="One action per line"></textarea>
+<div class="toolbar"><button class="btn sakura" type="submit">Save draft in demo view</button>
+<button class="btn alt" type="button" data-backend="publishing the post-incident report">Publish report</button></div></form>
+<p id="pir-out" class="note" style="display:none"></p></div></section><section class="pane " id="m-new"><div class="card"><h2>Declare a major incident</h2><form id="maj-form">
+<label>Summary</label><input type="text" id="maj-sum" required placeholder="Service impact in one line">
+<label>Impacted service</label><input type="text" placeholder="e.g. Email">
+<label>Incident commander</label><input type="text" placeholder="Name">
+<div class="toolbar"><button class="btn danger" type="submit">Declare in demo view</button></div></form>
+<p id="maj-out" class="note" style="display:none"></p>
+<p style="color:var(--mut)">Declaration here changes this page only. Paging, child-incident linking, and status-page updates need a backend.</p></div></section></div>
+<footer>NULL Service design preview, local only. Independent from NULL Endpoint. Demo data only, no live records.</footer></main></div>
+<div id="toast" role="status"></div><script>
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},4200)}
+document.getElementById('navtoggle').addEventListener('click',function(){document.getElementById('side').classList.toggle('hide')});
+document.querySelectorAll('[data-backend]').forEach(function(b){b.addEventListener('click',function(){toast('Backend unavailable in this preview: '+b.getAttribute('data-backend')+'. Nothing was sent or saved.')})});
+document.querySelectorAll('.tabs').forEach(function(tabs){var wrap=tabs.parentElement;tabs.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){tabs.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');wrap.querySelectorAll(':scope > .pane').forEach(function(p){p.classList.toggle('on',p.id===b.getAttribute('data-pane'))})})})});
+document.querySelectorAll('[data-filter]').forEach(function(inp){inp.addEventListener('input',function(){var q=inp.value.toLowerCase(),n=0;document.querySelectorAll(inp.getAttribute('data-filter')).forEach(function(r){var show=r.textContent.toLowerCase().indexOf(q)>-1;r.style.display=show?'':'none';if(show)n++});var c=document.getElementById(inp.id+'-count');if(c)c.textContent=n+' shown'})});
+document.querySelectorAll('[data-statefilter]').forEach(function(sel){sel.addEventListener('change',function(){var v=sel.value;document.querySelectorAll(sel.getAttribute('data-statefilter')).forEach(function(r){r.style.display=(!v||r.getAttribute('data-state')===v)?'':'none'})})});
+document.querySelectorAll('form[data-note]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var ta=f.querySelector('textarea');if(!ta.value.trim()){toast('Write a note first.');return}var tl=document.getElementById(f.getAttribute('data-note'));var d=document.createElement('div');d.innerHTML='<time>Just now, demo session</time><br><b>You</b> ('+(f.querySelector('select')?f.querySelector('select').value:'Work note')+'): '+ta.value.replace(/</g,'&lt;');tl.prepend(d);ta.value='';toast('Note added to this demo view only. It is not saved to a backend.')})});
+document.querySelectorAll('[data-approve]').forEach(function(b){b.addEventListener('click',function(){var cell=b.closest('tr, .task, .card');var s=cell.querySelector('[data-status]');if(s){s.textContent=b.getAttribute('data-approve');s.className='pill '+(b.getAttribute('data-approve')==='Approved'?'ok':'bad')}b.disabled=true;toast(b.getAttribute('data-approve')+' recorded in this demo view only.')})});
+
+var tmpls={update:'Update: Email and VPN remain degraded for remote staff. Gateway failover is complete and we are monitoring stability. Next update in 30 minutes.',initial:'We are investigating degraded email and VPN access for remote staff. A major incident has been declared and responders are engaged.',resolved:'Resolved: Email and VPN access are restored. We will publish a post-incident report within two business days.'};
+document.getElementById('comm-gen').addEventListener('click',function(){document.getElementById('comm-msg').value=tmpls[document.getElementById('comm-tmpl').value]+' (Audience: '+document.getElementById('comm-aud').value+', demo draft, not sent.)'});
+function resp(){var n=document.querySelectorAll('.resp:checked').length;document.getElementById('resp-out').textContent=n+' of 4 responders selected in this demo roster.'}
+document.querySelectorAll('.resp').forEach(function(c){c.addEventListener('change',resp)});resp();
+document.getElementById('pir-form').addEventListener('submit',function(e){e.preventDefault();var o=document.getElementById('pir-out');o.style.display='block';o.textContent='Draft held in this demo view only. Nothing was saved or published.'});
+document.getElementById('maj-form').addEventListener('submit',function(e){e.preventDefault();var o=document.getElementById('maj-out');o.style.display='block';o.textContent='Demo declaration recorded on this page: '+document.getElementById('maj-sum').value+'. No responders were paged.'});
+</script></body></html>

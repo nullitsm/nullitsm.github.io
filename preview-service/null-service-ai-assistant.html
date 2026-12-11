@@ -1,0 +1,163 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NULL Service: AI Assistant (Preview)</title><style>
+:root{--black:#080808;--pearl:#F3EFE3;--sakura:#DDB2BC;--sakura-d:#8a4a5e;--sakura-soft:#f6e3e8;--gold:#CEB04E;--verm:#AA393D;--ink:#191919;--mut:#62625e;--line:#ddd6c8;--card:#fffdf8;--ok:#2e6b46;--warn:#9a6a00}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--pearl);color:var(--ink);font-size:14px}
+a{color:var(--sakura-d)}button,input,select,textarea{font:inherit}
+.top{position:sticky;top:0;z-index:30;background:var(--black);color:var(--pearl);display:flex;align-items:center;gap:14px;padding:0 16px;height:54px}
+.logo{font-weight:900;letter-spacing:.14em;font-size:19px}.logo span{color:var(--sakura);font-weight:700;letter-spacing:.22em;font-size:11px;margin-left:8px}
+.top .sp{flex:1}.demo{background:var(--gold);color:#111;font-weight:800;font-size:11px;letter-spacing:.06em;padding:4px 9px;border-radius:20px}
+.top input{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:6px;padding:7px 10px;width:210px}
+.iconbtn{background:none;border:1px solid #444;color:var(--pearl);border-radius:6px;padding:6px 10px;cursor:pointer}
+.shell{display:flex;min-height:calc(100vh - 54px)}
+.side{width:218px;flex:0 0 218px;background:#111;color:#eee;padding:14px 10px;transition:margin .2s}
+.side.hide{margin-left:-218px}.side h4{margin:14px 8px 6px;font-size:11px;letter-spacing:.14em;color:var(--sakura);text-transform:uppercase}
+.side a{display:block;color:#eee;text-decoration:none;padding:8px 10px;border-radius:6px;font-weight:600}.side a:hover{background:#242424}.side a.on{background:var(--sakura);color:#111}
+.side .off{padding:7px 10px;color:#888;font-size:13px}.side .off small{display:block;color:#666;font-size:11px}
+main{flex:1;min-width:0;padding:20px 24px 48px;max-width:1460px;margin:0 auto;width:100%}
+.wtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}.wtabs a{background:#e9e2d2;color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:7px 7px 0 0;font-weight:700;font-size:13px;border:1px solid var(--line);border-bottom:none}.wtabs a.on{background:var(--card);box-shadow:inset 0 3px var(--sakura)}
+.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:var(--sakura-d);text-transform:uppercase}
+h1{margin:4px 0 4px;font-size:29px;letter-spacing:-.01em}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 16px;max-width:900px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.btn{background:var(--black);color:var(--pearl);border:1px solid var(--black);padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:700}
+.btn.alt{background:#fff;color:var(--ink);border-color:#bbb}.btn.sakura{background:var(--sakura);color:#111;border-color:var(--sakura)}.btn.danger{background:var(--verm);border-color:var(--verm);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:1000px){.g4,.g3,.g2{grid-template-columns:1fr}.side{position:fixed;z-index:25;height:100%}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.kpi{font-size:32px;font-weight:900}.kpi small{font-size:13px;color:var(--mut);font-weight:600}.lbl{font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid #eee5d5;vertical-align:top}tr.row{cursor:pointer}tr.row:hover td{background:var(--sakura-soft)}tr.sel td{background:var(--sakura-soft)}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
+.p1{background:var(--verm);color:#fff}.p2{background:#f0d9a8;color:#6b4a00}.p3{background:var(--sakura-soft);color:var(--sakura-d)}.p4{background:#e3e8dd;color:#43543a}
+.st{background:#eee7d6;color:#444}.ok{background:#dcebe0;color:var(--ok)}.bad{background:#f3d7d8;color:var(--verm)}.warnp{background:#f6e8c3;color:var(--warn)}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin:16px 0 14px}
+.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:9px 13px;font-weight:700;color:var(--mut);cursor:pointer}.tabs button.on{color:var(--ink);border-bottom-color:var(--sakura-d)}
+.pane{display:none}.pane.on{display:block}
+input[type=text],input[type=search],input[type=number],input[type=date],input[type=time],select,textarea{border:1px solid #c9c2b2;border-radius:7px;padding:8px 10px;background:#fff;width:100%}
+label{font-size:12px;font-weight:700;color:var(--mut);display:block;margin:10px 0 4px}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:14px;align-items:start}@media(max-width:1000px){.split{grid-template-columns:1fr}}
+.tl{border-left:3px solid var(--sakura);margin-left:6px;padding-left:16px}.tl div{position:relative;padding:0 0 14px}.tl div:before{content:'';position:absolute;left:-23px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--sakura-d);border:2px solid var(--pearl)}
+.tl time{color:var(--mut);font-size:12px}.empty{border:1.5px dashed #c9bfa8;border-radius:10px;padding:22px;text-align:center;color:var(--mut);background:#faf6ec}
+.note{background:#fff8e6;border:1px solid var(--gold);border-radius:9px;padding:11px 13px;font-size:13px}.note.pink{background:var(--sakura-soft);border-color:var(--sakura)}
+.bar{height:12px;background:#ece4d2;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sakura-d)}.bar i.gold{background:var(--gold)}.bar i.verm{background:var(--verm)}.bar i.okb{background:var(--ok)}
+.steps{display:flex;gap:0;flex-wrap:wrap;margin:12px 0}.step{flex:1;min-width:105px;text-align:center;padding:9px 4px;background:#ece4d2;font-size:12px;font-weight:700;color:var(--mut);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%)}
+.step.done{background:var(--sakura);color:#111}.step.cur{background:var(--black);color:var(--pearl)}
+#toast{position:fixed;right:18px;bottom:18px;background:var(--black);color:var(--pearl);padding:13px 16px;border-radius:10px;max-width:380px;display:none;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:1000px){.board{grid-template-columns:1fr}}
+.col{background:#efe8d8;border-radius:10px;padding:10px;min-height:150px}.task{background:#fff;border:1px solid var(--line);border-left:4px solid var(--sakura-d);border-radius:8px;padding:10px;margin:8px 0}
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}.node{background:#fff;border:2px solid var(--sakura-d);border-radius:10px;padding:12px;min-width:140px;text-align:center;font-weight:700}.arrow{align-self:center;padding:0 8px;font-size:20px;color:var(--sakura-d)}
+.check{display:flex;gap:8px;align-items:flex-start;padding:7px 0}.check input{margin-top:3px}
+footer{color:var(--mut);font-size:12px;margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.chatmsg{background:#f1ebdb;border-radius:12px;padding:10px 13px;margin:8px 0;max-width:85%}.chatmsg.me{background:var(--sakura-soft);margin-left:auto}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:86px;font-size:12px}.day b{display:block;margin-bottom:5px}.shift{background:var(--sakura-soft);border-radius:5px;padding:3px 6px;margin:3px 0}.shift.g{background:#f6e8c3}
+
+.canvas{position:relative;background:#faf6ec;border:1.5px dashed #c9bfa8;border-radius:12px;padding:18px;min-height:230px;overflow:auto}
+.cnode{background:#fff;border:2px solid var(--sakura-d);border-radius:10px;padding:11px 13px;min-width:150px;max-width:210px;cursor:pointer;font-weight:700}
+.cnode small{display:block;color:var(--mut);font-weight:600;margin-top:3px}.cnode.sel{background:var(--sakura-soft);box-shadow:0 0 0 3px var(--sakura)}
+.cnode.dec{border-color:var(--gold);border-radius:24px}.cnode.act{border-color:var(--ok)}.cnode.end{border-color:var(--black);background:var(--black);color:var(--pearl)}.cnode.end small{color:var(--sakura)}
+.crow{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin:8px 0}
+.phone{width:290px;max-width:100%;margin:0 auto;background:#111;border-radius:34px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.screen{background:var(--pearl);border-radius:24px;padding:16px 14px;min-height:470px}
+.screen h3{font-size:16px}.appbar{background:var(--black);color:var(--pearl);border-radius:14px;padding:12px;margin:-4px -2px 12px}
+.appbar b{letter-spacing:.12em}.appbar span{color:var(--sakura);font-size:11px;letter-spacing:.18em}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;margin:9px 0}
+.mnav{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding-top:10px;margin-top:14px;font-size:11px;font-weight:800;color:var(--mut)}
+.mnav .on{color:var(--sakura-d)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:8px 0}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+svg text{font-family:inherit}
+</style></head><body>
+<header class="top"><button class="iconbtn" id="navtoggle" aria-label="Toggle module navigation">&#9776;</button>
+<div class="logo">NULL<span>SERVICE</span></div><span class="demo">DEMO DATA</span><div class="sp"></div>
+<input type="search" placeholder="Search this page" data-filter="main .searchable" aria-label="Search this page">
+<span style="font-size:13px">Demo Agent</span></header>
+<div class="shell"><aside class="side" id="side"><h4>Service Workspace</h4><a class="" href="null-service-home.html">Home</a><a class="" href="null-service-incidents.html">Incidents</a><a class="" href="null-service-major-incidents.html">Major Incidents</a><a class="" href="null-service-oncall.html">On-Call</a><a class="" href="null-service-problems.html">Problems</a><a class="" href="null-service-changes.html">Changes</a><a class="" href="null-service-requests.html">Requests</a><a class="" href="null-service-sla.html">Service Levels</a><a class="" href="null-service-employee-center.html">Employee Center</a><a class="" href="null-service-knowledge.html">Knowledge</a><a class="" href="null-service-cmdb.html">CMDB</a><h4>More Modules</h4><a class="" href="null-service-virtual-agent.html">Virtual Agent</a><a class="on" href="null-service-ai-assistant.html">AI Assistant</a><a class="" href="null-service-assets.html">Asset Management</a><a class="" href="null-service-analytics.html">Platform Analytics</a><a class="" href="null-service-workflows.html">Workflow Automation</a><a class="" href="null-service-mobile.html">Mobile Access</a></aside>
+<main><nav class="wtabs" aria-label="Workspace tabs"><a class="" href="null-service-home.html">Home</a><a class="" href="null-service-incidents.html">Incidents</a><a class="" href="null-service-major-incidents.html">Major Incidents</a><a class="" href="null-service-oncall.html">On-Call</a><a class="" href="null-service-problems.html">Problems</a><a class="" href="null-service-changes.html">Changes</a></nav>
+<div class="eyebrow">Assisted Service</div><h1>AI Assistant</h1><p class="sub">Skill governance, conversational catalog fill, and escalation policy design. No model is connected anywhere on this page.</p>
+<div class="note pink"><b>Preview honesty:</b> every record on this page is invented demo data. In-page interactions respond locally; anything needing a live backend is labeled and does not pretend to save.</div>
+<div class="grid g4" style="margin:16px 0"><div class="card"><div class="lbl">Skills in registry</div><div class="kpi">4</div><div style="color:var(--mut)">design only</div></div><div class="card"><div class="lbl">Skills enabled</div><div class="kpi">2</div><div style="color:var(--mut)">in this view</div></div><div class="card"><div class="lbl">Model connected</div><div class="kpi">No</div><div style="color:var(--mut)">named where needed</div></div><div class="card"><div class="lbl">Voice channel</div><div class="kpi">Not connected</div><div style="color:var(--mut)">design only</div></div></div><div><div class="tabs"><button class="on" data-pane="ai-sk">Assistant skills</button><button class="" data-pane="ai-itsm">Assistant for ITSM</button><button class="" data-pane="ai-cat">Conversational catalog</button><button class="" data-pane="ai-voice">Voice agents</button><button class="" data-pane="ai-esc">Escalation step-up</button></div><section class="pane on" id="ai-sk">
+<div class="note" style="margin-bottom:12px"><b>Configuration design only:</b> this registry shows how assistant skills would be governed. No skill executes in this preview and no model is connected.</div>
+<div class="card"><h2>Assistant skills registry</h2>
+<div class="toolbar"><input type="search" id="ai-q" data-filter="#ai-skills tr" placeholder="Search skills" style="max-width:280px"><span id="ai-q-count"></span>
+<select data-statefilter="#ai-skills tr" style="max-width:200px"><option value="">All approval levels</option><option>Human approves</option><option>Read only</option><option>Disabled</option></select></div>
+<table><thead><tr><th>Skill</th><th>What it would do</th><th>Approval</th><th>Data it may read</th><th>Enabled</th></tr></thead><tbody id="ai-skills">
+<tr class="searchable" data-state="Human approves"><td>Summarize incident</td><td>Draft a summary from record fields</td><td>Human approves</td><td>Incident fields, work notes</td><td><input type="checkbox" class="ai-toggle" checked aria-label="Enable summarize incident in design"></td></tr>
+<tr class="searchable" data-state="Human approves"><td>Draft work note</td><td>Propose note text for agent edit</td><td>Human approves</td><td>Incident fields</td><td><input type="checkbox" class="ai-toggle" checked aria-label="Enable draft work note in design"></td></tr>
+<tr class="searchable" data-state="Read only"><td>Suggest knowledge article</td><td>Rank approved articles for a record</td><td>Read only</td><td>Knowledge titles</td><td><input type="checkbox" class="ai-toggle" aria-label="Enable suggest knowledge in design"></td></tr>
+<tr class="searchable" data-state="Disabled"><td>Auto close incident</td><td>Close without human review</td><td>Disabled</td><td>None</td><td><input type="checkbox" class="ai-toggle" disabled aria-label="Auto close disabled by policy"></td></tr>
+</tbody></table>
+<p style="color:var(--mut)"><span id="ai-enabled">2</span> skills enabled in this design view. Toggling changes this page only; enforcing it needs a backend and a connected model.</p></div>
+</section><section class="pane " id="ai-itsm">
+<div class="empty"><b>AI assistant for ITSM is named only.</b><br>
+No model is connected, so no generated summary or draft is shown. What is shown below is a field assembled record brief: plain labels and values copied from the demo record by fixed rules. That is not AI output and is labeled so it cannot be mistaken for it.</div>
+<div class="split" style="margin-top:14px"><div class="card"><h2>Demo record INC-1042</h2>
+<table><tbody>
+<tr class="searchable"><td><b>Short description</b></td><td>VPN drops for remote clinic staff</td></tr>
+<tr class="searchable"><td><b>Priority</b></td><td>2 - High</td></tr>
+<tr class="searchable"><td><b>State</b></td><td>In Progress</td></tr>
+<tr class="searchable"><td><b>Assignment group</b></td><td>Network</td></tr>
+<tr class="searchable"><td><b>SLA</b></td><td>38 minutes left (demo)</td></tr>
+</tbody></table></div>
+<aside class="card"><h2>Field assembled brief (rule based)</h2>
+<p id="ai-brief">Press the button to assemble the brief from the fields on the left.</p>
+<button class="btn sakura" id="ai-brief-btn">Assemble brief from fields</button>
+<p style="color:var(--mut)">Every sentence is a template with field values filled in. A model based summary would need a connected model, data controls, and human approval before use.</p></aside></div>
+</section><section class="pane " id="ai-cat">
+<div class="note" style="margin-bottom:12px"><b>Scripted keyword demo, labeled:</b> typing a request fills the catalog form by fixed keyword rules in this page. It is not a language model and nothing is submitted.</div>
+<div class="split"><div class="card"><h2>Describe what you need</h2>
+<div id="ai-cat-chat"><div class="chatmsg">Scripted demo: try "I need a laptop for a new starter" or "monitor for my desk".</div></div>
+<form id="ai-cat-form"><label for="ai-cat-input">Your request</label>
+<input type="text" id="ai-cat-input" placeholder="What do you need?">
+<div class="toolbar"><button class="btn sakura" type="submit">Fill form by keyword rules</button></div></form></div>
+<aside class="card"><h2>Catalog form (demo)</h2>
+<label for="ai-item">Item</label><input type="text" id="ai-item" value="">
+<label for="ai-for">Requested for</label><input type="text" id="ai-for" value="Demo Agent">
+<label for="ai-just">Justification</label><textarea id="ai-just" rows="3"></textarea>
+<div class="toolbar"><button class="btn" data-backend="submitting this catalog request">Submit request</button></div>
+<p style="color:var(--mut)">The person reviews every filled field before submitting. Unmatched requests open the full catalog instead of guessing.</p></aside></div>
+</section><section class="pane " id="ai-voice">
+<div class="empty"><b>AI voice agents are named only.</b><br>
+No telephony, speech recognition, or voice model is connected in this preview, so no call is simulated and no voice output is faked. The design table below records the guardrails a voice channel would need first.</div>
+<div class="card" style="margin-top:14px"><h2>Voice channel design (not running)</h2>
+<table><thead><tr><th>Step</th><th>Design</th><th>Guardrail</th></tr></thead><tbody>
+<tr class="searchable"><td>Greeting and consent</td><td>State that the caller is speaking with an automated system</td><td>Recording notice before any capture</td></tr>
+<tr class="searchable"><td>Identity check</td><td>Callback number plus one knowledge factor</td><td>Two failures route to a person</td></tr>
+<tr class="searchable"><td>Topic handling</td><td>Same approved topics as Virtual Agent</td><td>No topic outside the approved list</td></tr>
+<tr class="searchable"><td>Handoff</td><td>Warm transfer with transcript</td><td>Caller can ask for a person at any time</td></tr>
+</tbody></table>
+<button class="btn alt" data-backend="connecting a voice channel" style="margin-top:10px">Connect voice channel</button></div>
+</section><section class="pane " id="ai-esc">
+<div class="note" style="margin-bottom:12px"><b>Rule based simulator, labeled:</b> escalation step-up is decided by the fixed thresholds below, computed in this page. No model confidence score exists here; the slider stands in for one so the policy can be reviewed.</div>
+<div class="split"><div class="card"><h2>Step-up policy</h2>
+<table><thead><tr><th>Signal</th><th>Threshold</th><th>Step-up action</th></tr></thead><tbody>
+<tr class="searchable"><td>Match confidence</td><td>Below 60%</td><td>Offer live agent</td></tr>
+<tr class="searchable"><td>Failed attempts</td><td>3 or more</td><td>Hand off with transcript</td></tr>
+<tr class="searchable"><td>Requester asks for a person</td><td>Any time</td><td>Hand off immediately</td></tr>
+<tr class="searchable"><td>Priority 1 or 2 record</td><td>On creation</td><td>Notify on-call group</td></tr>
+</tbody></table></div>
+<aside class="card"><h2>Try the policy</h2>
+<label for="ai-conf">Match confidence: <span id="ai-conf-val">80</span>%</label>
+<input type="range" id="ai-conf" min="0" max="100" value="80" style="width:100%">
+<label for="ai-tries">Failed attempts</label>
+<input type="number" id="ai-tries" min="0" max="9" value="0">
+<label class="check"><input type="checkbox" id="ai-human"> Requester asked for a person</label>
+<p id="ai-esc-out" style="font-weight:800">Decision: stay with scripted help.</p></aside></div>
+</section></div>
+<footer>NULL Service design preview, local only. Independent from NULL Endpoint. Demo data only, no live records.</footer></main></div>
+<div id="toast" role="status"></div><script>
+
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},4200)}
+document.getElementById('navtoggle').addEventListener('click',function(){document.getElementById('side').classList.toggle('hide')});
+document.querySelectorAll('[data-backend]').forEach(function(b){b.addEventListener('click',function(){toast('Backend unavailable in this preview: '+b.getAttribute('data-backend')+'. Nothing was sent or saved.')})});
+document.querySelectorAll('.tabs').forEach(function(tabs){var wrap=tabs.parentElement;tabs.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){tabs.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');wrap.querySelectorAll(':scope > .pane').forEach(function(p){p.classList.toggle('on',p.id===b.getAttribute('data-pane'))})})})});
+document.querySelectorAll('[data-filter]').forEach(function(inp){inp.addEventListener('input',function(){var q=inp.value.toLowerCase(),n=0;document.querySelectorAll(inp.getAttribute('data-filter')).forEach(function(r){var show=r.textContent.toLowerCase().indexOf(q)>-1;r.style.display=show?'':'none';if(show)n++});var c=document.getElementById(inp.id+'-count');if(c)c.textContent=n+' shown'})});
+document.querySelectorAll('[data-statefilter]').forEach(function(sel){sel.addEventListener('change',function(){var v=sel.value;document.querySelectorAll(sel.getAttribute('data-statefilter')).forEach(function(r){r.style.display=(!v||r.getAttribute('data-state')===v)?'':'none'})})});
+document.querySelectorAll('form[data-note]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var ta=f.querySelector('textarea');if(!ta.value.trim()){toast('Write a note first.');return}var tl=document.getElementById(f.getAttribute('data-note'));var d=document.createElement('div');d.innerHTML='<time>Just now, demo session</time><br><b>You</b> ('+(f.querySelector('select')?f.querySelector('select').value:'Work note')+'): '+ta.value.replace(/</g,'&lt;');tl.prepend(d);ta.value='';toast('Note added to this demo view only. It is not saved to a backend.')})});
+document.querySelectorAll('[data-approve]').forEach(function(b){b.addEventListener('click',function(){var cell=b.closest('tr, .task, .card');var s=cell.querySelector('[data-status]');if(s){s.textContent=b.getAttribute('data-approve');s.className='pill '+(b.getAttribute('data-approve')==='Approved'?'ok':'bad')}b.disabled=true;toast(b.getAttribute('data-approve')+' recorded in this demo view only.')})});
+
+document.querySelectorAll('.ai-toggle').forEach(function(t){t.addEventListener('change',function(){var n=0;document.querySelectorAll('.ai-toggle').forEach(function(x){if(x.checked)n++});document.getElementById('ai-enabled').textContent=n;toast('Skill toggle changed in this design view only. Nothing was enforced.')})});
+document.getElementById('ai-brief-btn').addEventListener('click',function(){document.getElementById('ai-brief').textContent='INC-1042 is a priority 2 incident in state In Progress, assigned to Network, with 38 minutes of SLA left. Short description: VPN drops for remote clinic staff. (Assembled from record fields by template, not generated.)'});
+var aiCat=[['laptop','Laptop, standard build','New starter equipment, keyword rule: laptop'],['monitor','Monitor, 27 inch','Desk setup, keyword rule: monitor'],['phone','Mobile phone, standard','Keyword rule: phone'],['access','Application access request','Keyword rule: access'],['chair','Ergonomic chair','Keyword rule: chair']];
+document.getElementById('ai-cat-form').addEventListener('submit',function(e){e.preventDefault();var v=document.getElementById('ai-cat-input').value.trim();if(!v){toast('Describe what you need first.');return}var chat=document.getElementById('ai-cat-chat');var me=document.createElement('div');me.className='chatmsg me';me.textContent=v;chat.appendChild(me);var low=v.toLowerCase(),hit=null;for(var i=0;i<aiCat.length;i++){if(low.indexOf(aiCat[i][0])>-1){hit=aiCat[i];break}}var bot=document.createElement('div');bot.className='chatmsg';if(hit){document.getElementById('ai-item').value=hit[1];document.getElementById('ai-just').value=hit[2];bot.textContent='Scripted demo: keyword "'+hit[0]+'" matched. The form is filled for your review. Nothing was submitted.'}else{bot.textContent='Scripted demo: no keyword matched, so no form was filled. The full catalog would open instead.'}chat.appendChild(bot);document.getElementById('ai-cat-input').value=''});
+function aiEsc(){var c=+document.getElementById('ai-conf').value,t=+document.getElementById('ai-tries').value||0,h=document.getElementById('ai-human').checked;document.getElementById('ai-conf-val').textContent=c;var out='Decision: stay with scripted help.';if(h)out='Decision: hand off immediately, requester asked for a person.';else if(t>=3)out='Decision: hand off with transcript, failed attempts reached 3.';else if(c<60)out='Decision: offer a live agent, confidence below 60%.';document.getElementById('ai-esc-out').textContent=out}
+['ai-conf','ai-tries','ai-human'].forEach(function(id){document.getElementById(id).addEventListener('input',aiEsc);document.getElementById(id).addEventListener('change',aiEsc)});aiEsc();
+
+</script></body></html>

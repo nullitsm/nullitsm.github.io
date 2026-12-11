@@ -1,0 +1,172 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NULL Service: Platform Analytics (Preview)</title><style>
+:root{--black:#080808;--pearl:#F3EFE3;--sakura:#DDB2BC;--sakura-d:#8a4a5e;--sakura-soft:#f6e3e8;--gold:#CEB04E;--verm:#AA393D;--ink:#191919;--mut:#62625e;--line:#ddd6c8;--card:#fffdf8;--ok:#2e6b46;--warn:#9a6a00}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--pearl);color:var(--ink);font-size:14px}
+a{color:var(--sakura-d)}button,input,select,textarea{font:inherit}
+.top{position:sticky;top:0;z-index:30;background:var(--black);color:var(--pearl);display:flex;align-items:center;gap:14px;padding:0 16px;height:54px}
+.logo{font-weight:900;letter-spacing:.14em;font-size:19px}.logo span{color:var(--sakura);font-weight:700;letter-spacing:.22em;font-size:11px;margin-left:8px}
+.top .sp{flex:1}.demo{background:var(--gold);color:#111;font-weight:800;font-size:11px;letter-spacing:.06em;padding:4px 9px;border-radius:20px}
+.top input{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:6px;padding:7px 10px;width:210px}
+.iconbtn{background:none;border:1px solid #444;color:var(--pearl);border-radius:6px;padding:6px 10px;cursor:pointer}
+.shell{display:flex;min-height:calc(100vh - 54px)}
+.side{width:218px;flex:0 0 218px;background:#111;color:#eee;padding:14px 10px;transition:margin .2s}
+.side.hide{margin-left:-218px}.side h4{margin:14px 8px 6px;font-size:11px;letter-spacing:.14em;color:var(--sakura);text-transform:uppercase}
+.side a{display:block;color:#eee;text-decoration:none;padding:8px 10px;border-radius:6px;font-weight:600}.side a:hover{background:#242424}.side a.on{background:var(--sakura);color:#111}
+.side .off{padding:7px 10px;color:#888;font-size:13px}.side .off small{display:block;color:#666;font-size:11px}
+main{flex:1;min-width:0;padding:20px 24px 48px;max-width:1460px;margin:0 auto;width:100%}
+.wtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}.wtabs a{background:#e9e2d2;color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:7px 7px 0 0;font-weight:700;font-size:13px;border:1px solid var(--line);border-bottom:none}.wtabs a.on{background:var(--card);box-shadow:inset 0 3px var(--sakura)}
+.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:var(--sakura-d);text-transform:uppercase}
+h1{margin:4px 0 4px;font-size:29px;letter-spacing:-.01em}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 16px;max-width:900px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.btn{background:var(--black);color:var(--pearl);border:1px solid var(--black);padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:700}
+.btn.alt{background:#fff;color:var(--ink);border-color:#bbb}.btn.sakura{background:var(--sakura);color:#111;border-color:var(--sakura)}.btn.danger{background:var(--verm);border-color:var(--verm);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:1000px){.g4,.g3,.g2{grid-template-columns:1fr}.side{position:fixed;z-index:25;height:100%}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.kpi{font-size:32px;font-weight:900}.kpi small{font-size:13px;color:var(--mut);font-weight:600}.lbl{font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid #eee5d5;vertical-align:top}tr.row{cursor:pointer}tr.row:hover td{background:var(--sakura-soft)}tr.sel td{background:var(--sakura-soft)}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
+.p1{background:var(--verm);color:#fff}.p2{background:#f0d9a8;color:#6b4a00}.p3{background:var(--sakura-soft);color:var(--sakura-d)}.p4{background:#e3e8dd;color:#43543a}
+.st{background:#eee7d6;color:#444}.ok{background:#dcebe0;color:var(--ok)}.bad{background:#f3d7d8;color:var(--verm)}.warnp{background:#f6e8c3;color:var(--warn)}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin:16px 0 14px}
+.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:9px 13px;font-weight:700;color:var(--mut);cursor:pointer}.tabs button.on{color:var(--ink);border-bottom-color:var(--sakura-d)}
+.pane{display:none}.pane.on{display:block}
+input[type=text],input[type=search],input[type=number],input[type=date],input[type=time],select,textarea{border:1px solid #c9c2b2;border-radius:7px;padding:8px 10px;background:#fff;width:100%}
+label{font-size:12px;font-weight:700;color:var(--mut);display:block;margin:10px 0 4px}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:14px;align-items:start}@media(max-width:1000px){.split{grid-template-columns:1fr}}
+.tl{border-left:3px solid var(--sakura);margin-left:6px;padding-left:16px}.tl div{position:relative;padding:0 0 14px}.tl div:before{content:'';position:absolute;left:-23px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--sakura-d);border:2px solid var(--pearl)}
+.tl time{color:var(--mut);font-size:12px}.empty{border:1.5px dashed #c9bfa8;border-radius:10px;padding:22px;text-align:center;color:var(--mut);background:#faf6ec}
+.note{background:#fff8e6;border:1px solid var(--gold);border-radius:9px;padding:11px 13px;font-size:13px}.note.pink{background:var(--sakura-soft);border-color:var(--sakura)}
+.bar{height:12px;background:#ece4d2;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sakura-d)}.bar i.gold{background:var(--gold)}.bar i.verm{background:var(--verm)}.bar i.okb{background:var(--ok)}
+.steps{display:flex;gap:0;flex-wrap:wrap;margin:12px 0}.step{flex:1;min-width:105px;text-align:center;padding:9px 4px;background:#ece4d2;font-size:12px;font-weight:700;color:var(--mut);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%)}
+.step.done{background:var(--sakura);color:#111}.step.cur{background:var(--black);color:var(--pearl)}
+#toast{position:fixed;right:18px;bottom:18px;background:var(--black);color:var(--pearl);padding:13px 16px;border-radius:10px;max-width:380px;display:none;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:1000px){.board{grid-template-columns:1fr}}
+.col{background:#efe8d8;border-radius:10px;padding:10px;min-height:150px}.task{background:#fff;border:1px solid var(--line);border-left:4px solid var(--sakura-d);border-radius:8px;padding:10px;margin:8px 0}
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}.node{background:#fff;border:2px solid var(--sakura-d);border-radius:10px;padding:12px;min-width:140px;text-align:center;font-weight:700}.arrow{align-self:center;padding:0 8px;font-size:20px;color:var(--sakura-d)}
+.check{display:flex;gap:8px;align-items:flex-start;padding:7px 0}.check input{margin-top:3px}
+footer{color:var(--mut);font-size:12px;margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.chatmsg{background:#f1ebdb;border-radius:12px;padding:10px 13px;margin:8px 0;max-width:85%}.chatmsg.me{background:var(--sakura-soft);margin-left:auto}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:86px;font-size:12px}.day b{display:block;margin-bottom:5px}.shift{background:var(--sakura-soft);border-radius:5px;padding:3px 6px;margin:3px 0}.shift.g{background:#f6e8c3}
+
+.canvas{position:relative;background:#faf6ec;border:1.5px dashed #c9bfa8;border-radius:12px;padding:18px;min-height:230px;overflow:auto}
+.cnode{background:#fff;border:2px solid var(--sakura-d);border-radius:10px;padding:11px 13px;min-width:150px;max-width:210px;cursor:pointer;font-weight:700}
+.cnode small{display:block;color:var(--mut);font-weight:600;margin-top:3px}.cnode.sel{background:var(--sakura-soft);box-shadow:0 0 0 3px var(--sakura)}
+.cnode.dec{border-color:var(--gold);border-radius:24px}.cnode.act{border-color:var(--ok)}.cnode.end{border-color:var(--black);background:var(--black);color:var(--pearl)}.cnode.end small{color:var(--sakura)}
+.crow{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin:8px 0}
+.phone{width:290px;max-width:100%;margin:0 auto;background:#111;border-radius:34px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.screen{background:var(--pearl);border-radius:24px;padding:16px 14px;min-height:470px}
+.screen h3{font-size:16px}.appbar{background:var(--black);color:var(--pearl);border-radius:14px;padding:12px;margin:-4px -2px 12px}
+.appbar b{letter-spacing:.12em}.appbar span{color:var(--sakura);font-size:11px;letter-spacing:.18em}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;margin:9px 0}
+.mnav{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding-top:10px;margin-top:14px;font-size:11px;font-weight:800;color:var(--mut)}
+.mnav .on{color:var(--sakura-d)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:8px 0}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+svg text{font-family:inherit}
+</style></head><body>
+<header class="top"><button class="iconbtn" id="navtoggle" aria-label="Toggle module navigation">&#9776;</button>
+<div class="logo">NULL<span>SERVICE</span></div><span class="demo">DEMO DATA</span><div class="sp"></div>
+<input type="search" placeholder="Search this page" data-filter="main .searchable" aria-label="Search this page">
+<span style="font-size:13px">Demo Agent</span></header>
+<div class="shell"><aside class="side" id="side"><h4>Service Workspace</h4><a class="" href="null-service-home.html">Home</a><a class="" href="null-service-incidents.html">Incidents</a><a class="" href="null-service-major-incidents.html">Major Incidents</a><a class="" href="null-service-oncall.html">On-Call</a><a class="" href="null-service-problems.html">Problems</a><a class="" href="null-service-changes.html">Changes</a><a class="" href="null-service-requests.html">Requests</a><a class="" href="null-service-sla.html">Service Levels</a><a class="" href="null-service-employee-center.html">Employee Center</a><a class="" href="null-service-knowledge.html">Knowledge</a><a class="" href="null-service-cmdb.html">CMDB</a><h4>More Modules</h4><a class="" href="null-service-virtual-agent.html">Virtual Agent</a><a class="" href="null-service-ai-assistant.html">AI Assistant</a><a class="" href="null-service-assets.html">Asset Management</a><a class="on" href="null-service-analytics.html">Platform Analytics</a><a class="" href="null-service-workflows.html">Workflow Automation</a><a class="" href="null-service-mobile.html">Mobile Access</a></aside>
+<main><nav class="wtabs" aria-label="Workspace tabs"><a class="" href="null-service-home.html">Home</a><a class="" href="null-service-incidents.html">Incidents</a><a class="" href="null-service-major-incidents.html">Major Incidents</a><a class="" href="null-service-oncall.html">On-Call</a><a class="" href="null-service-problems.html">Problems</a><a class="" href="null-service-changes.html">Changes</a></nav>
+<div class="eyebrow">Measurement</div><h1>Platform Analytics</h1><p class="sub">Performance indicators, report design, threshold insight rules, process variants from a demo log, and experience measures.</p>
+<div class="note pink"><b>Preview honesty:</b> every record on this page is invented demo data. In-page interactions respond locally; anything needing a live backend is labeled and does not pretend to save.</div>
+<div class="grid g4" style="margin:16px 0"><div class="card"><div class="lbl">SLA attainment</div><div class="kpi">94%</div><div style="color:var(--mut)">demo</div></div><div class="card"><div class="lbl">Reports saved</div><div class="kpi">4</div><div style="color:var(--mut)">design only</div></div><div class="card"><div class="lbl">Insight rules triggered</div><div class="kpi">2</div><div style="color:var(--mut)">rule based demo</div></div><div class="card"><div class="lbl">Survey responses</div><div class="kpi">0</div><div style="color:var(--mut)">none collected</div></div></div><div><div class="tabs"><button class="on" data-pane="an-perf">Performance analytics</button><button class="" data-pane="an-rep">Reporting</button><button class="" data-pane="an-ins">Proactive insights</button><button class="" data-pane="an-mine">Process mining</button><button class="" data-pane="an-ux">Experience analytics</button></div><section class="pane on" id="an-perf">
+<div class="grid g2"><div class="card"><h2>Performance analytics: incidents resolved per week (demo)</h2>
+<svg viewBox="0 0 520 230" width="100%" role="img" aria-label="Line chart of demo incidents resolved per week with target band">
+<rect x="50" y="60" width="440" height="45" fill="#f6e3e8"/>
+<line x1="50" y1="195" x2="490" y2="195" stroke="#c9c2b2"/><line x1="50" y1="20" x2="50" y2="195" stroke="#c9c2b2"/>
+<polyline points="70,150 130,132 190,140 250,105 310,92 370,98 430,72 475,80" fill="none" stroke="#8a4a5e" stroke-width="3"/>
+<g fill="#080808"><circle cx="70" cy="150" r="4"/><circle cx="130" cy="132" r="4"/><circle cx="190" cy="140" r="4"/><circle cx="250" cy="105" r="4"/><circle cx="310" cy="92" r="4"/><circle cx="370" cy="98" r="4"/><circle cx="430" cy="72" r="4"/><circle cx="475" cy="80" r="4"/></g>
+<text x="56" y="55" font-size="12" fill="#8a4a5e">Target band</text>
+<text x="60" y="215" font-size="12">W41</text><text x="180" y="215" font-size="12">W43</text><text x="300" y="215" font-size="12">W45</text><text x="420" y="215" font-size="12">W47</text>
+</svg>
+<p style="color:var(--mut)">Static demo series as inline SVG. Trend computation over real records is backend work.</p></div>
+<div class="card"><h2>Indicators (demo)</h2>
+<table><thead><tr><th>Indicator</th><th>Now</th><th>Target</th><th>Direction</th></tr></thead><tbody>
+<tr class="searchable"><td>Median first response</td><td>22m</td><td>30m</td><td><span class="pill ok">Better</span></td></tr>
+<tr class="searchable"><td>SLA attainment</td><td>94%</td><td>95%</td><td><span class="pill warnp">Watch</span></td></tr>
+<tr class="searchable"><td>Reopen rate</td><td>6%</td><td>5%</td><td><span class="pill warnp">Watch</span></td></tr>
+<tr class="searchable"><td>First contact resolution</td><td>61%</td><td>60%</td><td><span class="pill ok">Better</span></td></tr>
+</tbody></table>
+<label for="an-range">Time range (design)</label>
+<select id="an-range"><option>Last 8 weeks</option><option>Last quarter</option><option>Last year</option></select>
+<p style="color:var(--mut)" id="an-range-note">Showing last 8 weeks of demo data. Changing range needs stored history behind a backend.</p></div></div>
+</section><section class="pane " id="an-rep">
+<div class="split"><div class="card"><h2>Reporting: saved reports</h2>
+<table><thead><tr><th>Report</th><th>Schedule</th><th>Audience</th><th></th></tr></thead><tbody>
+<tr class="searchable"><td>Weekly incident summary</td><td>Monday 08:00</td><td>Service Desk leads</td><td><button class="btn alt" data-backend="running this report">Run now</button></td></tr>
+<tr class="searchable"><td>Monthly SLA attainment</td><td>1st of month</td><td>Management</td><td><button class="btn alt" data-backend="running this report">Run now</button></td></tr>
+<tr class="searchable"><td>Change success rate</td><td>Weekly</td><td>CAB</td><td><button class="btn alt" data-backend="running this report">Run now</button></td></tr>
+<tr class="searchable"><td>Asset age profile</td><td>Quarterly</td><td>Finance</td><td><button class="btn alt" data-backend="running this report">Run now</button></td></tr>
+</tbody></table>
+<p style="color:var(--mut)">No report runs or exports in this preview. Scheduling and delivery need a backend.</p></div>
+<aside class="card"><h2>Report builder (design)</h2>
+<label for="an-src">Data source</label><select id="an-src"><option>Incidents</option><option>Requests</option><option>Changes</option><option>Assets</option></select>
+<label for="an-group">Group by</label><select id="an-group"><option>Assignment group</option><option>Priority</option><option>State</option><option>Week</option></select>
+<label for="an-metric">Metric</label><select id="an-metric"><option>Count</option><option>Median resolution time</option><option>SLA attainment</option></select>
+<p id="an-preview" style="font-weight:700">Preview: Incidents, count, grouped by assignment group.</p>
+<button class="btn" data-backend="saving this report definition">Save report</button></aside></div>
+</section><section class="pane " id="an-ins">
+<div class="note" style="margin-bottom:12px"><b>Rule based demo, labeled:</b> proactive insights here are fixed threshold rules evaluated in this page against demo figures. No anomaly detection model is connected and nothing is predicted.</div>
+<div class="card"><h2>Threshold rules</h2>
+<table><thead><tr><th>Rule</th><th>Condition</th><th>Demo value</th><th>Result</th></tr></thead><tbody id="an-rules">
+<tr class="searchable"><td>Unassigned incidents rising</td><td>More than 5 unassigned</td><td>4</td><td><span class="pill ok" data-result>Not triggered</span></td></tr>
+<tr class="searchable"><td>SLA breaches this week</td><td>More than 3 breaches</td><td>5</td><td><span class="pill bad" data-result>Triggered</span></td></tr>
+<tr class="searchable"><td>Printer incidents cluster</td><td>More than 8 in 7 days</td><td>11</td><td><span class="pill bad" data-result>Triggered</span></td></tr>
+<tr class="searchable"><td>Reopen rate spike</td><td>Above 8%</td><td>6%</td><td><span class="pill ok" data-result>Not triggered</span></td></tr>
+</tbody></table>
+<div class="toolbar"><label for="an-thresh" style="margin:0">SLA breach threshold</label>
+<input type="number" id="an-thresh" min="0" max="20" value="3" style="max-width:90px">
+<button class="btn alt" id="an-eval">Re-evaluate rules</button></div>
+<p style="color:var(--mut)" id="an-insight-note">2 rules triggered on demo figures. In production these would open a problem record or notify a group through a backend.</p></div>
+</section><section class="pane " id="an-mine">
+<div class="note" style="margin-bottom:12px"><b>Demo event log, labeled:</b> variant counts below are computed in this page from 12 hand-written demo cases. No process mining engine is connected and no real event log was read.</div>
+<div class="split"><div class="card"><h2>Process variants (computed from demo log)</h2>
+<table><thead><tr><th>Path through the process</th><th>Cases</th><th>Share</th></tr></thead><tbody id="an-variants"></tbody></table>
+<p style="color:var(--mut)">The longest path includes a reassignment loop. In a real deployment this view would need an event log export and a mining backend.</p></div>
+<aside class="card"><h2>Most common path</h2>
+<div class="flow"><div class="node">New</div><div class="arrow">&#8594;</div><div class="node">In Progress</div><div class="arrow">&#8594;</div><div class="node">Resolved</div><div class="arrow">&#8594;</div><div class="node">Closed</div></div>
+<p style="color:var(--mut);margin-top:12px">Bottleneck in demo data: waiting on requester adds a median 1.8 days. Demo figure only.</p>
+<button class="btn alt" data-backend="importing an event log">Import event log</button></aside></div>
+</section><section class="pane " id="an-ux">
+<div class="grid g2"><div class="card"><h2>User experience analytics: satisfaction (demo)</h2>
+<p>Very satisfied</p><div class="bar"><i class="okb" style="width:58%"></i></div>
+<p>Satisfied</p><div class="bar"><i style="width:27%"></i></div>
+<p>Neutral</p><div class="bar"><i class="gold" style="width:9%"></i></div>
+<p>Dissatisfied</p><div class="bar"><i class="verm" style="width:6%"></i></div>
+<p style="color:var(--mut)">Static demo survey results. No telemetry or survey responses are collected by this preview.</p></div>
+<div class="card"><h2>Portal task funnel (demo)</h2>
+<table><thead><tr><th>Step</th><th>People</th><th>Drop off</th></tr></thead><tbody>
+<tr class="searchable"><td>Opened portal</td><td>1,240</td><td>None</td></tr>
+<tr class="searchable"><td>Searched or browsed catalog</td><td>980</td><td>21%</td></tr>
+<tr class="searchable"><td>Started a request</td><td>640</td><td>35%</td></tr>
+<tr class="searchable"><td>Submitted</td><td>590</td><td>8%</td></tr>
+</tbody></table>
+<p style="color:var(--mut)">Biggest demo drop is between browsing and starting. Real funnel data needs instrumented pages and consent handling.</p></div></div>
+</section></div>
+<footer>NULL Service design preview, local only. Independent from NULL Endpoint. Demo data only, no live records.</footer></main></div>
+<div id="toast" role="status"></div><script>
+
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},4200)}
+document.getElementById('navtoggle').addEventListener('click',function(){document.getElementById('side').classList.toggle('hide')});
+document.querySelectorAll('[data-backend]').forEach(function(b){b.addEventListener('click',function(){toast('Backend unavailable in this preview: '+b.getAttribute('data-backend')+'. Nothing was sent or saved.')})});
+document.querySelectorAll('.tabs').forEach(function(tabs){var wrap=tabs.parentElement;tabs.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){tabs.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');wrap.querySelectorAll(':scope > .pane').forEach(function(p){p.classList.toggle('on',p.id===b.getAttribute('data-pane'))})})})});
+document.querySelectorAll('[data-filter]').forEach(function(inp){inp.addEventListener('input',function(){var q=inp.value.toLowerCase(),n=0;document.querySelectorAll(inp.getAttribute('data-filter')).forEach(function(r){var show=r.textContent.toLowerCase().indexOf(q)>-1;r.style.display=show?'':'none';if(show)n++});var c=document.getElementById(inp.id+'-count');if(c)c.textContent=n+' shown'})});
+document.querySelectorAll('[data-statefilter]').forEach(function(sel){sel.addEventListener('change',function(){var v=sel.value;document.querySelectorAll(sel.getAttribute('data-statefilter')).forEach(function(r){r.style.display=(!v||r.getAttribute('data-state')===v)?'':'none'})})});
+document.querySelectorAll('form[data-note]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var ta=f.querySelector('textarea');if(!ta.value.trim()){toast('Write a note first.');return}var tl=document.getElementById(f.getAttribute('data-note'));var d=document.createElement('div');d.innerHTML='<time>Just now, demo session</time><br><b>You</b> ('+(f.querySelector('select')?f.querySelector('select').value:'Work note')+'): '+ta.value.replace(/</g,'&lt;');tl.prepend(d);ta.value='';toast('Note added to this demo view only. It is not saved to a backend.')})});
+document.querySelectorAll('[data-approve]').forEach(function(b){b.addEventListener('click',function(){var cell=b.closest('tr, .task, .card');var s=cell.querySelector('[data-status]');if(s){s.textContent=b.getAttribute('data-approve');s.className='pill '+(b.getAttribute('data-approve')==='Approved'?'ok':'bad')}b.disabled=true;toast(b.getAttribute('data-approve')+' recorded in this demo view only.')})});
+
+document.getElementById('an-range').addEventListener('change',function(){document.getElementById('an-range-note').textContent='Showing '+this.value.toLowerCase()+' of demo data. Changing range needs stored history behind a backend.'});
+function anPreview(){document.getElementById('an-preview').textContent='Preview: '+document.getElementById('an-src').value+', '+document.getElementById('an-metric').value.toLowerCase()+', grouped by '+document.getElementById('an-group').value.toLowerCase()+'.'}
+['an-src','an-group','an-metric'].forEach(function(id){document.getElementById(id).addEventListener('change',anPreview)});
+document.getElementById('an-eval').addEventListener('click',function(){var t=+document.getElementById('an-thresh').value||0;var rows=document.querySelectorAll('#an-rules tr');var cell=rows[1].querySelector('[data-result]');var trig=5>t;cell.textContent=trig?'Triggered':'Not triggered';cell.className='pill '+(trig?'bad':'ok');var n=0;document.querySelectorAll('#an-rules [data-result]').forEach(function(c){if(c.textContent==='Triggered')n++});document.getElementById('an-insight-note').textContent=n+' rules triggered on demo figures with SLA breach threshold '+t+'.';toast('Rules re-evaluated in this page against demo figures.')});
+var anLog=[['New','In Progress','Resolved','Closed'],['New','In Progress','Resolved','Closed'],['New','In Progress','Resolved','Closed'],['New','In Progress','Resolved','Closed'],['New','In Progress','Resolved','Closed'],['New','In Progress','On Hold','In Progress','Resolved','Closed'],['New','In Progress','On Hold','In Progress','Resolved','Closed'],['New','In Progress','On Hold','In Progress','Resolved','Closed'],['New','Assigned','Reassigned','In Progress','Resolved','Closed'],['New','Assigned','Reassigned','In Progress','Resolved','Closed'],['New','In Progress','Resolved','Reopened','In Progress','Resolved','Closed'],['New','Cancelled']];
+var anCounts={};anLog.forEach(function(p){var k=p.join(' to ');anCounts[k]=(anCounts[k]||0)+1});
+var anKeys=Object.keys(anCounts).sort(function(a,b){return anCounts[b]-anCounts[a]});
+var anBody=document.getElementById('an-variants');
+anKeys.forEach(function(k){var tr=document.createElement('tr');tr.className='searchable';var share=Math.round(anCounts[k]/anLog.length*100);tr.innerHTML='<td>'+k+'</td><td>'+anCounts[k]+'</td><td>'+share+'%</td>';anBody.appendChild(tr)});
+
+</script></body></html>

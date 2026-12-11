@@ -1,0 +1,183 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NULL Service: Virtual Agent (Preview)</title><style>
+:root{--black:#080808;--pearl:#F3EFE3;--sakura:#DDB2BC;--sakura-d:#8a4a5e;--sakura-soft:#f6e3e8;--gold:#CEB04E;--verm:#AA393D;--ink:#191919;--mut:#62625e;--line:#ddd6c8;--card:#fffdf8;--ok:#2e6b46;--warn:#9a6a00}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--pearl);color:var(--ink);font-size:14px}
+a{color:var(--sakura-d)}button,input,select,textarea{font:inherit}
+.top{position:sticky;top:0;z-index:30;background:var(--black);color:var(--pearl);display:flex;align-items:center;gap:14px;padding:0 16px;height:54px}
+.logo{font-weight:900;letter-spacing:.14em;font-size:19px}.logo span{color:var(--sakura);font-weight:700;letter-spacing:.22em;font-size:11px;margin-left:8px}
+.top .sp{flex:1}.demo{background:var(--gold);color:#111;font-weight:800;font-size:11px;letter-spacing:.06em;padding:4px 9px;border-radius:20px}
+.top input{background:#1c1c1c;border:1px solid #444;color:#fff;border-radius:6px;padding:7px 10px;width:210px}
+.iconbtn{background:none;border:1px solid #444;color:var(--pearl);border-radius:6px;padding:6px 10px;cursor:pointer}
+.shell{display:flex;min-height:calc(100vh - 54px)}
+.side{width:218px;flex:0 0 218px;background:#111;color:#eee;padding:14px 10px;transition:margin .2s}
+.side.hide{margin-left:-218px}.side h4{margin:14px 8px 6px;font-size:11px;letter-spacing:.14em;color:var(--sakura);text-transform:uppercase}
+.side a{display:block;color:#eee;text-decoration:none;padding:8px 10px;border-radius:6px;font-weight:600}.side a:hover{background:#242424}.side a.on{background:var(--sakura);color:#111}
+.side .off{padding:7px 10px;color:#888;font-size:13px}.side .off small{display:block;color:#666;font-size:11px}
+main{flex:1;min-width:0;padding:20px 24px 48px;max-width:1460px;margin:0 auto;width:100%}
+.wtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}.wtabs a{background:#e9e2d2;color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:7px 7px 0 0;font-weight:700;font-size:13px;border:1px solid var(--line);border-bottom:none}.wtabs a.on{background:var(--card);box-shadow:inset 0 3px var(--sakura)}
+.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:var(--sakura-d);text-transform:uppercase}
+h1{margin:4px 0 4px;font-size:29px;letter-spacing:-.01em}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 16px;max-width:900px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.btn{background:var(--black);color:var(--pearl);border:1px solid var(--black);padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:700}
+.btn.alt{background:#fff;color:var(--ink);border-color:#bbb}.btn.sakura{background:var(--sakura);color:#111;border-color:var(--sakura)}.btn.danger{background:var(--verm);border-color:var(--verm);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:1000px){.g4,.g3,.g2{grid-template-columns:1fr}.side{position:fixed;z-index:25;height:100%}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.kpi{font-size:32px;font-weight:900}.kpi small{font-size:13px;color:var(--mut);font-weight:600}.lbl{font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid #eee5d5;vertical-align:top}tr.row{cursor:pointer}tr.row:hover td{background:var(--sakura-soft)}tr.sel td{background:var(--sakura-soft)}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
+.p1{background:var(--verm);color:#fff}.p2{background:#f0d9a8;color:#6b4a00}.p3{background:var(--sakura-soft);color:var(--sakura-d)}.p4{background:#e3e8dd;color:#43543a}
+.st{background:#eee7d6;color:#444}.ok{background:#dcebe0;color:var(--ok)}.bad{background:#f3d7d8;color:var(--verm)}.warnp{background:#f6e8c3;color:var(--warn)}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin:16px 0 14px}
+.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:9px 13px;font-weight:700;color:var(--mut);cursor:pointer}.tabs button.on{color:var(--ink);border-bottom-color:var(--sakura-d)}
+.pane{display:none}.pane.on{display:block}
+input[type=text],input[type=search],input[type=number],input[type=date],input[type=time],select,textarea{border:1px solid #c9c2b2;border-radius:7px;padding:8px 10px;background:#fff;width:100%}
+label{font-size:12px;font-weight:700;color:var(--mut);display:block;margin:10px 0 4px}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:14px;align-items:start}@media(max-width:1000px){.split{grid-template-columns:1fr}}
+.tl{border-left:3px solid var(--sakura);margin-left:6px;padding-left:16px}.tl div{position:relative;padding:0 0 14px}.tl div:before{content:'';position:absolute;left:-23px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--sakura-d);border:2px solid var(--pearl)}
+.tl time{color:var(--mut);font-size:12px}.empty{border:1.5px dashed #c9bfa8;border-radius:10px;padding:22px;text-align:center;color:var(--mut);background:#faf6ec}
+.note{background:#fff8e6;border:1px solid var(--gold);border-radius:9px;padding:11px 13px;font-size:13px}.note.pink{background:var(--sakura-soft);border-color:var(--sakura)}
+.bar{height:12px;background:#ece4d2;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sakura-d)}.bar i.gold{background:var(--gold)}.bar i.verm{background:var(--verm)}.bar i.okb{background:var(--ok)}
+.steps{display:flex;gap:0;flex-wrap:wrap;margin:12px 0}.step{flex:1;min-width:105px;text-align:center;padding:9px 4px;background:#ece4d2;font-size:12px;font-weight:700;color:var(--mut);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%)}
+.step.done{background:var(--sakura);color:#111}.step.cur{background:var(--black);color:var(--pearl)}
+#toast{position:fixed;right:18px;bottom:18px;background:var(--black);color:var(--pearl);padding:13px 16px;border-radius:10px;max-width:380px;display:none;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:1000px){.board{grid-template-columns:1fr}}
+.col{background:#efe8d8;border-radius:10px;padding:10px;min-height:150px}.task{background:#fff;border:1px solid var(--line);border-left:4px solid var(--sakura-d);border-radius:8px;padding:10px;margin:8px 0}
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}.node{background:#fff;border:2px solid var(--sakura-d);border-radius:10px;padding:12px;min-width:140px;text-align:center;font-weight:700}.arrow{align-self:center;padding:0 8px;font-size:20px;color:var(--sakura-d)}
+.check{display:flex;gap:8px;align-items:flex-start;padding:7px 0}.check input{margin-top:3px}
+footer{color:var(--mut);font-size:12px;margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.chatmsg{background:#f1ebdb;border-radius:12px;padding:10px 13px;margin:8px 0;max-width:85%}.chatmsg.me{background:var(--sakura-soft);margin-left:auto}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:86px;font-size:12px}.day b{display:block;margin-bottom:5px}.shift{background:var(--sakura-soft);border-radius:5px;padding:3px 6px;margin:3px 0}.shift.g{background:#f6e8c3}
+
+.canvas{position:relative;background:#faf6ec;border:1.5px dashed #c9bfa8;border-radius:12px;padding:18px;min-height:230px;overflow:auto}
+.cnode{background:#fff;border:2px solid var(--sakura-d);border-radius:10px;padding:11px 13px;min-width:150px;max-width:210px;cursor:pointer;font-weight:700}
+.cnode small{display:block;color:var(--mut);font-weight:600;margin-top:3px}.cnode.sel{background:var(--sakura-soft);box-shadow:0 0 0 3px var(--sakura)}
+.cnode.dec{border-color:var(--gold);border-radius:24px}.cnode.act{border-color:var(--ok)}.cnode.end{border-color:var(--black);background:var(--black);color:var(--pearl)}.cnode.end small{color:var(--sakura)}
+.crow{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin:8px 0}
+.phone{width:290px;max-width:100%;margin:0 auto;background:#111;border-radius:34px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.screen{background:var(--pearl);border-radius:24px;padding:16px 14px;min-height:470px}
+.screen h3{font-size:16px}.appbar{background:var(--black);color:var(--pearl);border-radius:14px;padding:12px;margin:-4px -2px 12px}
+.appbar b{letter-spacing:.12em}.appbar span{color:var(--sakura);font-size:11px;letter-spacing:.18em}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;margin:9px 0}
+.mnav{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding-top:10px;margin-top:14px;font-size:11px;font-weight:800;color:var(--mut)}
+.mnav .on{color:var(--sakura-d)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:8px 0}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+svg text{font-family:inherit}
+</style></head><body>
+<header class="top"><button class="iconbtn" id="navtoggle" aria-label="Toggle module navigation">&#9776;</button>
+<div class="logo">NULL<span>SERVICE</span></div><span class="demo">DEMO DATA</span><div class="sp"></div>
+<input type="search" placeholder="Search this page" data-filter="main .searchable" aria-label="Search this page">
+<span style="font-size:13px">Demo Agent</span></header>
+<div class="shell"><aside class="side" id="side"><h4>Service Workspace</h4><a class="" href="null-service-home.html">Home</a><a class="" href="null-service-incidents.html">Incidents</a><a class="" href="null-service-major-incidents.html">Major Incidents</a><a class="" href="null-service-oncall.html">On-Call</a><a class="" href="null-service-problems.html">Problems</a><a class="" href="null-service-changes.html">Changes</a><a class="" href="null-service-requests.html">Requests</a><a class="" href="null-service-sla.html">Service Levels</a><a class="" href="null-service-employee-center.html">Employee Center</a><a class="" href="null-service-knowledge.html">Knowledge</a><a class="" href="null-service-cmdb.html">CMDB</a><h4>More Modules</h4><a class="on" href="null-service-virtual-agent.html">Virtual Agent</a><a class="" href="null-service-ai-assistant.html">AI Assistant</a><a class="" href="null-service-assets.html">Asset Management</a><a class="" href="null-service-analytics.html">Platform Analytics</a><a class="" href="null-service-workflows.html">Workflow Automation</a><a class="" href="null-service-mobile.html">Mobile Access</a></aside>
+<main><nav class="wtabs" aria-label="Workspace tabs"><a class="" href="null-service-home.html">Home</a><a class="" href="null-service-incidents.html">Incidents</a><a class="" href="null-service-major-incidents.html">Major Incidents</a><a class="" href="null-service-oncall.html">On-Call</a><a class="" href="null-service-problems.html">Problems</a><a class="" href="null-service-changes.html">Changes</a></nav>
+<div class="eyebrow">Conversational Service</div><h1>Virtual Agent</h1><p class="sub">Conversation topics, scripted auto resolution rules, live agent handoff, and channel design. No language model is connected.</p>
+<div class="note pink"><b>Preview honesty:</b> every record on this page is invented demo data. In-page interactions respond locally; anything needing a live backend is labeled and does not pretend to save.</div>
+<div class="grid g4" style="margin:16px 0"><div class="card"><div class="lbl">Topics designed</div><div class="kpi">14</div><div style="color:var(--mut)">demo</div></div><div class="card"><div class="lbl">Rules enabled</div><div class="kpi">9</div><div style="color:var(--mut)">scripted, labeled</div></div><div class="card"><div class="lbl">Waiting for handoff</div><div class="kpi">2</div><div style="color:var(--mut)">demo queue</div></div><div class="card"><div class="lbl">Channels connected</div><div class="kpi">0</div><div style="color:var(--mut)">design only</div></div></div><div><div class="tabs"><button class="on" data-pane="va-design">Conversation designer</button><button class="" data-pane="va-resolve">Issue auto resolution</button><button class="" data-pane="va-synth">Synthesized responses</button><button class="" data-pane="va-agentic">Agentic workflows</button><button class="" data-pane="va-handoff">Live agent handoff</button><button class="" data-pane="va-chan">Channels and languages</button></div><section class="pane on" id="va-design">
+<div class="split"><div class="card"><h2>Conversation designer: Password reset topic</h2>
+<p style="color:var(--mut)">Design canvas mock. Click a node to edit it. Adding a node changes this page only; publishing a topic needs a backend.</p>
+<div class="canvas" id="va-canvas">
+<div class="crow"><div class="cnode" data-node="Greeting">Greeting<small>Approved template text</small></div><div class="arrow">&#8594;</div>
+<div class="cnode dec" data-node="Verify identity">Verify identity<small>Decision: checks pass?</small></div><div class="arrow">&#8594;</div>
+<div class="cnode act" data-node="Send reset link">Send reset link<small>Action: needs backend</small></div></div>
+<div class="crow"><div class="cnode" data-node="Ask account name">Ask account name<small>Collect one field</small></div><div class="arrow">&#8594;</div>
+<div class="cnode dec" data-node="Attempts left">Attempts left<small>Decision: under 3?</small></div><div class="arrow">&#8594;</div>
+<div class="cnode end" data-node="Hand off to live agent">Hand off to live agent<small>End: see handoff tab</small></div></div>
+</div>
+<div class="toolbar"><button class="btn alt" id="va-add">Add message node</button>
+<button class="btn alt" data-backend="publishing this conversation topic">Publish topic</button>
+<span id="va-count" style="color:var(--mut)"></span></div></div>
+<aside class="card"><h2>Node editor</h2><p id="va-sel">Select a node on the canvas.</p>
+<label for="va-text">Message text (approved wording)</label>
+<textarea id="va-text" rows="4">Hello. I can help you reset your password.</textarea>
+<label for="va-next">On failure, go to</label>
+<select id="va-next"><option>Ask account name</option><option>Hand off to live agent</option><option>End conversation</option></select>
+<div class="toolbar"><button class="btn sakura" id="va-apply">Apply to demo canvas</button></div>
+<p style="color:var(--mut)">Wording is written by a person and approved before use. Nothing on this canvas generates text.</p></aside></div>
+</section><section class="pane " id="va-resolve">
+<div class="note" style="margin-bottom:12px"><b>Scripted rule demo, labeled:</b> issue auto resolution here is a fixed keyword rule table running in this page. It is not a language model and it resolves nothing outside this demo.</div>
+<div class="split"><div class="card"><h2>Auto resolution rules</h2>
+<table><thead><tr><th>Rule</th><th>Trigger keywords</th><th>Action</th><th>State</th></tr></thead><tbody id="va-rules">
+<tr class="searchable"><td>R-01 Password reset</td><td>password, locked out</td><td>Send reset link (backend)</td><td><span class="pill ok">Enabled in design</span></td></tr>
+<tr class="searchable"><td>R-02 VPN help</td><td>vpn, remote access</td><td>Show KB-1042 steps</td><td><span class="pill ok">Enabled in design</span></td></tr>
+<tr class="searchable"><td>R-03 Printer queue</td><td>printer, print queue</td><td>Show KB-2210 steps</td><td><span class="pill st">Draft</span></td></tr>
+<tr class="searchable"><td>R-04 Access request</td><td>access, permission</td><td>Route to catalog form</td><td><span class="pill ok">Enabled in design</span></td></tr>
+</tbody></table>
+<p style="color:var(--mut)">Rules fire in table order. First keyword match wins. No match means handoff, never a guessed answer.</p></div>
+<aside class="card"><h2>Try the rule table</h2>
+<div id="va-chat"><div class="chatmsg">Scripted demo: type an issue, for example "I am locked out" or "the printer is stuck".</div></div>
+<form id="va-form"><label for="va-input">Your message</label>
+<input type="text" id="va-input" placeholder="Describe the issue">
+<div class="toolbar"><button class="btn sakura" type="submit">Send to rule table</button></div></form>
+<p style="color:var(--mut)">Replies below name the rule that fired, so the behavior stays inspectable.</p></aside></div>
+</section><section class="pane " id="va-synth">
+<div class="empty"><b>Synthesized responses are named only.</b><br>
+No language model is connected in this preview, so no generated answer is shown or faked. The design intent is recorded here: a future synthesized reply would have to cite the approved knowledge article it drew from, stay inside the topic guardrails, and fall back to handoff when confidence is low.<br>
+<button class="btn alt" data-backend="connecting a language model" style="margin-top:12px">Connect a model</button></div>
+<div class="card" style="margin-top:14px"><h2>What runs instead today: approved templates</h2>
+<table><thead><tr><th>Template</th><th>Approved text (excerpt)</th><th>Owner</th></tr></thead><tbody>
+<tr class="searchable"><td>TPL-GREET</td><td>Hello. I can help with passwords, VPN, printing, and access requests.</td><td>Service Desk</td></tr>
+<tr class="searchable"><td>TPL-RESET</td><td>A reset link was requested for your account. It expires in 30 minutes.</td><td>Identity team</td></tr>
+<tr class="searchable"><td>TPL-NOMATCH</td><td>I do not have an approved answer for that. I will connect you to a person.</td><td>Service Desk</td></tr>
+</tbody></table></div>
+</section><section class="pane " id="va-agentic">
+<div class="empty"><b>Agentic AI workflows are named only.</b><br>
+No agent runs in this preview. The table below is the guardrail design such a workflow would have to satisfy before it could act: named actions, human approval points, and a full audit trail. Nothing here executes.</div>
+<div class="card" style="margin-top:14px"><h2>Guardrail design (not running)</h2>
+<table><thead><tr><th>Proposed action</th><th>Approval</th><th>Audit</th><th>Status</th></tr></thead><tbody>
+<tr class="searchable"><td>Unlock an account after identity checks</td><td>Automatic within policy</td><td>Every step logged</td><td><span class="pill warnp">Design only</span></td></tr>
+<tr class="searchable"><td>Grant application access</td><td>Manager approval required</td><td>Every step logged</td><td><span class="pill warnp">Design only</span></td></tr>
+<tr class="searchable"><td>Close an incident as resolved</td><td>Requester confirmation required</td><td>Every step logged</td><td><span class="pill warnp">Design only</span></td></tr>
+</tbody></table></div>
+</section><section class="pane " id="va-handoff">
+<div class="split"><div class="card"><h2>Live agent handoff queue</h2>
+<table><thead><tr><th>Conversation</th><th>Reason</th><th>Wait</th><th>State</th><th></th></tr></thead><tbody>
+<tr class="searchable"><td>CONV-3312, M. Osei</td><td>No rule matched</td><td>2m</td><td><span class="pill warnp" data-status>Waiting</span></td><td><button class="btn alt" data-approve="Approved">Accept</button></td></tr>
+<tr class="searchable"><td>CONV-3315, J. Brooks</td><td>Asked for a person</td><td>4m</td><td><span class="pill warnp" data-status>Waiting</span></td><td><button class="btn alt" data-approve="Approved">Accept</button></td></tr>
+<tr class="searchable"><td>CONV-3308, R. Alvarez</td><td>Identity checks failed</td><td>1m</td><td><span class="pill st" data-status>With agent</span></td><td><button class="btn alt" data-backend="joining a live conversation">Join</button></td></tr>
+</tbody></table>
+<p style="color:var(--mut)">Accepting updates this demo view only. Real handoff needs presence, routing, and transcript storage behind a backend.</p></div>
+<aside class="card"><h2>Transcript that travels with CONV-3312</h2>
+<div class="chatmsg me">My badge reader stopped working at the side door.</div>
+<div class="chatmsg">Scripted demo: no rule matched "badge reader". Template TPL-NOMATCH was shown and handoff was offered.</div>
+<div class="chatmsg me">Yes, connect me to a person please.</div>
+<p style="color:var(--mut)">The agent sees the full transcript and the rule trace, so the requester does not repeat themselves.</p></aside></div>
+</section><section class="pane " id="va-chan">
+<div class="grid g2"><div class="card"><h2>Channels (design)</h2>
+<table><thead><tr><th>Channel</th><th>Design state</th><th>Connected</th></tr></thead><tbody>
+<tr class="searchable"><td>Employee portal chat</td><td><span class="pill ok">Designed</span></td><td>No</td></tr>
+<tr class="searchable"><td>Mobile app chat</td><td><span class="pill ok">Designed</span></td><td>No</td></tr>
+<tr class="searchable"><td>Team chat app</td><td><span class="pill warnp">Planned</span></td><td>No</td></tr>
+<tr class="searchable"><td>SMS</td><td><span class="pill st">Not planned</span></td><td>No</td></tr>
+</tbody></table>
+<button class="btn alt" data-backend="connecting a chat channel" style="margin-top:10px">Connect a channel</button></div>
+<div class="card"><h2>Languages (design)</h2>
+<table><thead><tr><th>Language</th><th>Templates translated</th><th>Coverage</th></tr></thead><tbody>
+<tr class="searchable"><td>English</td><td>42 of 42</td><td><div class="bar"><i style="width:100%"></i></div></td></tr>
+<tr class="searchable"><td>Spanish</td><td>31 of 42</td><td><div class="bar"><i class="gold" style="width:74%"></i></div></td></tr>
+<tr class="searchable"><td>Arabic</td><td>12 of 42</td><td><div class="bar"><i class="verm" style="width:29%"></i></div></td></tr>
+</tbody></table>
+<p style="color:var(--mut)">Translation counts are demo figures. Untranslated topics fall back to handoff rather than machine translation in this design.</p></div></div>
+</section></div>
+<footer>NULL Service design preview, local only. Independent from NULL Endpoint. Demo data only, no live records.</footer></main></div>
+<div id="toast" role="status"></div><script>
+
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},4200)}
+document.getElementById('navtoggle').addEventListener('click',function(){document.getElementById('side').classList.toggle('hide')});
+document.querySelectorAll('[data-backend]').forEach(function(b){b.addEventListener('click',function(){toast('Backend unavailable in this preview: '+b.getAttribute('data-backend')+'. Nothing was sent or saved.')})});
+document.querySelectorAll('.tabs').forEach(function(tabs){var wrap=tabs.parentElement;tabs.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){tabs.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');wrap.querySelectorAll(':scope > .pane').forEach(function(p){p.classList.toggle('on',p.id===b.getAttribute('data-pane'))})})})});
+document.querySelectorAll('[data-filter]').forEach(function(inp){inp.addEventListener('input',function(){var q=inp.value.toLowerCase(),n=0;document.querySelectorAll(inp.getAttribute('data-filter')).forEach(function(r){var show=r.textContent.toLowerCase().indexOf(q)>-1;r.style.display=show?'':'none';if(show)n++});var c=document.getElementById(inp.id+'-count');if(c)c.textContent=n+' shown'})});
+document.querySelectorAll('[data-statefilter]').forEach(function(sel){sel.addEventListener('change',function(){var v=sel.value;document.querySelectorAll(sel.getAttribute('data-statefilter')).forEach(function(r){r.style.display=(!v||r.getAttribute('data-state')===v)?'':'none'})})});
+document.querySelectorAll('form[data-note]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var ta=f.querySelector('textarea');if(!ta.value.trim()){toast('Write a note first.');return}var tl=document.getElementById(f.getAttribute('data-note'));var d=document.createElement('div');d.innerHTML='<time>Just now, demo session</time><br><b>You</b> ('+(f.querySelector('select')?f.querySelector('select').value:'Work note')+'): '+ta.value.replace(/</g,'&lt;');tl.prepend(d);ta.value='';toast('Note added to this demo view only. It is not saved to a backend.')})});
+document.querySelectorAll('[data-approve]').forEach(function(b){b.addEventListener('click',function(){var cell=b.closest('tr, .task, .card');var s=cell.querySelector('[data-status]');if(s){s.textContent=b.getAttribute('data-approve');s.className='pill '+(b.getAttribute('data-approve')==='Approved'?'ok':'bad')}b.disabled=true;toast(b.getAttribute('data-approve')+' recorded in this demo view only.')})});
+
+var vaNodes=document.querySelectorAll('#va-canvas .cnode');
+function vaCount(){document.getElementById('va-count').textContent=document.querySelectorAll('#va-canvas .cnode').length+' nodes on canvas'}
+vaNodes.forEach(function(n){n.addEventListener('click',function(){document.querySelectorAll('#va-canvas .cnode').forEach(function(x){x.classList.remove('sel')});n.classList.add('sel');document.getElementById('va-sel').textContent='Editing node: '+n.getAttribute('data-node')})});
+document.getElementById('va-add').addEventListener('click',function(){var row=document.createElement('div');row.className='crow';var n=document.createElement('div');n.className='cnode';n.setAttribute('data-node','New message');n.innerHTML='New message<small>Draft, not approved</small>';row.appendChild(n);document.getElementById('va-canvas').appendChild(row);vaCount();toast('Message node added to this demo canvas only.')});
+document.getElementById('va-apply').addEventListener('click',function(){var sel=document.querySelector('#va-canvas .cnode.sel');if(!sel){toast('Select a node first.');return}sel.querySelector('small').textContent='On failure: '+document.getElementById('va-next').value;toast('Node updated in this demo view only. Nothing was published.')});
+vaCount();
+var vaRules=[['password','R-01 Password reset: a reset link would be requested from the backend.'],['locked out','R-01 Password reset: a reset link would be requested from the backend.'],['vpn','R-02 VPN help: KB-1042 steps would be shown here.'],['remote access','R-02 VPN help: KB-1042 steps would be shown here.'],['printer','R-03 Printer queue is still a draft rule, so this goes to handoff.'],['print queue','R-03 Printer queue is still a draft rule, so this goes to handoff.'],['access','R-04 Access request: the catalog form would open.'],['permission','R-04 Access request: the catalog form would open.']];
+document.getElementById('va-form').addEventListener('submit',function(e){e.preventDefault();var v=document.getElementById('va-input').value.trim();if(!v){toast('Type a message first.');return}var chat=document.getElementById('va-chat');var me=document.createElement('div');me.className='chatmsg me';me.textContent=v;chat.appendChild(me);var low=v.toLowerCase(),reply='No rule matched. Template TPL-NOMATCH: I do not have an approved answer for that. Handoff to a live agent would be offered.';for(var i=0;i<vaRules.length;i++){if(low.indexOf(vaRules[i][0])>-1){reply='Rule fired: '+vaRules[i][1];break}}var bot=document.createElement('div');bot.className='chatmsg';bot.textContent='Scripted demo reply. '+reply;chat.appendChild(bot);document.getElementById('va-input').value=''});
+
+</script></body></html>
