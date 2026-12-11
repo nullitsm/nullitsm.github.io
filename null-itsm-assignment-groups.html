@@ -486,6 +486,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <div><b>Status</b><div id="gdStatus"></div></div>
           <div><b>Supported categories</b><div id="gdCats"></div></div>
           <div><b>Workload</b><div id="gdWorkload"></div></div>
+          <div><b>SLA escalation</b><div id="gdEscalation"></div></div>
         </div>
         <div><b>Members</b><div id="gdMembers"></div>
         <select id="gdAddMember" aria-label="Add a technician"></select></div>
@@ -518,6 +519,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <label><input type="checkbox" value="Security"> Security</label>
       <label><input type="checkbox" value="General"> General</label>
     </div></div>
+    <div class="field"><label for="gEscTarget">SLA escalation target</label><select id="gEscTarget"><option value="">No group escalation</option></select><p class="msub" style="margin:8px 0 0">When a ticket in this group has been in SLA breach for the minutes below, the SLA sweep moves it to the target group and clears its technician, so it lands in that group queue. The target group manager gets an in-app notification. No email is sent.</p></div>
+    <div class="field"><label for="gEscMinutes">Escalate after breach minutes</label><input id="gEscMinutes" type="number" min="0" max="43200" step="1" placeholder="e.g. 240"></div>
     <div class="field"><label><input type="checkbox" id="gActive" checked> Active &mdash; the group can receive new tickets</label></div>
     <div class="m-actions">
       <button type="button" class="btn-ghost" id="gCancel">Cancel</button>
