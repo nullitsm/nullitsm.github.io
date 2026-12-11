@@ -575,6 +575,9 @@
   function dashboardsMe() {
     return req(API + "/dashboards/me");
   }
+  function analyticsOverview(days) {
+    return req(q(API + "/analytics/overview", { days: days || 30 }));
+  }
   function unreadCount() {
     return req(API + "/notifications/unread-count").then(function (d) {
       if (d && typeof d.unread === "number") return d.unread;
@@ -2092,6 +2095,7 @@
   NS.addGroupMember = addGroupMember;
   NS.removeGroupMember = removeGroupMember;
   NS.dashboardsMe = dashboardsMe;
+  NS.analyticsOverview = analyticsOverview;
   NS.unreadCount = unreadCount;
   NS.listNotifications = listNotifications;
   NS.markRead = markRead;
