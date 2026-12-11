@@ -724,6 +724,43 @@
       method: "POST", body: { trigger: trigger, entity_type: "ticket", entity_id: entityId },
     });
   }
+
+  /* ---------------- custom forms ---------------- */
+  function listForms() {
+    return req(q(API + "/forms", { limit: 500 }));
+  }
+  function createForm(body) {
+    return req(API + "/forms", { method: "POST", body: body });
+  }
+  function updateForm(id, body) {
+    return req(API + "/forms/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
+  function deleteForm(id) {
+    return req(API + "/forms/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  function addFormField(formId, body) {
+    return req(API + "/forms/" + encodeURIComponent(formId) + "/fields", {
+      method: "POST", body: body,
+    });
+  }
+  function updateFormField(formId, fieldId, body) {
+    return req(API + "/forms/" + encodeURIComponent(formId) + "/fields/" +
+      encodeURIComponent(fieldId), { method: "PATCH", body: body });
+  }
+  function deleteFormField(formId, fieldId) {
+    return req(API + "/forms/" + encodeURIComponent(formId) + "/fields/" +
+      encodeURIComponent(fieldId), { method: "DELETE" });
+  }
+  function listFormTicketValues(formId, ticketId) {
+    return req(API + "/forms/" + encodeURIComponent(formId) + "/tickets/" +
+      encodeURIComponent(ticketId) + "/values");
+  }
+  function submitFormTicketValues(formId, ticketId, values) {
+    return req(API + "/forms/" + encodeURIComponent(formId) + "/tickets/" +
+      encodeURIComponent(ticketId) + "/values", {
+      method: "POST", body: { values: values },
+    });
+  }
   function unreadCount() {
     return req(API + "/notifications/unread-count").then(function (d) {
       if (d && typeof d.unread === "number") return d.unread;
@@ -937,6 +974,7 @@
     "null-itsm-sla.html": "sla",
     "null-itsm-major-incidents.html": "incidents",
     "null-itsm-workflows.html": "workflows",
+    "null-itsm-forms.html": "forms",
     "null-itsm-platform-settings.html": "organizations",
     "null-itsm-assignment-groups.html": "assignment_groups",
     "null-itsm-organization-users.html": "users",
@@ -947,7 +985,7 @@
     vulnerabilities: "Vulnerabilities", assets: "CMDB", changes: "Changes",
     problems: "Problem Management", reports: "Reports & Analytics",
     sla: "Service Level Management", incidents: "Major Incidents",
-    workflows: "Workflows",
+    workflows: "Workflows", forms: "Forms",
     organizations: "Platform Settings", assignment_groups: "Assignment Groups",
     users: "Organization Users",
   };
@@ -2290,6 +2328,15 @@
   NS.listAutomationRuleRuns = listAutomationRuleRuns;
   NS.listAutomationRuns = listAutomationRuns;
   NS.evaluateAutomationRules = evaluateAutomationRules;
+  NS.listForms = listForms;
+  NS.createForm = createForm;
+  NS.updateForm = updateForm;
+  NS.deleteForm = deleteForm;
+  NS.addFormField = addFormField;
+  NS.updateFormField = updateFormField;
+  NS.deleteFormField = deleteFormField;
+  NS.listFormTicketValues = listFormTicketValues;
+  NS.submitFormTicketValues = submitFormTicketValues;
   NS.listServiceRequests = listServiceRequests;
   NS.unreadCount = unreadCount;
   NS.listNotifications = listNotifications;
