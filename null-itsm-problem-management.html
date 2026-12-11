@@ -941,9 +941,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
     apiMode = true;
-    /* The backend can return statuses the demo filter has no option for. */
+    /* The backend can return statuses the demo filter has no option for,
+       and two demo-only statuses it never returns. */
     var sf = document.getElementById('statusFilter');
     if(sf){
+      ['Known Error','Workaround in Place'].forEach(function(v){
+        var dead = sf.querySelector('option[value="'+v+'"]');
+        if(dead) dead.remove();
+      });
       ['Open','Closed'].forEach(function(v){
         if(!sf.querySelector('option[value="'+v+'"]')){
           var o = document.createElement('option'); o.value = v; o.textContent = v; sf.appendChild(o);

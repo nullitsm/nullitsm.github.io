@@ -811,7 +811,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(!r.related.problems) r.related.problems = [];
     if(!r.related.tickets) r.related.tickets = [];
     if(!r.approvals) r.approvals = [];
-    if(typeof r.escalated !== "boolean") r.escalated = false;
+    if(r.escalated !== null && typeof r.escalated !== "boolean") r.escalated = false;
     if(!r.tasks) r.tasks = [];
     return r;
   }
@@ -1040,13 +1040,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(shape==="ticket"){
       $("slaTitle").textContent = "SLA & Priority";
       var slaTxt = rec.slaState==="breached" ? "Breached" : (rec.sla || "—");
-      $("slaKv").innerHTML = kvRow("SLA remaining", esc(slaTxt)) + kvRow("Priority", esc(priorityOf(rec))) + kvRow("Escalated", rec.escalated ? "Yes" : "No");
+      $("slaKv").innerHTML = kvRow("SLA remaining", esc(slaTxt)) + kvRow("Priority", esc(priorityOf(rec))) + kvRow("Escalated", rec.escalated == null ? "—" : rec.escalated ? "Yes" : "No");
     } else if(shape==="change"){
       $("slaTitle").textContent = "Risk & Schedule";
-      $("slaKv").innerHTML = kvRow("Risk", esc(rec.risk || "—")) + kvRow("Change type", esc(rec.type || "—")) + kvRow("Scheduled", esc(rec.when || "—")) + kvRow("Escalated", rec.escalated ? "Yes" : "No");
+      $("slaKv").innerHTML = kvRow("Risk", esc(rec.risk || "—")) + kvRow("Change type", esc(rec.type || "—")) + kvRow("Scheduled", esc(rec.when || "—")) + kvRow("Escalated", rec.escalated == null ? "—" : rec.escalated ? "Yes" : "No");
     } else {
       $("slaTitle").textContent = "Priority & Impact";
-      $("slaKv").innerHTML = kvRow("Priority", esc(rec.priority || "—")) + kvRow("Related incidents", String(rec.incidents != null ? rec.incidents : 0)) + kvRow("Escalated", rec.escalated ? "Yes" : "No");
+      $("slaKv").innerHTML = kvRow("Priority", esc(rec.priority || "—")) + kvRow("Related incidents", String(rec.incidents != null ? rec.incidents : 0)) + kvRow("Escalated", rec.escalated == null ? "—" : rec.escalated ? "Yes" : "No");
     }
 
     /* assignment */
@@ -2285,12 +2285,28 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return Promise.resolve(id);
     return window.NULLTickets.getTicketByNumber(id).then(function(t){ return t.id; });
   }
+  function apiTimelineText(e){
+    /* Backend summary is a payload object, not a string: comments
+       carry {body, is_internal, mentions}; events carry their own
+       fields. Compose the label from event_type plus payload. */
+    var s = (e && e.summary) || {};
+    if(typeof s === "string") return s;
+    if(e.kind === "comment") return (s.is_internal ? "Internal note: " : "Reply: ") + (s.body || "");
+    var label = String(e.event_type || "update").replace(/_/g, " ");
+    label = label.charAt(0).toUpperCase() + label.slice(1);
+    var bits = [];
+    ["number", "priority", "status", "source", "reason", "note"].forEach(function(k){
+      if(s[k] != null && s[k] !== "") bits.push(k + ": " + s[k]);
+    });
+    return bits.length ? label + " (" + bits.join(", ") + ")" : label;
+  }
   function apiTimelineToActivity(tl){
     var entries = ((tl && tl.entries) || []).slice();
     entries.sort(function(a, b){ return Date.parse(a.created_at || 0) - Date.parse(b.created_at || 0); });
     return entries.map(function(e){
-      var kind = e.kind === "comment" ? "note" : inferKind(e.summary || "");
-      return [e.summary || e.event_type || "Update",
+      var text = apiTimelineText(e);
+      var kind = e.kind === "comment" ? "note" : inferKind(text);
+      return [text,
         window.NULLTickets.displayName(e.actor_id),
         window.NULLTickets.relTime(e.created_at), kind];
     });
@@ -2305,10 +2321,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var from = orig.from || orig.sender || orig.sender_email || orig.from_address || "";
       emailNote = from ? ("From " + from + (orig.subject ? " — “" + orig.subject + "”" : "")) : "Created from an inbound email.";
     }
-    var reviewNote = "";
-    if(cls.review_required || cls.needs_review){
-      reviewNote = cls.review_reason || "This ticket needs review — the sender could not be matched to the directory.";
-    }
+    var reviewNote = ""; /* classification carries no review flag; review state lives on the email message */
     rec = {
       id: t.number, title: t.title, category: m.category, priority: m.priority,
       sla: m.sla, slaState: m.slaState, assignee: m.assignee, group: m.group,
@@ -2317,7 +2330,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       requestType: (t.request_type === "service_request" ? "Service Request" : t.request_type === "problem" ? "Problem" : "Incident"),
       impact: t.impact || "", urgency: t.urgency || "",
       slaDue: t.resolution_due_at ? window.NULLTickets.fmtDateTime(t.resolution_due_at) : "",
-      emailNote: emailNote, reviewNote: reviewNote, escalated: false,
+      emailNote: emailNote, reviewNote: reviewNote,
+      escalated: ((tl && tl.entries) || []).some(function(e){ return /escalat/.test(String(e.event_type || "")); }),
       activity: apiTimelineToActivity(tl),
       attachments: [], related: {assets: [], changes: [], problems: []},
       approvals: [], tasks: []
@@ -2620,7 +2634,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       updated: window.NULLTickets.relTime(p.updated_at),
       rootCause: p.root_cause || "", workaround: p.workaround || "",
       knownErrorCode: ke ? ke.code : "",
-      escalated: false,
+      escalated: null,
       activity: apiMergeActivity(auditRows, extras && extras.notes),
       attachments: apiAttachmentsMap(extras && extras.attachments),
       related: extras ? extras.related : {assets: [], changes: [], problems: [], tickets: []},
@@ -2665,7 +2679,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       approverLabel: approverNames.length ? approverNames.join(", ") : "Assigned on submit",
       rollbackReason: c.rollback_reason || null,
       rolledBackAt: c.rolled_back_at || null,
-      escalated: false,
+      escalated: null,
       activity: apiMergeActivity(auditRows, extras && extras.notes),
       attachments: apiAttachmentsMap(extras && extras.attachments),
       related: extras ? extras.related : {assets: [], changes: [], problems: [], tickets: []},
