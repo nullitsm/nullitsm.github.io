@@ -329,6 +329,12 @@
   function createKnownError(body) {
     return req(API + "/problems/known-errors", { method: "POST", body: body });
   }
+  function getKnownError(id) {
+    return req(API + "/problems/known-errors/" + encodeURIComponent(id));
+  }
+  function updateKnownError(id, body) {
+    return req(API + "/problems/known-errors/" + encodeURIComponent(id), { method: "PATCH", body: body });
+  }
   function linkKnownError(problemId, knownErrorId) {
     return req(API + "/problems/" + encodeURIComponent(problemId) + "/link-known-error", {
       method: "POST", body: { known_error_id: knownErrorId },
@@ -1678,6 +1684,8 @@
   NS.getProblem = getProblem;
   NS.updateProblem = updateProblem;
   NS.createKnownError = createKnownError;
+  NS.getKnownError = getKnownError;
+  NS.updateKnownError = updateKnownError;
   NS.linkKnownError = linkKnownError;
   NS.listChanges = listChanges;
   NS.getChangeByNumber = getChangeByNumber;
