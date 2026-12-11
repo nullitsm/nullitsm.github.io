@@ -890,6 +890,17 @@
     return req(API + "/reports/" + encodeURIComponent(reportId) + "/schedules/" +
       encodeURIComponent(scheduleId) + "/run", { method: "POST", body: {} });
   }
+  /* Excel generation returns JSON base64 (the frozen API client
+     parses JSON only), same payload shape as attachment downloads;
+     saveAttachmentDownload turns it into a real .xlsx download. */
+  function generateReportXlsx(id) {
+    return req(q(API + "/reports/" + encodeURIComponent(id) + "/generate",
+      { format: "xlsx", encoding: "base64" }), { method: "POST", body: {} });
+  }
+  function listScheduleRuns(reportId, scheduleId) {
+    return req(q(API + "/reports/" + encodeURIComponent(reportId) + "/schedules/" +
+      encodeURIComponent(scheduleId) + "/runs", { limit: 50 }));
+  }
 
 
   /* ---------------- templates, recurring tickets, surveys ---------------- */
@@ -2611,6 +2622,8 @@
   NS.updateReport = updateReport;
   NS.deleteReport = deleteReport;
   NS.generateReport = generateReport;
+  NS.generateReportXlsx = generateReportXlsx;
+  NS.listScheduleRuns = listScheduleRuns;
   NS.listSchedules = listSchedules;
   NS.createSchedule = createSchedule;
   NS.updateSchedule = updateSchedule;
