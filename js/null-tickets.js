@@ -349,6 +349,11 @@
       method: "POST", body: { known_error_id: knownErrorId },
     });
   }
+  function unlinkKnownError(knownErrorId) {
+    return req(API + "/problems/known-errors/" + encodeURIComponent(knownErrorId) + "/link", {
+      method: "DELETE",
+    });
+  }
 
   /* ---------------- changes ---------------- */
   function listChanges() {
@@ -375,8 +380,10 @@
   function rejectChange(id, comment) {
     return req(API + "/changes/" + encodeURIComponent(id) + "/reject", { method: "POST", body: { comment: comment || "" } });
   }
-  function rollbackChange(id) {
-    return req(API + "/changes/" + encodeURIComponent(id) + "/rollback", { method: "POST", body: {} });
+  function rollbackChange(id, reason) {
+    return req(API + "/changes/" + encodeURIComponent(id) + "/rollback", {
+      method: "POST", body: { reason: reason || "" },
+    });
   }
   function listChangeApprovals(id) {
     return req(API + "/changes/" + encodeURIComponent(id) + "/approvals");
@@ -1825,6 +1832,7 @@
   NS.getKnownError = getKnownError;
   NS.updateKnownError = updateKnownError;
   NS.linkKnownError = linkKnownError;
+  NS.unlinkKnownError = unlinkKnownError;
   NS.listChanges = listChanges;
   NS.getChangeByNumber = getChangeByNumber;
   NS.createChange = createChange;
