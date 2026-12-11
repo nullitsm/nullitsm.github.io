@@ -261,7 +261,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       </div>
     </header>
     <div class="body">
-      <p class="panel-note">A report definition picks an entity, columns, and equality filters. Generating runs it against live rows and downloads CSV. Ticket reports only include tickets your role can see.</p>
+      <p class="panel-note">A report definition picks an entity, columns, and equality filters. Generating runs it against live rows and downloads CSV or Excel. Ticket reports only include tickets your role can see.</p>
       <div id="reportsBody"></div>
     </div>
   </section>
@@ -280,7 +280,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   <section class="panel" id="panel-schedules" hidden>
     <header>
       <div>
-        <p class="eyebrow">CSV delivery</p>
+        <p class="eyebrow">Scheduled delivery</p>
         <h2>Scheduled reports</h2>
       </div>
       <div class="toolbar">
@@ -295,7 +295,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       </div>
     </header>
     <div class="body">
-      <p class="panel-note">Schedules run on a 5-field cron expression in UTC and email the report CSV to each recipient. A schedule with no recipients still runs and records its outcome, but sends nowhere. Last run status reflects generation; delivery failures are recorded separately.</p>
+      <p class="panel-note">Schedules run on a 5-field cron expression in UTC and email the report file, CSV or Excel, to each recipient. A schedule with no recipients still runs and records its outcome, but sends nowhere. Last run status reflects generation; delivery failures are recorded separately. Next run is computed from the cron expression. History shows the latest 50 runs; the backend keeps 100 per schedule.</p>
       <div id="schedulesBody"></div>
     </div>
   </section>
@@ -367,7 +367,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
 <div class="modal-wrap" id="scheduleModal" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
   <div class="modal">
     <h2 id="scheduleModalTitle">Schedule report</h2>
-    <p class="sub">The report CSV is emailed to each recipient on the cron schedule, in UTC. CSV is the only supported format.</p>
+    <p class="sub">The report file is emailed to each recipient on the cron schedule, in UTC, as CSV or Excel.</p>
     <div class="form-grid">
       <div class="form-field full"><label for="scReport">Report</label><select class="field" id="scReport"></select>
         <div class="hint">A schedule cannot move to a different report. Delete it and create a new one instead.</div></div>
@@ -386,14 +386,28 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         <textarea class="field" id="scRecipients" rows="4" placeholder="ops@example.com"></textarea>
         <div class="hint">Up to 50 addresses. Empty means the run records its outcome but sends nowhere.</div></div>
       <div class="form-field"><label for="scFormat">Format</label>
-        <select class="field" id="scFormat" disabled><option value="csv">CSV</option></select>
-        <div class="hint">Excel export is not available.</div></div>
+        <select class="field" id="scFormat">
+          <option value="csv">CSV</option>
+          <option value="xlsx">Excel (.xlsx)</option>
+        </select>
+        <div class="hint">The file format emailed on each run.</div></div>
       <div class="form-field"><label>State</label><label class="check-row"><label>
         <input type="checkbox" id="scActive" checked /> Active, sends on schedule</label></label></div>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn" data-close="scheduleModal">Cancel</button>
       <button type="button" class="btn btn-primary" id="scSave">Create schedule</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+  <div class="modal modal-wide">
+    <h2 id="historyModalTitle">Run history</h2>
+    <p class="sub" id="historyModalSub">Each row is one execution. Status reflects generation; delivery is shown separately.</p>
+    <div id="historyBody"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-close="historyModal">Close</button>
     </div>
   </div>
 </div>
@@ -517,7 +531,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       kpi("Dashboards", String(data.dashboards.length), perms.dashRead ? "Shared with your organization." : "Your role cannot view dashboards.") +
       kpi("Widgets", String(widgets), "Computed from live rows when opened.") +
       kpi("Reports", String(data.reports.length), perms.repRead ? "Definitions ready to generate." : "Your role cannot view reports.") +
-      kpi("Active schedules", String(active), active ? "Emailing CSV on their cron schedule, UTC." : "No schedules are running.");
+      kpi("Active schedules", String(active), active ? "Emailing on their cron schedule, UTC." : "No schedules are running.");
   }
 
   function renderTabs() {
@@ -665,7 +679,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     if (!rows.length) {
       $("reportsBody").innerHTML = emptyRow(data.reports.length
         ? "No reports match these filters."
-        : "No reports in this organization. Create a report definition, then generate it as CSV or schedule it.");
+        : "No reports in this organization. Create a report definition, then generate it as CSV or Excel, or schedule it.");
       return;
     }
     $("reportsBody").innerHTML = tableHtml(
@@ -682,7 +696,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           '<td><div class="row-actions">' +
           '<button type="button" class="btn btn-small" data-view-report="' + esc(r.id) + '">Open</button>' +
           (perms.repExport
-            ? '<button type="button" class="btn btn-small" data-generate-report="' + esc(r.id) + '">Generate CSV</button>'
+            ? '<button type="button" class="btn btn-small" data-generate-report="' + esc(r.id) + '">Generate CSV</button>' +
+              '<button type="button" class="btn btn-small" data-generate-xlsx="' + esc(r.id) + '">Generate Excel</button>'
             : "") +
           repManageButtons(r) +
           "</div></td></tr>";
@@ -701,11 +716,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     if (s.last_error) text += ". " + s.last_error;
     return text;
   }
+  function nextRunText(s) {
+    if (!s.is_active) return "Disabled";
+    if (!s.next_run_at) return "Never, this cron does not fire";
+    return fmtTime(s.next_run_at);
+  }
   function cronText(expr) {
     return CRON_PRESETS[expr] ? CRON_PRESETS[expr] + " (" + expr + ")" : expr + " (UTC)";
   }
   function scheduleActions(s) {
-    var html = "";
+    var html = '<button type="button" class="btn btn-small" data-history-schedule="' + esc(s.id) + '">History</button>';
     if (perms.repManage) {
       html += '<button type="button" class="btn btn-small" data-edit-schedule="' + esc(s.id) + '">Edit</button>' +
         (s.is_active
@@ -722,7 +742,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   function schedulesTable(rows) {
     return tableHtml(
-      ["Report", "Schedule", "Recipients", "Format", "State", "Last run", "Actions"],
+      ["Report", "Schedule", "Recipients", "Format", "State", "Last run", "Next run", "Actions"],
       rows.map(function (s) {
         return "<tr>" +
           '<td><div class="cell-main">' + esc(s.report_name || (reportById(s.report_id) || {}).name || "Report") + "</div></td>" +
@@ -733,12 +753,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           "<td>" + esc(String(s.format || "csv").toUpperCase()) + "</td>" +
           "<td>" + scheduleStatePill(s) + "</td>" +
           "<td>" + esc(lastRunText(s)) + "</td>" +
+          "<td>" + esc(nextRunText(s)) + "</td>" +
           '<td><div class="row-actions">' + scheduleActions(s) + "</div></td></tr>";
       }).join(""));
   }
   function renderSchedules() {
     if (!apiMode) {
-      $("schedulesBody").innerHTML = emptyRow("No scheduled reports in the demo view. Sign in to a live workspace to schedule CSV delivery.");
+      $("schedulesBody").innerHTML = emptyRow("No scheduled reports in the demo view. Sign in to a live workspace to schedule report delivery.");
       return;
     }
     if (!perms.repRead) {
@@ -756,7 +777,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     if (!rows.length) {
       $("schedulesBody").innerHTML = emptyRow(data.schedules.length
         ? "No scheduled reports match these filters."
-        : "No scheduled reports in this organization. Schedule a report to email its CSV on a cron schedule, UTC.");
+        : "No scheduled reports in this organization. Schedule a report to email its file on a cron schedule, UTC.");
       return;
     }
     $("schedulesBody").innerHTML = schedulesTable(rows);
@@ -770,7 +791,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     $("reportDetailTitle").textContent = r.name;
     $("reportDetailActions").innerHTML =
       (perms.repExport
-        ? '<button type="button" class="btn btn-small" data-generate-report="' + esc(r.id) + '">Generate CSV</button>'
+        ? '<button type="button" class="btn btn-small" data-generate-report="' + esc(r.id) + '">Generate CSV</button>' +
+          '<button type="button" class="btn btn-small" data-generate-xlsx="' + esc(r.id) + '">Generate Excel</button>'
         : "") +
       (perms.repManage
         ? '<button type="button" class="btn btn-small" data-add-schedule="' + esc(r.id) + '">Schedule</button>'
@@ -787,11 +809,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       (r.description ? '<p class="sub">' + esc(r.description) + "</p>" : "") +
       '<h3 class="detail-h">Columns</h3><p>' + esc((r.columns || []).map(cap).join(", ")) + "</p>" +
       '<h3 class="detail-h">Filters</h3>' + filtersSummary(r.filters) +
-      '<p class="panel-note">Generating runs the definition against live rows. Ticket reports only include tickets your role can see. Excel export is not available; CSV is the supported format.</p>' +
+      '<p class="panel-note">Generating runs the definition against live rows. Ticket reports only include tickets your role can see. CSV and Excel carry the same columns and rows.</p>' +
       '<h3 class="detail-h">Schedules</h3>' +
       (schedules.length ? schedulesTable(schedules)
         : emptyRow("This report is not scheduled." +
-            (perms.repManage ? " Use Schedule to email its CSV on a cron schedule." : "")));
+            (perms.repManage ? " Use Schedule to email its file on a cron schedule." : "")));
   }
 
   function renderAll() {
@@ -1174,6 +1196,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     $("scCron").value = cron;
     $("scPreset").value = CRON_PRESETS[cron] ? cron : "custom";
     $("scRecipients").value = schedule ? (schedule.recipients || []).join("\n") : "";
+    $("scFormat").value = schedule ? (schedule.format || "csv") : "csv";
     $("scActive").checked = schedule ? !!schedule.is_active : true;
     openModal("scheduleModal");
   }
@@ -1197,7 +1220,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     if (recipients.length > 50) { show("At most 50 recipients per schedule."); return; }
     var body = {
       cron_expression: cron, recipients: recipients,
-      format: "csv", is_active: $("scActive").checked
+      format: $("scFormat").value, is_active: $("scActive").checked
     };
     var NT = window.NULLTickets;
     var job = editingSchedule.scheduleId
@@ -1239,6 +1262,72 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       show("Report generated: " + res.row_count + " rows downloaded as CSV.");
     }).catch(writeFailed("generate the report"));
+  }
+
+  function generateXlsx(report) {
+    if (!apiMode) {
+      show("Sign in with your NULL account to generate reports. The demo view is read-only.");
+      return;
+    }
+    if (!perms.repExport) {
+      show("Your role can view reports but not export them. Ask an administrator for report export access.");
+      return;
+    }
+    window.NULLTickets.generateReportXlsx(report.id).then(function (res) {
+      window.NULLTickets.saveAttachmentDownload(res);
+      show("Report generated: " + res.row_count + " rows downloaded as Excel.");
+    }).catch(writeFailed("generate the report"));
+  }
+
+  /* ---- run history ---- */
+  function deliveryText(run) {
+    if (run.delivery_status === "none") return "Sent nowhere, no recipients";
+    if (run.delivery_status === "not_attempted") return "Not attempted, generation failed";
+    var text = "Delivered to " + (run.delivered_to || []).length + " of " +
+      (run.recipients || []).length;
+    var failed = run.delivery_failed || [];
+    if (failed.length) {
+      text += ". Failed: " + failed.map(function (f) {
+        return f.to + (f.error ? " (" + f.error + ")" : "");
+      }).join(", ");
+    }
+    return text;
+  }
+  function openHistory(schedule) {
+    if (!apiMode) {
+      show("Sign in with your NULL account to view run history. The demo view is read-only.");
+      return;
+    }
+    $("historyModalTitle").textContent =
+      "Run history: " + (schedule.report_name || (reportById(schedule.report_id) || {}).name || "Report");
+    $("historyBody").innerHTML = emptyRow("Loading run history.");
+    openModal("historyModal");
+    window.NULLTickets.listScheduleRuns(schedule.report_id, schedule.id).then(function (runs) {
+      runs = Array.isArray(runs) ? runs : [];
+      if (!runs.length) {
+        $("historyBody").innerHTML = emptyRow(
+          "No runs recorded yet. History starts with the next run; runs from before history existed show only as the last run on the schedule.");
+        return;
+      }
+      $("historyBody").innerHTML = tableHtml(
+        ["Started", "Trigger", "Status", "Rows", "Format", "Delivery"],
+        runs.map(function (run) {
+          return "<tr>" +
+            "<td>" + esc(fmtTime(run.started_at)) + "</td>" +
+            "<td>" + esc(run.trigger === "run_now" ? "Run now" : "Schedule") + "</td>" +
+            "<td>" + esc(cap(run.status)) +
+            (run.error ? '<div class="cell-sub">' + esc(run.error) + "</div>" : "") + "</td>" +
+            '<td class="num">' + esc(run.row_count == null ? "-" : String(run.row_count)) + "</td>" +
+            "<td>" + esc(String(run.format || "csv").toUpperCase()) + "</td>" +
+            "<td>" + esc(deliveryText(run)) + "</td></tr>";
+        }).join("")) +
+        (runs.length >= 50
+          ? '<p class="panel-note">Showing the latest 50 runs. The backend keeps 100 per schedule.</p>'
+          : "");
+    }).catch(function (err) {
+      $("historyBody").innerHTML = emptyRow(
+        "Run history could not be loaded: " + window.NULLTickets.errMessage(err));
+    });
   }
 
   /* ---- page wiring ---- */
@@ -1368,6 +1457,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     } else if (btn.hasAttribute("data-generate-report")) {
       var gr = reportById(btn.getAttribute("data-generate-report"));
       if (gr) generateCsv(gr);
+    } else if (btn.hasAttribute("data-generate-xlsx")) {
+      var gx = reportById(btn.getAttribute("data-generate-xlsx"));
+      if (gx) generateXlsx(gx);
+    } else if (btn.hasAttribute("data-history-schedule")) {
+      var hs = scheduleById(btn.getAttribute("data-history-schedule"));
+      if (hs) openHistory(hs);
     } else if (btn.hasAttribute("data-add-schedule")) {
       openScheduleDialog(null, btn.getAttribute("data-add-schedule"));
     } else if (btn.hasAttribute("data-edit-schedule")) {
@@ -1399,7 +1494,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         return;
       }
       askConfirm("Run schedule now?",
-        "Run " + (rs.report_name || "this report") + " now? The CSV is generated from live rows and emailed to " +
+        "Run " + (rs.report_name || "this report") + " now? The " +
+        (rs.format === "xlsx" ? "Excel workbook" : "CSV") +
+        " is generated from live rows and emailed to " +
         ((rs.recipients || []).length ? rs.recipients.join(", ") : "no recipients, so it sends nowhere") +
         ". This is a real send, not a preview.",
         "Run and email",
@@ -1417,7 +1514,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       if (!ds) return;
       askConfirm("Delete schedule?",
         "Delete the schedule for " + (ds.report_name || "this report") +
-        " permanently? It stops sending and its run history on this record is gone. The report itself stays.",
+        " permanently? It stops sending and its run history is deleted with it. The report itself stays.",
         "Delete schedule",
         function () {
           NT.deleteSchedule(ds.report_id, ds.id).then(function () {
