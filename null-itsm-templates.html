@@ -942,7 +942,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
               rows: (rows || []).map(function (r) {
                 return { id: r.id, label: (r.number || "Request") + ": " + (r.title || "") };
               }),
-              truncated: false
+              truncated: !!(rows && rows.truncated),
+              totalCount: rows && typeof rows.totalCount === "number" ? rows.totalCount : null
             };
           })
         : NT.listAllTickets().then(function (res) {

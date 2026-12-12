@@ -893,6 +893,24 @@ function loadApiCis(){
   return window.NULLTickets.listCmdbItems().then(function(rows){
     if(seq !== cmdbSeq) return;
     CIS = (rows || []).map(mapCi);
+    var truncNote = document.getElementById('cmdbTruncationNote');
+    var truncText = window.NULLTickets.truncationText(rows, 'configuration items');
+    if(truncText){
+      if(!truncNote){
+        truncNote = document.createElement('p');
+        truncNote.id = 'cmdbTruncationNote';
+        truncNote.setAttribute('role', 'status');
+        truncNote.style.cssText = 'margin:8px 0;font-size:12.5px;font-weight:700;color:var(--muted,#667085)';
+        var anchor = document.getElementById('ciBody');
+        var table = anchor && anchor.closest ? anchor.closest('table') : null;
+        if(table && table.parentNode) table.parentNode.insertBefore(truncNote, table);
+        else document.body.appendChild(truncNote);
+      }
+      truncNote.textContent = truncText;
+      truncNote.style.display = '';
+    } else if(truncNote) {
+      truncNote.style.display = 'none';
+    }
     var byId = {}; CIS.forEach(function(c){ byId[c.id] = c; });
     var relFailures = 0;
     return Promise.all(CIS.map(function(c){
@@ -901,6 +919,23 @@ function loadApiCis(){
       if(seq !== cmdbSeq) return;
       markStale('ciBody', false);
       if(relFailures) flashNote('Relationships for ' + relFailures + ' CI' + (relFailures===1?'':'s') + ' could not be loaded, so the Relationships tab may be incomplete.');
+      var relTruncated = lists.some(function(list){ return list && list.truncated; });
+      if(relTruncated){
+        var rn = document.getElementById('cmdbTruncationNote');
+        if(!rn){
+          rn = document.createElement('p');
+          rn.id = 'cmdbTruncationNote';
+          rn.setAttribute('role', 'status');
+          rn.style.cssText = 'margin:8px 0;font-size:12.5px;font-weight:700;color:var(--muted,#667085)';
+          var anchor2 = document.getElementById('ciBody');
+          var table2 = anchor2 && anchor2.closest ? anchor2.closest('table') : null;
+          if(table2 && table2.parentNode) table2.parentNode.insertBefore(rn, table2);
+          else document.body.appendChild(rn);
+        }
+        rn.textContent = (rn.textContent ? rn.textContent + ' ' : '') +
+          'Some configuration items have more relationships than loaded here, so the Relationships count covers the loaded records only.';
+        rn.style.display = '';
+      }
       var seen = {}; RELS = {}; RELROWS = [];
       lists.forEach(function(list){
         (list || []).forEach(function(r){

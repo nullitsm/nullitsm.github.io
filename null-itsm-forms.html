@@ -281,6 +281,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var detailTicketId = "";
   var detailValues = {}; // field_key -> stored value row
   var detailValuesLoaded = false;
+  var detailValuesTruncated = false;
+  var detailValuesTotal = null;
   var editingFormId = null;
   var editorFields = [];
   var pendingConfirm = null;
@@ -547,7 +549,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       '<div class="toolbar"><label class="cell-sub" for="detailTicket">Ticket</label>' +
       '<select class="field" id="detailTicket">' + ticketOptions + "</select>" +
       (data.truncated ? '<span class="cell-sub">Showing the first ' + esc(String(data.cap)) + " visible tickets.</span>" : "") +
-      "</div>" + valuesHtml;
+      "</div>" +
+      (detailValuesTruncated
+        ? '<p class="panel-note" role="status">Showing the first 500 of ' + esc(String(detailValuesTotal)) +
+          " saved values for this ticket. Fields beyond the loaded values may look blank.</p>"
+        : "") + valuesHtml;
     var ticketSelect = $("detailTicket");
     if (ticketSelect) {
       ticketSelect.addEventListener("change", function () {
@@ -594,6 +600,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     return window.NULLTickets.listFormTicketValues(formId, ticketId).then(function (rows) {
       if (selectedId !== formId || detailTicketId !== ticketId) return;
       (Array.isArray(rows) ? rows : []).forEach(function (r) { detailValues[r.field_key] = r; });
+      detailValuesTruncated = !!(rows && rows.truncated);
+      detailValuesTotal = rows && typeof rows.totalCount === "number" ? rows.totalCount : null;
       detailValuesLoaded = true;
       renderDetail();
     }).catch(function (err) {

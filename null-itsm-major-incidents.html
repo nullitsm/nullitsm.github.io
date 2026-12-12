@@ -507,7 +507,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       "</div>" +
       '<p class="eyebrow">Summary</p><p>' + esc(inc.summary || "No summary recorded.") + "</p>";
 
-    $("notesBody").innerHTML = detail.notes.length
+    var notesNote = window.NULLTickets.truncationText(detail.notes, "coordination notes");
+    $("notesBody").innerHTML = (notesNote ? '<p role="status">' + esc(notesNote) + "</p>" : "") +
+      (detail.notes.length
       ? detail.notes.map(function (n) {
           return '<div class="note"><div class="cell-main">' +
             esc(n.author_name || "Unknown user") +
@@ -515,10 +517,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
             (n.is_internal ? " · Internal" : " · Public") + "</span></div><p>" +
             esc(n.body) + "</p></div>";
         }).join("")
-      : emptyRow("No coordination notes yet.");
+      : emptyRow("No coordination notes yet."));
     $("noteComposer").hidden = !canManage;
 
-    $("attachmentsBody").innerHTML = detail.attachments.length
+    var attsNote = window.NULLTickets.truncationText(detail.attachments, "attachments");
+    $("attachmentsBody").innerHTML = (attsNote ? '<p role="status">' + esc(attsNote) + "</p>" : "") +
+      (detail.attachments.length
       ? tableHtml(["File", "Size", "Uploaded by", "When", "Actions"], detail.attachments.map(function (a) {
           var canDelete = canManage || (myId && a.uploaded_by_id &&
             String(a.uploaded_by_id) === String(myId));
@@ -535,7 +539,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
             '<td data-label="When">' + esc(fmtTime(a.created_at)) + "</td>" +
             '<td data-label="Actions"><div class="row-actions">' + act + "</div></td></tr>";
         }).join(""))
-      : emptyRow("No attachments on this incident.");
+      : emptyRow("No attachments on this incident."));
     $("attachmentComposer").hidden = !canManage;
 
     if (!canReadLinks) {

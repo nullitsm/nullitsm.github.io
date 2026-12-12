@@ -923,7 +923,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.requests = Array.isArray(res[4]) ? res[4] : [];
       data.changes = Array.isArray(res[5]) ? res[5] : [];
       setNote("<strong>Live organization data.</strong> Workflows, automation rules, run history, and record pickers load from the backend. Counts cover the records listed below." +
-        [NT.truncationText(data.workflows, "workflows"), NT.truncationText(data.rules, "automation rules"), NT.truncationText(data.automationRuns, "automation runs")].filter(Boolean).map(function (t) { return " " + t; }).join(""));
+        [NT.truncationText(data.workflows, "workflows"), NT.truncationText(data.rules, "automation rules"), NT.truncationText(data.automationRuns, "automation runs"), NT.truncationText(data.requests, "service requests")].filter(Boolean).map(function (t) { return " " + t; }).join(""));
       if (selected && selected.kind === "workflow" && !workflowById(selected.id)) selected = null;
       if (selected && selected.kind === "rule" && !ruleById(selected.id)) selected = null;
       renderAll();

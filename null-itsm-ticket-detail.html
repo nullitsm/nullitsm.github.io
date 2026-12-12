@@ -954,9 +954,26 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
     /* counts */
     var relCount = rec.related.assets.length + rec.related.changes.length + rec.related.problems.length + (rec.related.tickets || []).length + (rec.relatedLinks || []).length;
-    $("cActivity").textContent = rec.activity.length + (rec.auditTruncated ? "+" : "");
-    $("cAttach").textContent = rec.attachments.length;
-    $("cAttach2").textContent = rec.attachments.length;
+    $("cActivity").textContent = rec.activity.length + ((rec.auditTruncated || rec.notesTruncated) ? "+" : "");
+    var attachTotal = typeof rec.attachmentsTotal === "number" ? rec.attachmentsTotal : rec.attachments.length;
+    $("cAttach").textContent = attachTotal;
+    $("cAttach2").textContent = attachTotal;
+    var attachNote = document.getElementById("attachTruncationNote");
+    if(rec.attachmentsTruncated){
+      if(!attachNote){
+        attachNote = document.createElement("p");
+        attachNote.id = "attachTruncationNote";
+        attachNote.setAttribute("role", "status");
+        attachNote.style.cssText = "margin:8px 0;font-size:12.5px;font-weight:700;color:var(--muted,#667085)";
+        var head = $("cAttach2");
+        if(head && head.parentNode && head.parentNode.parentNode) head.parentNode.parentNode.insertBefore(attachNote, head.parentNode.nextSibling);
+      }
+      attachNote.textContent = "Showing the first " + rec.attachments.length + " of " + attachTotal +
+        " attachments. Counts and search on this page cover the loaded records only.";
+      attachNote.style.display = "";
+    } else if(attachNote) {
+      attachNote.style.display = "none";
+    }
     $("cRelated").textContent = relCount;
     $("cTasks").textContent = rec.tasks.length;
     if(cfStateKey() !== cfRenderedKey) renderCustomFields();
@@ -1561,13 +1578,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       body.innerHTML = '<p class="d-empty">Loading custom fields.</p>';
       return;
     }
-    if(count) count.textContent = String(apiForms.length);
+    if(count) count.textContent = String(typeof apiForms.totalCount === "number" ? apiForms.totalCount : apiForms.length);
     if(!apiForms.length){
       body.innerHTML = '<p class="d-empty">No custom forms are defined for tickets in this organization yet. Forms are designed on the Forms page.</p>';
       return;
     }
     var canSubmit = cfCanSubmit();
-    body.innerHTML = apiForms.map(function(entry){
+    var formsNote = window.NULLTickets.truncationText(apiForms, "forms");
+    body.innerHTML = (formsNote ? '<p class="d-empty" role="status">' + esc(formsNote) + "</p>" : "") +
+      apiForms.map(function(entry){
       var form = entry.form || {};
       var storedByKey = {};
       (entry.values || []).forEach(function(v){ storedByKey[v.field_key] = v; });
@@ -2360,6 +2379,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       apiPopulateLinkSelect("ticket", apiUuid, graph);
     }).catch(function(){ /* related links stay empty on failure */ });
     window.NULLTickets.listTicketAttachments(apiUuid).then(function(rows){
+      rec.attachmentsTotal = rows && typeof rows.totalCount === "number" ? rows.totalCount : (rows || []).length;
+      rec.attachmentsTruncated = !!(rows && rows.truncated);
       rec.attachments = (rows || []).map(function(a){
         return {id: a.id, uploadedById: a.uploaded_by_id || null,
           name: a.filename || a.name || "attachment", size: a.size_bytes || a.size || 0,
@@ -2660,6 +2681,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       escalated: null,
       activity: apiMergeActivity(auditRows, extras && extras.notes),
       auditTruncated: !!(auditRows && auditRows.truncated),
+      notesTruncated: !!(extras && extras.notes && extras.notes.truncated),
+      attachmentsTotal: extras && extras.attachments && typeof extras.attachments.totalCount === "number" ? extras.attachments.totalCount : null,
+      attachmentsTruncated: !!(extras && extras.attachments && extras.attachments.truncated),
       auditLoaded: auditRows ? auditRows.length : 0,
       auditTotal: auditRows ? auditRows.totalCount : 0,
       attachments: apiAttachmentsMap(extras && extras.attachments),
@@ -2708,6 +2732,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       escalated: null,
       activity: apiMergeActivity(auditRows, extras && extras.notes),
       auditTruncated: !!(auditRows && auditRows.truncated),
+      notesTruncated: !!(extras && extras.notes && extras.notes.truncated),
+      attachmentsTotal: extras && extras.attachments && typeof extras.attachments.totalCount === "number" ? extras.attachments.totalCount : null,
+      attachmentsTruncated: !!(extras && extras.attachments && extras.attachments.truncated),
       auditLoaded: auditRows ? auditRows.length : 0,
       auditTotal: auditRows ? auditRows.totalCount : 0,
       attachments: apiAttachmentsMap(extras && extras.attachments),

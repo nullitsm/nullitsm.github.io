@@ -847,7 +847,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(noRowsEl) body.appendChild(noRowsEl);
     if(noRowsEl) noRowsEl.style.display=list.length===0?"":"none";
     if(pageInfo) pageInfo.textContent="Page "+page+" of "+pages+" · "+list.length+" of "+tenants.length+" tenants"+
-      (apiDirectoryTruncated ? " loaded (first "+tenants.length+" of "+apiDirectoryTotal+" matching; status and health filters cover the loaded tenants only)" : "");
+      (apiDirectoryTruncated ? " loaded (first "+tenants.length+" of "+apiDirectoryTotal+" matching; status and health filters cover the loaded tenants only)" : "")+
+      (apiOverview && apiOverview.truncated ? " Usage overview covers the first "+apiOverview.length+" of "+apiOverview.totalCount+" tenants; plan, status, and KPI breakdowns cover the loaded tenants only." : "");
     if(prevBtn) prevBtn.disabled=page<=1;
     if(nextBtn) nextBtn.disabled=page>=pages;
   }
@@ -992,7 +993,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     };
   }
   function renderApiKpis(){
-    var total = apiOverview.length, active = 0, trial = 0, suspended = 0;
+    var total = typeof apiOverview.totalCount === 'number' ? apiOverview.totalCount : apiOverview.length;
+    var active = 0, trial = 0, suspended = 0;
     apiOverview.forEach(function(u){
       if(!u.is_active) suspended++;
       else if(u.subscription_status === 'trialing') trial++;

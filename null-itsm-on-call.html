@@ -665,7 +665,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.schedules = Array.isArray(res[0]) ? res[0] : [];
       data.current = Array.isArray(res[1]) ? res[1] : [];
       setNote("<strong>Live organization data.</strong> On-call schedules load from the backend. On-call records who is responsible now; it does not page or notify anyone." +
-        (NT.truncationText(data.schedules, "on-call schedules") ? " " + NT.truncationText(data.schedules, "on-call schedules") : ""));
+        (NT.truncationText(data.schedules, "on-call schedules") ? " " + NT.truncationText(data.schedules, "on-call schedules") : "") +
+        (NT.truncationText(data.current, "current on-call holders") ? " " + NT.truncationText(data.current, "current on-call holders") : ""));
       if (selectedId && !scheduleById(selectedId)) { selectedId = null; detail = null; }
       renderAll();
       if (selectedId) return loadDetail().then(function () { return true; });
