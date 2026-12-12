@@ -252,6 +252,9 @@
       function flush(st) {
         var ws = _stateWaiters;
         _stateWaiters = [];
+        if (st !== "api" && window.NullShell && window.NullShell.labelDemoIdentity) {
+          window.NullShell.labelDemoIdentity(st);
+        }
         ws.forEach(function (fn) { fn(st); });
       }
     });
@@ -263,7 +266,34 @@
   function state() { return _state; }
 
   /* ---------------- raw platform request ---------------- */
+  /* In-flight mutation dedupe: an identical non-GET request (same
+     method, path, and body) issued while the first is still in
+     flight returns the first request's promise instead of sending a
+     second one. Double clicks and Enter spam on create, approve,
+     delete, and submit controls therefore cannot create duplicates,
+     even where a control was not disabled. Sequential repeats after
+     the first settles are unaffected. */
+  var _inflight = {};
+  function dedupeKey(path, opts) {
+    var method = String((opts && opts.method) || "GET").toUpperCase();
+    if (method === "GET" || method === "HEAD") return null;
+    var body = "";
+    try { body = JSON.stringify((opts && opts.body) || null); } catch (e) { body = ""; }
+    return method + " " + path + " " + body;
+  }
+  function deduped(key, promise) {
+    _inflight[key] = promise;
+    var clear = function () { if (_inflight[key] === promise) delete _inflight[key]; };
+    promise.then(clear, clear);
+    return promise;
+  }
   function rawFetch(path, opts) {
+    var key = dedupeKey(path, opts);
+    if (key && _inflight[key]) return _inflight[key];
+    var promise = rawFetchOnce(path, opts);
+    return key ? deduped(key, promise) : promise;
+  }
+  function rawFetchOnce(path, opts) {
     var url = baseUrl();
     if (!url) return Promise.reject({ status: 0, message: "No API backend configured." });
     var fetchOpts = {

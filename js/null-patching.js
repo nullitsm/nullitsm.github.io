@@ -48,7 +48,8 @@
   /* ------------------------------------------------------------------ state */
   var endpoints = [], findings = [], scans = [], deployments = [], patches = [];
   var appPackages = [], appDeployments = [];
-  var perms = {}, permsLoaded = false, mode = 'demo';
+  var perms = {}, permsLoaded = false, mode = 'loading';
+  var partialFailed = false, loadedOnce = false;
   var epById = {}, patchById = {}, appPkgById = {};
   var currentView = 'overview';
   var filters = {
@@ -79,7 +80,33 @@
   /* Direct request through the frozen client, same pattern as the module
      layer's req() in js/null-endpoints.js. Used only for routes with no
      wrapper anywhere (GET /api/v1/patching/patches/{id}). */
-  function req(path, opts) { return window.NULLApi.getClient().request(path, opts || {}); }
+  /* In-flight mutation dedupe: an identical non-GET request (same
+     method, path, and body) issued while the first is still in
+     flight returns the first request's promise instead of sending a
+     second one. Double clicks and Enter spam on create, approve,
+     delete, and submit controls therefore cannot create duplicates,
+     even where a control was not disabled. Sequential repeats after
+     the first settles are unaffected. */
+  var _inflight = {};
+  function dedupeKey(path, opts) {
+    var method = String((opts && opts.method) || "GET").toUpperCase();
+    if (method === "GET" || method === "HEAD") return null;
+    var body = "";
+    try { body = JSON.stringify((opts && opts.body) || null); } catch (e) { body = ""; }
+    return method + " " + path + " " + body;
+  }
+  function deduped(key, promise) {
+    _inflight[key] = promise;
+    var clear = function () { if (_inflight[key] === promise) delete _inflight[key]; };
+    promise.then(clear, clear);
+    return promise;
+  }
+  function req(path, opts) {
+    var key = dedupeKey(path, opts);
+    if (key && _inflight[key]) return _inflight[key];
+    var promise = window.NULLApi.getClient().request(path, opts || {});
+    return key ? deduped(key, promise) : promise;
+  }
   function getPatch(id) {
     return req('/api/v1/patching/patches/' + encodeURIComponent(id));
   }
@@ -193,14 +220,23 @@
 
     var pill = $('modePill');
     if (pill) {
-      pill.textContent = mode !== 'api' ? pillTextForMode()
-        : total === 0 ? 'No patch data yet'
-        : behind === 0 ? 'All endpoints patch compliant'
-        : behind + ' endpoint' + (behind === 1 ? '' : 's') + ' behind on patches';
+      pill.textContent = mode === 'loading' ? 'Loading patching data…'
+        : mode !== 'api' ? pillTextForMode()
+        : !loadedOnce ? 'Loading patching data…'
+        : (total === 0 ? 'No patch data yet'
+          : behind === 0 ? 'All endpoints patch compliant'
+          : behind + ' endpoint' + (behind === 1 ? '' : 's') + ' behind on patches')
+          + (partialFailed ? ' (some lists failed to refresh, figures may be stale)' : '');
+    }
+    var dot = $('modeDot');
+    if (dot) {
+      dot.style.background = (mode === 'api' && loadedOnce && !partialFailed)
+        ? 'var(--jade)' : 'var(--ink-faint,#8a8a8a)';
     }
   }
 
   function pillTextForMode() {
+    if (mode === 'loading') return 'Loading patching data…';
     if (mode === 'down') return 'Backend unreachable';
     if (mode === 'signedout') return 'Sign in to connect';
     return 'Demo view, no backend';
@@ -591,13 +627,14 @@
             var b = document.createElement('button');
             b.type = 'button'; b.className = 'null-btn-primary'; b.textContent = label;
             b.addEventListener('click', function () {
-              b.disabled = true;
+              var siblings = acts.querySelectorAll('button');
+              siblings.forEach(function (x) { x.disabled = true; });
               fn().then(function () {
                 closeModal(modal);
                 toast(label + ': deployment updated.');
                 refreshAfterWrite();
               }).catch(function (err) {
-                b.disabled = false;
+                siblings.forEach(function (x) { x.disabled = false; });
                 toast(E.errMessage(err));
               });
             });
@@ -646,7 +683,8 @@
     if (depHead) depHead.textContent = 'App Deployments (' + appDeployments.length + ')';
     if (depCnt) depCnt.textContent = 'Showing ' + appDeployments.length + ' of ' + appDeployments.length + ' deployments';
     if (appDeployments.length === 0) {
-      depHost.innerHTML = '<tr class="no-rows"><td colspan="6">No app deployments yet. Create one below.</td></tr>';
+      depHost.innerHTML = '<tr class="no-rows"><td colspan="6">' +
+        (mode === 'api' ? 'No app deployments yet. Create one below.' : 'Demo mode: app deployments need the backend. Nothing here is a live deployment list.') + '</td></tr>';
     } else {
       depHost.innerHTML = appDeployments.map(function (d) {
         return '<tr class="pw-clickable" data-appdep="' + esc(d.id) + '">' +
@@ -714,13 +752,14 @@
             var b = document.createElement('button');
             b.type = 'button'; b.className = 'null-btn-primary'; b.textContent = label;
             b.addEventListener('click', function () {
-              b.disabled = true;
+              var siblings = acts.querySelectorAll('button');
+              siblings.forEach(function (x) { x.disabled = true; });
               fn().then(function () {
                 closeModal(modal);
                 toast(label + ': app deployment updated.');
                 refreshAfterWrite();
               }).catch(function (err) {
-                b.disabled = false;
+                siblings.forEach(function (x) { x.disabled = false; });
                 toast(E.errMessage(err));
               });
             });
@@ -751,6 +790,11 @@
         ev.preventDefault();
         var errEl = $('appPkgErr');
         errEl.style.display = 'none';
+        if (mode !== 'api') {
+          errEl.textContent = 'Approved packages are saved by the backend. In demo, signed-out, or backend-down mode nothing is saved. Sign in to connect.';
+          errEl.style.display = 'block';
+          return;
+        }
         var body = {
           name: $('appPkgName').value.trim(),
           package_name: $('appPkgPackage').value.trim(),
@@ -762,14 +806,15 @@
           errEl.style.display = 'block';
           return;
         }
-        E.createAppPackage(body).then(function () {
-          pkgForm.reset();
-          toast('Approved package added.');
-          refreshAfterWrite();
-        }).catch(function (err) {
-          errEl.textContent = E.errMessage(err);
-          errEl.style.display = 'block';
-        });
+        window.NullBusy.run(pkgForm.querySelector('[type="submit"]'),
+          E.createAppPackage(body).then(function () {
+            pkgForm.reset();
+            toast('Approved package added.');
+            refreshAfterWrite();
+          }).catch(function (err) {
+            errEl.textContent = E.errMessage(err);
+            errEl.style.display = 'block';
+          }));
       });
     }
     var depForm = $('appDepForm');
@@ -779,6 +824,11 @@
         ev.preventDefault();
         var errEl = $('appDepErr');
         errEl.style.display = 'none';
+        if (mode !== 'api') {
+          errEl.textContent = 'App deployments are created by the backend. In demo, signed-out, or backend-down mode nothing is created. Sign in to connect.';
+          errEl.style.display = 'block';
+          return;
+        }
         var name = $('appDepName').value.trim();
         var pkgId = $('appDepPkg').value;
         var epId = $('appDepEp').value;
@@ -787,17 +837,18 @@
           errEl.style.display = 'block';
           return;
         }
-        E.createAppDeployment({
-          name: name,
-          items: [{ endpoint_id: epId, app_package_id: pkgId }]
-        }).then(function () {
-          depForm.reset();
-          toast('App deployment created as a draft. Approve it before it can execute.');
-          refreshAfterWrite();
-        }).catch(function (err) {
-          errEl.textContent = E.errMessage(err);
-          errEl.style.display = 'block';
-        });
+        window.NullBusy.run(depForm.querySelector('[type="submit"]'),
+          E.createAppDeployment({
+            name: name,
+            items: [{ endpoint_id: epId, app_package_id: pkgId }]
+          }).then(function () {
+            depForm.reset();
+            toast('App deployment created as a draft. Approve it before it can execute.');
+            refreshAfterWrite();
+          }).catch(function (err) {
+            errEl.textContent = E.errMessage(err);
+            errEl.style.display = 'block';
+          }));
       });
     }
   }
@@ -810,6 +861,7 @@
     back.id = 'pw-modal';
     back.setAttribute('role', 'dialog');
     back.setAttribute('aria-modal', 'true');
+    back.setAttribute('aria-label', title);
     back.innerHTML = '<div class="modal"><div class="modal-head"><h3></h3>' +
       '<button type="button" class="mClose" aria-label="Close dialog">×</button></div>' +
       '<div class="modal-body"></div></div>';
@@ -840,7 +892,7 @@
         return '<option value="' + esc(ep.id) + '">' + esc(apiName(ep)) + ' (' + esc(ep.hostname) + ')</option>';
       }).join('') + '</select></label>' +
       '<p class="dim">Issues a <span class="mono">patch_scan</span> job for one endpoint. The scan stays pending until the agent picks it up and reports what is missing.</p>' +
-      '<p class="err" id="scanErr" hidden></p>' +
+      '<p class="err" id="scanErr" role="alert" hidden></p>' +
       '<div class="formfoot"><button type="button" class="null-btn-ghost" id="scanCancel">Cancel</button>' +
       '<button type="submit" class="null-btn-primary">Run scan</button></div></form>');
     modal.querySelector('#scanCancel').addEventListener('click', function () { closeModal(modal); });
@@ -884,7 +936,7 @@
         ? '<p class="dim">No deployments are waiting for approval. Create a deployment first, then approve it here.</p>'
         : '<p class="dim">Only draft or scheduled deployments can be approved. Approving a deployment lets it execute. No patches are installed until it runs.</p>' +
           '<div class="table-wrap"><table class="pw-table"><thead><tr><th>Deployment</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
-      '<p class="err" id="approveErr" hidden></p>' +
+      '<p class="err" id="approveErr" role="alert" hidden></p>' +
       '<div class="formfoot"><button type="button" class="null-btn-ghost" id="approveClose">Close</button></div>');
     modal.querySelector('#approveClose').addEventListener('click', function () { closeModal(modal); });
     modal.querySelectorAll('[data-approve]').forEach(function (b) {
@@ -945,7 +997,7 @@
       '<b>Scheduling is an execution decision.</b> A deployment with a future scheduled time becomes scheduled, and the server sweep fires it automatically when that time arrives, without further approval. It will not wake powered off endpoints; jobs wait until the agent checks in.' +
       '<label class="pw-check"><input type="checkbox" id="depSchedAck" /> I understand this deployment will run on its own at the scheduled time.</label></div>' +
       '<p class="dim" id="depDraftNote">No schedule set. The deployment is created as a draft and must be approved before it can execute.</p>' +
-      '<p class="err" id="depErr" hidden></p>' +
+      '<p class="err" id="depErr" role="alert" hidden></p>' +
       '<div class="formfoot"><button type="button" class="null-btn-ghost" id="depCancel">Cancel</button>' +
       '<button type="submit" class="null-btn-primary">Create deployment</button></div></form>');
 
@@ -1043,17 +1095,18 @@
       });
       var body = { name: name, items: items };
       if (scheduledAt) body.scheduled_at = scheduledAt;
-      E.createPatchDeployment(body).then(function (created) {
+      window.NullBusy.run(modal.querySelector('#depForm button[type="submit"]'),
+        E.createPatchDeployment(body).then(function (created) {
         closeModal(modal);
         toast(created && created.status === 'scheduled'
           ? 'Deployment created as scheduled. It fires automatically at the scheduled time, without further approval.'
           : 'Deployment created as a draft. Approve it before it can execute.');
         showView('deployments');
         refreshAfterWrite();
-      }).catch(function (err2) {
-        err.textContent = E.errMessage(err2);
-        err.hidden = false;
-      });
+        }).catch(function (err2) {
+          err.textContent = E.errMessage(err2);
+          err.hidden = false;
+        }));
     });
   }
 
@@ -1129,7 +1182,12 @@
            E.truncationText(patches, 'patches'), E.truncationText(appPackages, 'app packages'),
            E.truncationText(appDeployments, 'app deployments')].filter(Boolean)
         : [];
-      if (trunc.length) {
+      if (partialFailed) {
+        banner.hidden = false;
+        banner.className = 'pw-banner is-down';
+        banner.innerHTML = '<b>Some patching lists failed to refresh.</b> Figures below may be stale and are kept from the last successful load, not treated as empty.' +
+          (trunc.length ? ' ' + trunc.map(esc).join(' ') : '');
+      } else if (trunc.length) {
         banner.hidden = false;
         banner.className = 'pw-banner';
         banner.innerHTML = '<b>Live data from the NULL backend.</b> ' + trunc.map(esc).join(' ');
@@ -1137,12 +1195,18 @@
         banner.hidden = true;
         banner.innerHTML = '';
       }
-    } else {
+    } else if (mode === 'loading') {
       banner.hidden = true;
       banner.innerHTML = '';
+    } else {
+      banner.hidden = false;
+      banner.className = 'pw-banner';
+      banner.innerHTML = '<b>Demonstration workspace.</b> Patching figures below are placeholder or empty demo state, not live backend data. Nothing here is saved to a server.';
     }
     var pill = $('modePill');
     if (pill && mode !== 'api') pill.textContent = pillTextForMode();
+    var dot = $('modeDot');
+    if (dot && mode !== 'api') dot.style.background = 'var(--ink-faint,#8a8a8a)';
   }
 
   /* ------------------------------------------------------------- filter wiring */
@@ -1269,6 +1333,8 @@
       if (res[4]) patches = res[4];
       if (res[5]) appPackages = res[5];
       if (res[6]) appDeployments = res[6];
+      partialFailed = failed;
+      loadedOnce = true;
       markStale('findBody', failed ? 'stale' : false);
       epById = {}; patchById = {}; appPkgById = {};
       endpoints.forEach(function (ep) { epById[ep.id] = ep; });
@@ -1301,6 +1367,7 @@
   window.addEventListener('hashchange', function () { initViewFromHash(); });
 
   bindFilters();
+  bindAppForms();
   bindQuickActions();
   initViewFromHash();
   showModeBanner();
@@ -1317,8 +1384,10 @@
       (m.permissions || []).forEach(function (p) { perms[p] = true; });
       permsLoaded = true;
       refresh();
-    }).catch(function () {
+    }).catch(function (err) {
       permsLoaded = true;
+      toast('Your identity and permissions could not be loaded: ' + E.errMessage(err) +
+        ' Permission-gated actions may be rejected by the server. That is a load failure, not a role decision.');
       refresh();
     });
   });

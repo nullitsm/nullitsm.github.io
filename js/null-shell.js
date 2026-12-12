@@ -218,7 +218,7 @@
       var opt = ev.target.closest ? ev.target.closest('[data-theme-choice-item]') : null;
       if (!opt) return;
       applyTheme(opt.getAttribute('data-theme-choice-item'));
-      closeThemeMenu();
+      closeThemeMenu(true);
     });
   }
 
@@ -237,12 +237,17 @@
     themeMenu.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
     syncThemeUI(currentChoice());
+    var checked = themeMenu.querySelector('[data-theme-choice-item][aria-checked="true"]');
+    var first = checked || themeMenu.querySelector('[data-theme-choice-item]');
+    if (first) first.focus();
   }
 
-  function closeThemeMenu() {
+  function closeThemeMenu(restoreFocus) {
+    var opener = themeOpenFor;
     if (themeMenu) themeMenu.hidden = true;
-    if (themeOpenFor) themeOpenFor.setAttribute('aria-expanded', 'false');
+    if (opener) opener.setAttribute('aria-expanded', 'false');
     themeOpenFor = null;
+    if (restoreFocus && opener && document.contains(opener)) opener.focus();
   }
 
   function wireTheme() {
@@ -264,7 +269,18 @@
       if (themeMenu && !themeMenu.hidden && !themeMenu.contains(ev.target)) closeThemeMenu();
     });
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') closeThemeMenu();
+      if (!themeMenu || themeMenu.hidden) return;
+      if (ev.key === 'Escape') { closeThemeMenu(true); return; }
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        var items = themeMenu.querySelectorAll('[data-theme-choice-item]');
+        if (!items.length) return;
+        ev.preventDefault();
+        var idx = Array.prototype.indexOf.call(items, document.activeElement);
+        var next = ev.key === 'ArrowDown'
+          ? items[(idx + 1) % items.length]
+          : items[(idx - 1 + items.length) % items.length];
+        next.focus();
+      }
     });
     window.addEventListener('resize', function () {
       if (themeMenu && !themeMenu.hidden && themeOpenFor) positionThemeMenu(themeOpenFor);
@@ -291,6 +307,13 @@
     n = Math.max(0, parseInt(n, 10) || 0);
     badge.textContent = String(n);
     badge.hidden = n === 0;
+    /* The count lives inside the bell button, whose aria-label would
+       otherwise hide it from assistive tech entirely. */
+    var bell = document.getElementById('null-shell-bell');
+    if (bell) {
+      bell.setAttribute('aria-label',
+        n === 0 ? 'Notifications' : 'Notifications, ' + n + ' unread');
+    }
   }
 
   function notifPanelHtml(cfg) {
@@ -340,9 +363,16 @@
       ? cfg.sidebar
       : (DEFAULT_SIDEBAR[activeModule] || DEFAULT_SIDEBAR.home);
 
-    var userName = cfg.userName || 'Jamiah McQuiller';
-    var userRole = cfg.userRole || 'IT Operations';
-    var orgName = cfg.orgName || '';
+    /* Pages seed placeholder identity values. Until /me resolves
+       (or demo state is known) they must read as loading, not as a
+       real organization, role, or person. applyShellIdentity in
+       js/null-tickets.js replaces them with the signed-in identity;
+       labelDemoIdentity below covers demo/down/signed-out. */
+    var seedOrg = cfg.orgName === 'NULL Release Test';
+    var seedRole = cfg.userRole === 'Service Desk Technician' || !cfg.userRole;
+    var userName = cfg.userName || 'Loading user…';
+    var userRole = seedRole ? 'Loading role…' : cfg.userRole;
+    var orgName = seedOrg ? 'Loading organization…' : (cfg.orgName || '');
     var searchPlaceholder = cfg.searchPlaceholder || 'Search tickets, assets, users, or knowledge…';
     var count = notifCount(cfg);
     var hasCritical = Array.isArray(cfg.notifications) &&
@@ -406,6 +436,7 @@
     }
 
     var html =
+      '<a class="null-skip-link" href="#null-main">Skip to main content</a>' +
       '<div class="null-shell" id="null-shell">' +
         '<header class="null-topbar">' +
           '<button type="button" class="null-menu-btn" id="null-shell-menu-btn" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>' +
@@ -414,7 +445,7 @@
           '<div class="null-search"><span aria-hidden="true">&#8981;</span>' +
             '<input id="null-shell-search" type="search" placeholder="' + esc(searchPlaceholder) + '" aria-label="' + esc(searchPlaceholder) + '" /></div>' +
           '<div class="null-top-actions">' +
-            '<button type="button" class="null-icon-btn" id="null-shell-bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">' + BELL_SVG +
+            '<button type="button" class="null-icon-btn" id="null-shell-bell" aria-label="' + (count === 0 ? 'Notifications' : 'Notifications, ' + count + ' unread') + '" aria-haspopup="true" aria-expanded="false">' + BELL_SVG +
               '<span class="null-notif-badge' + (hasCritical ? ' is-critical' : '') + '" id="null-notif-badge"' + (count === 0 ? ' hidden' : '') + '>' + esc(count) + '</span></button>' +
             '<button type="button" class="null-icon-btn" id="null-shell-help" aria-label="Help" title="Help centre — Service Desk documentation">' + HELP_SVG + '</button>' +
             '<button type="button" class="null-theme-toggle" data-null-theme-toggle aria-label="Theme: Light — change theme" aria-haspopup="true" aria-expanded="false" title="Theme: Light"><span class="null-theme-icon"></span><span class="null-theme-label">Light</span></button>' +
@@ -422,21 +453,21 @@
               '<button type="button" class="null-user-chip" id="null-shell-user-chip" aria-haspopup="true" aria-expanded="false">' +
                 '<span class="avatar" data-session-avatar>' + esc(initials(userName)) + '</span>' +
                 '<span class="who"><b data-session-user>' + esc(userName) + '</b><span class="role">' + esc(userRole) + '</span></span></button>' +
-              '<div class="null-user-menu" id="null-shell-user-menu" hidden>' +
+              '<div class="null-user-menu" id="null-shell-user-menu" role="menu" aria-label="Account" hidden>' +
                 '<div class="um-head"><b data-session-user>' + esc(userName) + '</b><span>' + esc(userRole) + (orgName ? ' · ' + esc(orgName) : '') + '</span></div>' +
                 '<p class="um-note">Signed in to NULL ITSM.</p>' +
                 userMenuLinks +
                 '<button type="button" class="signout-btn" id="null-shell-sign-out" data-sign-out>Sign out</button>' +
               '</div>' +
             '</div>' +
-            '<div class="null-notif-panel" id="null-shell-notif-panel" hidden>' + notifPanelHtml(cfg) + '</div>' +
+            '<div class="null-notif-panel" id="null-shell-notif-panel" role="region" aria-label="Notifications" hidden>' + notifPanelHtml(cfg) + '</div>' +
           '</div>' +
         '</header>' +
         '<nav class="null-modnav" aria-label="Modules"><ul class="null-modnav-list">' + modHtml + '</ul></nav>' +
         '<div class="null-body">' +
           '<aside class="null-sidebar" aria-label="Section navigation">' + sideHtml + '</aside>' +
           '<div class="null-sidebar-backdrop" id="null-shell-backdrop" aria-hidden="true"></div>' +
-          '<main class="null-main" id="null-main"></main>' +
+          '<main class="null-main" id="null-main" tabindex="-1"></main>' +
         '</div>' +
       '</div>';
 
@@ -464,6 +495,8 @@
     }
 
     wire(cfg);
+    wireModalHelper();
+    wireTabHelper();
     return window.NullShell;
   }
 
@@ -521,6 +554,11 @@
         var open = panel.hidden;
         panel.hidden = !open;
         bell.setAttribute('aria-expanded', String(open));
+        if (open) {
+          var target = panel.querySelector('a[href], button:not([disabled])');
+          if (!target) { panel.setAttribute('tabindex', '-1'); target = panel; }
+          target.focus();
+        }
       });
       document.addEventListener('click', function (e) {
         if (!panel.hidden && !panel.contains(e.target) && !bell.contains(e.target)) {
@@ -532,6 +570,7 @@
         if (e.key === 'Escape' && !panel.hidden) {
           panel.hidden = true;
           bell.setAttribute('aria-expanded', 'false');
+          bell.focus();
         }
       });
     }
@@ -557,6 +596,10 @@
         var open = menu.hidden;
         menu.hidden = !open;
         chip.setAttribute('aria-expanded', String(open));
+        if (open) {
+          var target = menu.querySelector('a[href], button:not([disabled])');
+          if (target) target.focus();
+        }
       });
       document.addEventListener('click', function (e) {
         if (!menu.hidden && !menu.contains(e.target) && !chip.contains(e.target)) {
@@ -568,6 +611,17 @@
         if (e.key === 'Escape' && !menu.hidden) {
           menu.hidden = true;
           chip.setAttribute('aria-expanded', 'false');
+          chip.focus();
+        }
+        if (!menu.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+          var items = menu.querySelectorAll('a[href], button:not([disabled])');
+          if (!items.length) return;
+          e.preventDefault();
+          var idx = Array.prototype.indexOf.call(items, document.activeElement);
+          var next = e.key === 'ArrowDown'
+            ? items[(idx + 1) % items.length]
+            : items[(idx - 1 + items.length) % items.length];
+          next.focus();
         }
       });
     }
@@ -626,9 +680,299 @@
     }
   }
 
+
+  /* ------------------------------------------------- modal behavior */
+  /* Every page renders its own dialogs (static .modal-wrap toggled
+     .open, JS-inserted [role="dialog"], hidden backdrops) and none of
+     them trapped focus, restored focus, or reliably moved focus in.
+     aria-modal="true" was asserted but not enforced: Tab walked into
+     the page behind every modal. This helper watches for open
+     dialogs and supplies the missing behavior centrally: initial
+     focus, Tab trap, Escape close, focus restore. It never creates
+     or destroys page state; closing uses the page's own close
+     control when one exists. */
+  var modalOpener = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var modalCurrent = null;
+  var lastOutsideFocus = null;
+  var modalWired = false;
+
+  function dialogVisible(el) {
+    if (!el || el.hidden) return false;
+    if (el.classList && el.classList.contains('modal-wrap')) {
+      return el.classList.contains('open');
+    }
+    var r = el.getClientRects ? el.getClientRects() : [];
+    return r.length > 0;
+  }
+
+  function openDialogs() {
+    var nodes = document.querySelectorAll('.modal-wrap.open, [role="dialog"], [role="alertdialog"]');
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      /* A dialog inside a closed wrap is not open; the wrap itself
+         is the unit pages toggle. */
+      var wrap = el.closest ? el.closest('.modal-wrap') : null;
+      if (wrap && wrap !== el && !wrap.classList.contains('open')) continue;
+      if (dialogVisible(el)) out.push(el);
+    }
+    return out;
+  }
+
+  function focusablesIn(el) {
+    var sel = 'a[href], button:not([disabled]), input:not([disabled]), ' +
+      'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    var nodes = el.querySelectorAll(sel);
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].offsetParent !== null || nodes[i].getClientRects().length) out.push(nodes[i]);
+    }
+    return out;
+  }
+
+  function modalSync() {
+    var open = openDialogs();
+    var top = open.length ? open[open.length - 1] : null;
+    if (top === modalCurrent) return;
+    var previous = modalCurrent;
+    modalCurrent = top;
+    if (top) {
+      if (modalOpener && !modalOpener.has(top)) {
+        /* Pages often focus the first field synchronously on open,
+           before this observer runs, so activeElement may already be
+           inside the dialog. The opener is the last element focused
+           outside any dialog. */
+        var ae = document.activeElement;
+        modalOpener.set(top, (ae && !top.contains(ae)) ? ae : lastOutsideFocus);
+      }
+      if (!top.contains(document.activeElement)) {
+        var items = focusablesIn(top);
+        var target = null;
+        for (var i = 0; i < items.length; i++) {
+          var tag = items[i].tagName;
+          if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') { target = items[i]; break; }
+        }
+        if (!target) target = items[0] || top;
+        if (target === top && !top.hasAttribute('tabindex')) top.setAttribute('tabindex', '-1');
+        if (target && target.focus) target.focus();
+      }
+    } else if (previous && modalOpener) {
+      var opener = modalOpener.get(previous);
+      modalOpener.delete(previous);
+      if (opener && opener !== document.body && document.contains(opener) && opener.focus) {
+        opener.focus();
+      }
+    }
+  }
+
+  function closeDialog(el) {
+    if (el.classList && el.classList.contains('modal-wrap')) {
+      el.classList.remove('open');
+      return;
+    }
+    var wrap = el.closest ? el.closest('.modal-wrap') : null;
+    if (wrap) { wrap.classList.remove('open'); return; }
+    var closer = el.querySelector('[data-close], [aria-label^="Close"], [aria-label^="close"]');
+    if (closer) { closer.click(); return; }
+    /* Inserted dialog with no close control: hide it rather than
+       removing page-owned nodes. */
+    el.hidden = true;
+  }
+
+  function wireModalHelper() {
+    if (modalWired) return;
+    modalWired = true;
+    document.addEventListener('focusin', function (ev) {
+      /* Ignore focus landing inside any open dialog, including the
+         synchronous first-field focus before modalCurrent updates. */
+      var t = ev.target;
+      var inDialog = t.closest &&
+        (t.closest('.modal-wrap.open') || t.closest('[role="dialog"]') ||
+         t.closest('[role="alertdialog"]'));
+      if (!inDialog) lastOutsideFocus = t;
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (!modalCurrent) return;
+      if (ev.key === 'Escape') {
+        closeDialog(modalCurrent);
+        /* Let the page's own Escape handlers also run; closing is
+           idempotent and some pages reset state there. */
+        setTimeout(modalSync, 0);
+      } else if (ev.key === 'Tab') {
+        var items = focusablesIn(modalCurrent);
+        if (!items.length) { ev.preventDefault(); return; }
+        var first = items[0];
+        var last = items[items.length - 1];
+        var active = document.activeElement;
+        if (ev.shiftKey && (active === first || !modalCurrent.contains(active))) {
+          ev.preventDefault();
+          last.focus();
+        } else if (!ev.shiftKey && (active === last || !modalCurrent.contains(active))) {
+          ev.preventDefault();
+          first.focus();
+        }
+      }
+    }, true);
+    if (typeof MutationObserver === 'function') {
+      var pending = false;
+      var observer = new MutationObserver(function () {
+        if (pending) return;
+        pending = true;
+        setTimeout(function () { pending = false; modalSync(); }, 0);
+      });
+      observer.observe(document.body, {
+        childList: true, subtree: true,
+        attributes: true, attributeFilter: ['class', 'hidden']
+      });
+    }
+    modalSync();
+  }
+
+  /* --------------------------------------------------------- tab keys */
+  /* Pages declare role=tablist/tab but none supplied roving
+     tabindex or arrow-key movement, so every tab was a Tab stop
+     and arrows did nothing. Central helper: selected tab is the
+     one Tab stop, Left/Right/Home/End move and activate. Panels
+     are page-owned and keep their own ids; this only fixes the
+     tab strip keyboard contract. */
+  var tabWired = false;
+  var pendingTabKey = null;
+  function syncTabStops() {
+    document.querySelectorAll('[role="tablist"]').forEach(function (list) {
+      var tabs = list.querySelectorAll('[role="tab"]');
+      var selected = null;
+      tabs.forEach(function (t) {
+        if (t.getAttribute('aria-selected') === 'true') selected = t;
+      });
+      tabs.forEach(function (t, i) {
+        t.tabIndex = (selected ? t === selected : i === 0) ? 0 : -1;
+        /* Panel semantics where the page's panel is findable by the
+           usual id shapes. Unfindable panels stay page-owned and are
+           inventoried rather than guessed. */
+        var key = t.getAttribute('data-tab') || t.getAttribute('data-view') || '';
+        if (!key) return;
+        var panel = document.getElementById('tab-' + key) ||
+          document.getElementById('panel-' + key) ||
+          document.getElementById(key + '-panel') ||
+          document.getElementById(key + 'Panel') ||
+          document.querySelector('[data-panel="' + key + '"]');
+        if (!panel) return;
+        if (!t.id) t.id = 'null-tab-' + key;
+        if (!panel.id) panel.id = 'tab-' + key;
+        if (!panel.getAttribute('role')) panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', t.id);
+        t.setAttribute('aria-controls', panel.id);
+      });
+    });
+    /* Activating a tab often re-renders the strip, replacing the
+       focused node and dropping focus to body. Restore focus to the
+       same tab key after a keyboard activation. */
+    if (pendingTabKey) {
+      var ae = document.activeElement;
+      if (!ae || ae === document.body ||
+          !(ae.closest && ae.closest('[role="tab"]'))) {
+        var again = document.querySelector(
+          '[role="tab"][data-tab="' + pendingTabKey + '"]');
+        if (again && !again.disabled) again.focus();
+      }
+      pendingTabKey = null;
+    }
+  }
+  function wireTabHelper() {
+    if (tabWired) return;
+    tabWired = true;
+    document.addEventListener('keydown', function (ev) {
+      var tab = ev.target && ev.target.closest
+        ? ev.target.closest('[role="tab"]') : null;
+      if (!tab) return;
+      var list = tab.closest('[role="tablist"]');
+      if (!list) return;
+      var tabs = Array.prototype.filter.call(
+        list.querySelectorAll('[role="tab"]'),
+        function (t) { return !t.disabled; });
+      var idx = tabs.indexOf(tab);
+      if (idx < 0) return;
+      var next = null;
+      if (ev.key === 'ArrowRight') next = tabs[(idx + 1) % tabs.length];
+      else if (ev.key === 'ArrowLeft') next = tabs[(idx - 1 + tabs.length) % tabs.length];
+      else if (ev.key === 'Home') next = tabs[0];
+      else if (ev.key === 'End') next = tabs[tabs.length - 1];
+      if (!next) return;
+      ev.preventDefault();
+      pendingTabKey = next.getAttribute('data-tab') ||
+        next.getAttribute('data-view') || null;
+      next.focus();
+      next.click();
+      setTimeout(syncTabStops, 0);
+    });
+    document.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('[role="tab"]')) {
+        setTimeout(syncTabStops, 0);
+      }
+    });
+    if (typeof MutationObserver === 'function') {
+      var pending = false;
+      var observer = new MutationObserver(function () {
+        if (pending) return;
+        pending = true;
+        setTimeout(function () { pending = false; syncTabStops(); }, 0);
+      });
+      observer.observe(document.body, {
+        childList: true, subtree: true,
+        attributes: true, attributeFilter: ['aria-selected']
+      });
+    }
+    syncTabStops();
+  }
+
+  /* ------------------------------------------------------- busy guard */
+  /* Double-submit guard for mutation controls: disable while the
+     request is in flight, re-enable when it settles either way.
+     Pages call NullBusy.run(button, promise) or wrap a handler with
+     NullBusy.guard(key) for delegated row actions. The API wrappers
+     also collapse identical in-flight mutations, so a second click
+     cannot create a duplicate even where a control was missed. */
+  var busyKeys = {};
+  window.NullBusy = {
+    run: function (btn, promise) {
+      if (btn && 'disabled' in btn) btn.disabled = true;
+      var done = function () { if (btn && 'disabled' in btn) btn.disabled = false; };
+      if (promise && typeof promise.then === 'function') promise.then(done, done);
+      else done();
+      return promise;
+    },
+    guard: function (key) {
+      if (busyKeys[key]) return null;
+      busyKeys[key] = true;
+      return function () { delete busyKeys[key]; };
+    },
+    isBusy: function (key) { return !!busyKeys[key]; }
+  };
+
+  /* Demo/down/signed-out: seeded identity placeholders become an
+     explicit demo label instead of loading forever or posing as a
+     real organization and role. API mode replaces them via /me. */
+  function labelDemoIdentity(state) {
+    if (state === 'api') return;
+    var org = state === 'down' ? 'Backend unreachable'
+      : state === 'signedout' ? 'Sign in to connect'
+      : 'Demo workspace';
+    document.querySelectorAll('.org-name').forEach(function (el) {
+      if (/^Loading organization/.test(el.textContent || '')) el.textContent = org;
+    });
+    document.querySelectorAll('.who .role').forEach(function (el) {
+      if (/^Loading role/.test(el.textContent || '')) el.textContent = 'Demo view';
+    });
+    var head = document.querySelector('.um-head span');
+    if (head && /Loading/.test(head.textContent || '')) {
+      head.textContent = 'Demo view · ' + org;
+    }
+  }
+
   window.NullShell = {
     version: VERSION,
     render: render,
+    labelDemoIdentity: labelDemoIdentity,
     applyTheme: applyTheme,
     themeChoice: currentChoice,
     setNotifCount: setNotifCount,
@@ -636,6 +980,16 @@
     modules: DEFAULT_MODULES,
     defaultSidebar: DEFAULT_SIDEBAR
   };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      wireModalHelper();
+      wireTabHelper();
+    });
+  } else {
+    wireModalHelper();
+    wireTabHelper();
+  }
 
   /* Compatibility: existing page code calls window.NULLTopbar.setNotifCount.
      Point it at the shell implementation when nothing else provides it. */

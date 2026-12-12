@@ -142,6 +142,9 @@
       function flush(st) {
         var ws = _stateWaiters;
         _stateWaiters = [];
+        if (st !== "api" && window.NullShell && window.NullShell.labelDemoIdentity) {
+          window.NullShell.labelDemoIdentity(st);
+        }
         ws.forEach(function (fn) { fn(st); });
       }
     });
@@ -152,8 +155,32 @@
   function isApi() { return _state === "api"; }
 
   /* ---------------- raw request ---------------- */
+  /* In-flight mutation dedupe: an identical non-GET request (same
+     method, path, and body) issued while the first is still in
+     flight returns the first request's promise instead of sending a
+     second one. Double clicks and Enter spam on create, approve,
+     delete, and submit controls therefore cannot create duplicates,
+     even where a control was not disabled. Sequential repeats after
+     the first settles are unaffected. */
+  var _inflight = {};
+  function dedupeKey(path, opts) {
+    var method = String((opts && opts.method) || "GET").toUpperCase();
+    if (method === "GET" || method === "HEAD") return null;
+    var body = "";
+    try { body = JSON.stringify((opts && opts.body) || null); } catch (e) { body = ""; }
+    return method + " " + path + " " + body;
+  }
+  function deduped(key, promise) {
+    _inflight[key] = promise;
+    var clear = function () { if (_inflight[key] === promise) delete _inflight[key]; };
+    promise.then(clear, clear);
+    return promise;
+  }
   function req(path, opts) {
-    return window.NULLApi.getClient().request(path, opts || {});
+    var key = dedupeKey(path, opts);
+    if (key && _inflight[key]) return _inflight[key];
+    var promise = window.NULLApi.getClient().request(path, opts || {});
+    return key ? deduped(key, promise) : promise;
   }
   /* Capped list with an honest total. The backend wraps the page as
      {items, total} when include_total=true; unwrap it back to the
@@ -1837,7 +1864,12 @@
           }));
         });
     }
-    return page(0).catch(function () { /* not permitted or unavailable, names stay unknown */ });
+    return page(0).catch(function () {
+      /* Not permitted or unavailable: names stay unknown, but a later
+         call may retry instead of the failure lasting the page
+         lifetime. */
+      _directoryTried = false;
+    });
   }
 
 
@@ -2096,6 +2128,7 @@
       }).catch(function () {
         if ((drawerTicket ? drawerTicket.id : null) === drawerId) {
           techSel.innerHTML = '<option value="">Unable to load technicians. Please try again.</option>';
+          techSel.disabled = false;
         }
         return [];
       });
@@ -2288,13 +2321,13 @@
         esc2.hidden = !hasPerm("tickets.escalate");
         esc2.addEventListener("click", function () {
           if (!drawerTicket) return;
-          escalateTicket(drawerTicket.id).then(function () {
+          window.NullBusy.run(esc2, escalateTicket(drawerTicket.id).then(function () {
             toast(drawerTicket.number + " escalated.");
             closeAssign();
             return loadQueue().catch(function () {
               toast("Escalated, but the queue could not be refreshed and may be out of date.");
             });
-          }).catch(function (err) { toast("Escalation failed: " + errMessage(err)); });
+          }).catch(function (err) { toast("Escalation failed: " + errMessage(err)); }));
         });
       }
       var rq = $("aReturnQueue");
@@ -2302,13 +2335,13 @@
         rq.hidden = !(hasPerm("tickets.assign") || hasPerm("tickets.reassign"));
         rq.addEventListener("click", function () {
           if (!drawerTicket) return;
-          returnToQueue(drawerTicket.id, "Returned to the central queue").then(function () {
+          window.NullBusy.run(rq, returnToQueue(drawerTicket.id, "Returned to the central queue").then(function () {
             toast(drawerTicket.number + " returned to the queue.");
             closeAssign();
             return loadQueue().catch(function () {
               toast("Returned, but the queue could not be refreshed and may be out of date.");
             });
-          }).catch(function (err) { toast("Return to queue failed: " + errMessage(err)); });
+          }).catch(function (err) { toast("Return to queue failed: " + errMessage(err)); }));
         });
       }
     }
@@ -2324,6 +2357,9 @@
         }).then(function () {
           bindFilters();
           return loadQueue();
+        }).then(function () {
+          var note = document.querySelector(".count-note");
+          if (note) note.textContent = "Live queue, stored in PostgreSQL.";
         }).catch(function (err) {
           toast("Could not load the queue: " + errMessage(err));
           /* Filters were never bound because loading failed; disable
@@ -2339,6 +2375,8 @@
         if (st === "down") showApiBanner("down");
         if (st === "signedout") showApiBanner("signedout");
         if (demo) demo.hidden = false;
+        var demoNote = document.querySelector(".count-note");
+        if (demoNote) demoNote.textContent = "Demo queue. Nothing here is stored on a server.";
         /* The table stays visible in demo with its empty state, like
            the Assignment Groups page: the queue is legitimately empty
            here, so the header and the "Queue is clear" empty state are
@@ -2521,10 +2559,10 @@
         }).join("");
         Array.prototype.forEach.call(box.querySelectorAll(".gm-remove"), function (b) {
           b.addEventListener("click", function () {
-            removeGroupMember(id, b.getAttribute("data-uid")).then(function () {
+            window.NullBusy.run(b, removeGroupMember(id, b.getAttribute("data-uid")).then(function () {
               toast("Member removed.");
               loadMembers(id);
-            }).catch(function (err) { toast("Could not remove member: " + errMessage(err)); });
+            }).catch(function (err) { toast("Could not remove member: " + errMessage(err)); }));
           });
         });
       }).catch(function () {
@@ -2545,11 +2583,12 @@
         }).catch(function () { addSel.innerHTML = '<option value="">Technicians unavailable</option>'; });
         addSel.onchange = function () {
           if (!addSel.value) return;
-          addGroupMember(id, addSel.value).then(function () {
+          var uid = addSel.value;
+          addSel.value = "";
+          window.NullBusy.run(addSel, addGroupMember(id, uid).then(function () {
             toast("Member added.");
             loadMembers(id);
-          }).catch(function (err) { toast("Could not add member: " + errMessage(err)); });
-          addSel.value = "";
+          }).catch(function (err) { toast("Could not add member: " + errMessage(err)); }));
         };
         addSel.hidden = !hasPerm("assignment_groups.manage_members");
       }
@@ -2682,20 +2721,20 @@
       if (demoMode) {
         demoGroups = demoGroups.filter(function (x) { return String(x.id) !== String(g.id); });
         saveDemoGroups();
-        toast(g.name + " deleted.");
+        toast(g.name + " deleted. Saved in this browser only.");
         selectedId = null;
         var panel = $("gDetail");
         if (panel) panel.hidden = true;
         loadGroups();
         return;
       }
-      deleteGroup(g.id).then(function () {
+      return window.NullBusy.run($("gDeleteConfirm"), deleteGroup(g.id).then(function () {
         toast(g.name + " deleted.");
         selectedId = null;
         var panel2 = $("gDetail");
         if (panel2) panel2.hidden = true;
         return loadGroups();
-      }).catch(function (err) { toast("Could not delete the group: " + errMessage(err)); });
+      }).catch(function (err) { toast("Could not delete the group: " + errMessage(err)); }));
     }
     function submitForm(e) {
       e.preventDefault();
@@ -2757,8 +2796,10 @@
         p = editingId ? updateGroup(editingId, body) : createGroup(body);
       }
       var editedId = editingId; /* closeForm() clears editingId below */
-      p.then(function (g) {
-        toast(editedId ? g.name + " updated." : g.name + " created.");
+      var wasDemo = demoMode;
+      window.NullBusy.run(e.target.querySelector('[type="submit"]'), p.then(function (g) {
+        toast((editedId ? g.name + " updated." : g.name + " created.") +
+          (wasDemo ? " Saved in this browser only." : ""));
         closeForm();
         return loadGroups().catch(function () {
           toast("Saved, but the group list could not be refreshed and may be out of date.");
@@ -2769,7 +2810,7 @@
              Mirrors the Toggle handler. Creates do not auto-open. */
           if (editedId) selectGroup(editedId);
         });
-      }).catch(function (err) { toast("Could not save the group: " + errMessage(err)); });
+      }).catch(function (err) { toast("Could not save the group: " + errMessage(err)); }));
     }
 
     whenReady(function (st) {
@@ -2803,17 +2844,17 @@
           g.is_active = !g.is_active;
           g.updated_at = new Date().toISOString();
           saveDemoGroups();
-          toast(g.name + (g.is_active ? " reactivated." : " deactivated."));
+          toast(g.name + (g.is_active ? " reactivated." : " deactivated.") + " Saved in this browser only.");
           loadGroups().then(function () { selectGroup(g.id); });
           return;
         }
-        updateGroup(g.id, { is_active: !g.is_active }).then(function () {
+        window.NullBusy.run(tb, updateGroup(g.id, { is_active: !g.is_active }).then(function () {
           toast(g.name + (g.is_active ? " deactivated." : " reactivated."));
           return loadGroups().catch(function () {
             toast("Saved, but the group list could not be refreshed and may be out of date.");
           });
         }).then(function () { selectGroup(g.id); })
-          .catch(function (err) { toast("Could not update the group: " + errMessage(err)); });
+          .catch(function (err) { toast("Could not update the group: " + errMessage(err)); }));
       });
       var db = $("gdDelete");
       if (db) db.addEventListener("click", function () {
@@ -2821,7 +2862,9 @@
         if (!g) return;
         pendingDelete = g;
         var txt = $("gDeleteText");
-        if (txt) txt.textContent = "Delete the group \u201c" + g.name + "\u201d? The backend refuses this while any ticket references the group.";
+        if (txt) txt.textContent = demoMode
+          ? "Delete the group \u201c" + g.name + "\u201d? This removes it from this browser only."
+          : "Delete the group \u201c" + g.name + "\u201d? The backend refuses this while any ticket references the group.";
         var wrap = $("gDeleteWrap");
         if (wrap) wrap.classList.add("open");
       });
@@ -2830,8 +2873,12 @@
       var df = $("gDeleteConfirm");
       if (df) df.addEventListener("click", function () {
         var g = pendingDelete;
-        closeDelete();
-        if (g) doDeleteGroup(g);
+        if (!g || df.disabled) return;
+        if (demoMode) { closeDelete(); doDeleteGroup(g); return; }
+        var result = doDeleteGroup(g);
+        var settle = function () { closeDelete(); };
+        if (result && typeof result.then === "function") result.then(settle, settle);
+        else settle();
       });
       var dw = $("gDeleteWrap");
       if (dw) dw.addEventListener("click", function (e) { if (e.target === dw) closeDelete(); });
