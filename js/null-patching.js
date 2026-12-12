@@ -1208,8 +1208,10 @@
     var refreshBtn = $('btnRefresh');
     if (refreshBtn) refreshBtn.addEventListener('click', function () {
       if (mode !== 'api') { toast('Nothing to refresh. The backend is not connected.'); return; }
-      refresh();
-      toast('Patching data refreshed.');
+      refresh().then(function (ok) {
+        toast(ok ? 'Patching data refreshed.'
+                 : 'Patching data could not be fully refreshed. Some lists failed to load.');
+      });
     });
     /* btnNewDep and btnRunScan carry data-qa and are wired by the
        [data-qa] handler above; no second listener here. */
@@ -1217,14 +1219,18 @@
 
   /* ------------------------------------------------------------- data loading */
   function refresh() {
-    Promise.all([
-      E.listEndpoints().catch(function () { return []; }),
-      E.listPatchFindings().catch(function () { return []; }),
-      E.listPatchScans().catch(function () { return []; }),
-      E.listPatchDeployments().catch(function () { return []; }),
-      E.listPatches().catch(function () { return []; }),
-      E.listAppPackages().catch(function () { return []; }),
-      E.listAppDeployments().catch(function () { return []; })
+    var failed = false;
+    function guard(p) {
+      return p.catch(function () { failed = true; return []; });
+    }
+    return Promise.all([
+      guard(E.listEndpoints()),
+      guard(E.listPatchFindings()),
+      guard(E.listPatchScans()),
+      guard(E.listPatchDeployments()),
+      guard(E.listPatches()),
+      guard(E.listAppPackages()),
+      guard(E.listAppDeployments())
     ]).then(function (res) {
       endpoints = res[0] || []; findings = res[1] || []; scans = res[2] || [];
       deployments = res[3] || []; patches = res[4] || [];
@@ -1236,7 +1242,8 @@
       fillEndpointSelects();
       bindAppForms();
       renderAll();
-    }).catch(function (err) { toast(E.errMessage(err)); });
+      return !failed;
+    }).catch(function (err) { toast(E.errMessage(err)); return false; });
   }
 
   /* ------------------------------------------------------------- init */
