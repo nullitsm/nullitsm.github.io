@@ -559,6 +559,9 @@
   function publishArticle(id) {
     return req(API + "/knowledge/articles/" + encodeURIComponent(id) + "/publish", { method: "POST", body: {} });
   }
+  function topSearches() {
+    return req(API + "/knowledge/top-searches");
+  }
   function articleFeedback(id, helpful, comment) {
     return req(API + "/knowledge/articles/" + encodeURIComponent(id) + "/feedback", {
       method: "POST", body: { helpful: !!helpful, comment: comment || "" },
@@ -2629,6 +2632,7 @@
   NS.updateArticle = updateArticle;
   NS.publishArticle = publishArticle;
   NS.articleFeedback = articleFeedback;
+  NS.topSearches = topSearches;
   NS.listCmdbItems = listCmdbItems;
   NS.createCmdbItem = createCmdbItem;
   NS.updateCmdbItem = updateCmdbItem;
