@@ -522,7 +522,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             </div>
           </section>
           <section class="panel" aria-label="Top searches">
-            <div class="panel-head"><div><h3>Top Searches</h3><p>No searches recorded yet.</p></div></div>
+            <div class="panel-head"><div><h3>Top Searches</h3><p id="topSearchSub">No searches recorded yet.</p></div></div>
             <div style="padding:14px 18px"><div class="chip-row" id="topSearches">
 <p class="pop-empty">No searches recorded yet.</p>
             </div></div>
@@ -698,6 +698,23 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var tagInput = document.getElementById('kbTag');
   function tagValue(){ return tagInput ? tagInput.value.trim().toLowerCase() : ''; }
   var searchTimer = null, searchSeq = 0;
+  function renderTopSearches(rows){
+    var box = document.getElementById('topSearches');
+    var sub = document.getElementById('topSearchSub');
+    if(!box) return;
+    rows = rows || [];
+    if(sub) sub.textContent = rows.length
+      ? 'Most searched in this organization, last 30 days.'
+      : 'No searches recorded yet.';
+    box.innerHTML = rows.length ? rows.map(function(r){
+      return '<button type="button" class="top-chip" data-q="' + esc(r.query) + '">' +
+        esc(r.query) + ' <span class="c-count">' + (r.count||0).toLocaleString() + '</span></button>';
+    }).join('') : '<p class="pop-empty">No searches recorded yet.</p>';
+  }
+  function loadTopSearches(){
+    if(!apiMode || !window.NULLTickets.topSearches) return;
+    window.NULLTickets.topSearches().then(renderTopSearches).catch(function(){});
+  }
   function runSearch(){
     if(!apiMode){ applyFilter(); return; }
     var seq = ++searchSeq;
@@ -710,6 +727,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(seq !== searchSeq) return; /* a newer search superseded this one */
       ARTICLES = (rows || []).map(mapArticle);
       renderCards();
+      if(q) loadTopSearches();
     }).catch(function(err){
       if(seq === searchSeq) show('Could not search articles: ' + window.NULLTickets.errMessage(err));
     });
@@ -732,12 +750,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     setCat(''); kbSearch.value = ''; shellQuery = ''; statusFilter=''; if(tagInput) tagInput.value=''; runSearch(); scrollToGrid();
   });
   document.getElementById('popViewAll').addEventListener('click', function(){ setCat(''); kbSearch.value=''; shellQuery=''; statusFilter=''; if(tagInput) tagInput.value=''; runSearch(); scrollToGrid(); });
-  document.querySelectorAll('.top-chip').forEach(function(chip){
-    chip.addEventListener('click', function(){
-      var q = chip.getAttribute('data-q') || chip.textContent;
-      kbSearch.value = q; shellQuery = q;
-      setCat(''); runSearch(); scrollToGrid();
-    });
+  document.getElementById('topSearches').addEventListener('click', function(ev){
+    var chip = ev.target.closest ? ev.target.closest('.top-chip') : null;
+    if(!chip) return;
+    var q = chip.getAttribute('data-q') || '';
+    kbSearch.value = q; shellQuery = q;
+    setCat(''); runSearch(); scrollToGrid();
   });
 
   /* --- Contribute actions --- */
@@ -902,6 +920,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         if(window.NULLTickets.applyNavGating()) return;
         window.NULLTickets.initBell();
         window.NULLTickets.me().catch(function(){});
+        loadTopSearches();
         loadArticles().catch(function(err){
           show('Could not load articles: ' + window.NULLTickets.errMessage(err));
         });
