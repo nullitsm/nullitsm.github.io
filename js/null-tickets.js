@@ -72,7 +72,20 @@
   function errMessage(err) {
     if (!err) return "Request failed.";
     if (typeof err === "string") return err;
-    if (err.detail) return typeof err.detail === "string" ? err.detail : "Validation failed.";
+    /* Field errors first: a generic detail string ("Validation error")
+       must not shadow the specific per-field messages. */
+    if (err.errors && Array.isArray(err.errors) && err.errors.length) {
+      return err.errors.map(function (e) {
+        if (typeof e === "string") return e;
+        var field = e && e.loc && e.loc.length ? e.loc[e.loc.length - 1] : null;
+        return (field ? field + ": " : "") + ((e && e.msg) || "invalid value");
+      }).join("; ");
+    }
+    if (err.detail) {
+      if (typeof err.detail === "string") return err.detail;
+      if (err.detail.message) return err.detail.message;
+      return "Validation failed.";
+    }
     if (err.message) return err.message;
     return "Request failed (status " + (err.status || "?") + ").";
   }
@@ -2129,26 +2142,45 @@
         toast("Nothing changed: choose a group, technician, priority, or add a note first.");
         return;
       }
+      var confirmBtn = $("aConfirm");
+      if (confirmBtn) confirmBtn.disabled = true;
+      var doneSteps = [];
+      function step(label, fn) {
+        return function () {
+          return fn().then(function () { doneSteps.push(label); });
+        };
+      }
       var chain = Promise.resolve();
       if (priChanged) {
-        chain = chain.then(function () { return updateTicket(t.id, { priority: newPri }); });
+        chain = chain.then(step("priority", function () { return updateTicket(t.id, { priority: newPri }); }));
       }
       if (groupChanged) {
-        chain = chain.then(function () { return assignGroup(t.id, groupId, "Assigned from the central queue"); });
+        chain = chain.then(step("group", function () { return assignGroup(t.id, groupId, "Assigned from the central queue"); }));
       }
       if (techId) {
-        chain = chain.then(function () { return assignTicket(t.id, techId, "Assigned from the central queue"); });
+        chain = chain.then(step("technician", function () { return assignTicket(t.id, techId, "Assigned from the central queue"); }));
       }
       if (note) {
-        chain = chain.then(function () { return postComment(t.id, note, true, []); });
+        chain = chain.then(step("note", function () { return postComment(t.id, note, true, []); }));
       }
       chain.then(function () {
-        toast(t.number + " assigned — the queue has been updated.");
+        toast(t.number + " assigned. The queue has been updated.");
         closeAssign();
         state.selected = {};
-        return loadQueue();
+        return loadQueue().catch(function () {
+          toast("Assigned, but the queue could not be refreshed and may be out of date.");
+        });
       }).catch(function (err) {
-        toast("Assignment failed: " + errMessage(err));
+        if (confirmBtn) confirmBtn.disabled = false;
+        if (doneSteps.length) {
+          /* Earlier steps are already committed. Say so, and refresh
+             so a retry does not duplicate them. */
+          toast("Assignment partly applied (" + doneSteps.join(", ") + " saved), then failed: " +
+            errMessage(err) + " Check the ticket before retrying.");
+          loadQueue().catch(function () {});
+        } else {
+          toast("Assignment failed: " + errMessage(err));
+        }
       });
     }
 
@@ -2227,13 +2259,21 @@
         var tid = bt ? bt.value : "";
         if (!ids.length) { toast("Select at least one ticket first."); return; }
         if (!gid && !tid) { toast("Choose a group or a technician first."); return; }
+        ba.disabled = true;
         bulkAssign(ids, gid || null, tid || null, "Bulk assignment from the central queue").then(function (res) {
-          var ok = 0, failed = 0;
-          (res && res.results ? res.results : []).forEach(function (r) { if (r.success || r.status === "assigned") ok++; else failed++; });
-          toast("Bulk assignment: " + ok + " assigned" + (failed ? ", " + failed + " failed" : "") + ".");
-          state.selected = {};
-          return loadQueue();
-        }).catch(function (err) { toast("Bulk assignment failed: " + errMessage(err)); });
+          var ok = 0, failed = 0, firstError = null;
+          (res && res.results ? res.results : []).forEach(function (r) {
+            if (r.success || r.status === "assigned") { ok++; delete state.selected[r.ticket_id]; }
+            else { failed++; if (!firstError && r.error) firstError = r.error; }
+          });
+          toast("Bulk assignment: " + ok + " assigned" +
+            (failed ? ", " + failed + " failed" + (firstError ? " (" + firstError + ")" : "") +
+              ". Failed tickets stay selected." : "") + ".");
+          return loadQueue().catch(function () {
+            toast("Bulk assignment saved, but the queue could not be refreshed and may be out of date.");
+          });
+        }).catch(function (err) { toast("Bulk assignment failed: " + errMessage(err)); })
+          .then(function () { ba.disabled = false; });
       });
       var ag = $("aGroup");
       if (ag) ag.addEventListener("change", refreshTechList);
@@ -2251,7 +2291,9 @@
           escalateTicket(drawerTicket.id).then(function () {
             toast(drawerTicket.number + " escalated.");
             closeAssign();
-            return loadQueue();
+            return loadQueue().catch(function () {
+              toast("Escalated, but the queue could not be refreshed and may be out of date.");
+            });
           }).catch(function (err) { toast("Escalation failed: " + errMessage(err)); });
         });
       }
@@ -2263,7 +2305,9 @@
           returnToQueue(drawerTicket.id, "Returned to the central queue").then(function () {
             toast(drawerTicket.number + " returned to the queue.");
             closeAssign();
-            return loadQueue();
+            return loadQueue().catch(function () {
+              toast("Returned, but the queue could not be refreshed and may be out of date.");
+            });
           }).catch(function (err) { toast("Return to queue failed: " + errMessage(err)); });
         });
       }
@@ -2569,7 +2613,20 @@
                 mgr.value = g.manager_id;
               }
             }
-          }).catch(function () {});
+          }).catch(function (err) {
+            /* Managers could not load: keep the current manager
+               selected and lock the field, so saving an unrelated
+               edit cannot silently clear the manager. */
+            if (g && g.manager_id) {
+              var keep2 = document.createElement("option");
+              keep2.value = g.manager_id;
+              keep2.textContent = displayName(g.manager_id) + " (current manager)";
+              mgr.appendChild(keep2);
+              mgr.value = g.manager_id;
+            }
+            mgr.disabled = true;
+            toast("Managers unavailable: " + errMessage(err) + " The manager field is locked so the current manager is kept.");
+          });
         }
       }
       var cats = $("gCats");
@@ -2703,7 +2760,9 @@
       p.then(function (g) {
         toast(editedId ? g.name + " updated." : g.name + " created.");
         closeForm();
-        return loadGroups().then(function () {
+        return loadGroups().catch(function () {
+          toast("Saved, but the group list could not be refreshed and may be out of date.");
+        }).then(function () {
           /* Re-render the detail panel from the saved values. The
              table re-render alone leaves the open panel showing the
              pre-edit description until reload or another row click.
@@ -2750,7 +2809,9 @@
         }
         updateGroup(g.id, { is_active: !g.is_active }).then(function () {
           toast(g.name + (g.is_active ? " deactivated." : " reactivated."));
-          return loadGroups();
+          return loadGroups().catch(function () {
+            toast("Saved, but the group list could not be refreshed and may be out of date.");
+          });
         }).then(function () { selectGroup(g.id); })
           .catch(function (err) { toast("Could not update the group: " + errMessage(err)); });
       });

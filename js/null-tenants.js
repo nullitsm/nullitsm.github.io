@@ -93,14 +93,18 @@
   function errMessage(err) {
     if (!err) return "Request failed.";
     if (typeof err === "string") return err;
+    /* Field errors first: a generic detail string ("Validation error")
+       must not shadow the specific per-field messages. */
+    if (err.errors && Array.isArray(err.errors) && err.errors.length) {
+      return err.errors.map(function (e) {
+        if (typeof e === "string") return e;
+        var field = e && e.loc && e.loc.length ? e.loc[e.loc.length - 1] : null;
+        return (field ? field + ": " : "") + ((e && e.msg) || "invalid value");
+      }).join("; ");
+    }
     if (err.detail) {
       if (typeof err.detail === "string") return err.detail;
-      return "Validation failed.";
-    }
-    if (err.errors && Array.isArray(err.errors) && err.errors.length) {
-      var first = err.errors[0];
-      if (typeof first === "string") return first;
-      if (first && first.msg) return first.msg;
+      if (err.detail.message) return err.detail.message;
       return "Validation failed.";
     }
     if (err.message) return err.message;

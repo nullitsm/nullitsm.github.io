@@ -595,7 +595,7 @@
               fn().then(function () {
                 closeModal(modal);
                 toast(label + ': deployment updated.');
-                refresh();
+                refreshAfterWrite();
               }).catch(function (err) {
                 b.disabled = false;
                 toast(E.errMessage(err));
@@ -718,7 +718,7 @@
               fn().then(function () {
                 closeModal(modal);
                 toast(label + ': app deployment updated.');
-                refresh();
+                refreshAfterWrite();
               }).catch(function (err) {
                 b.disabled = false;
                 toast(E.errMessage(err));
@@ -765,7 +765,7 @@
         E.createAppPackage(body).then(function () {
           pkgForm.reset();
           toast('Approved package added.');
-          refresh();
+          refreshAfterWrite();
         }).catch(function (err) {
           errEl.textContent = E.errMessage(err);
           errEl.style.display = 'block';
@@ -793,7 +793,7 @@
         }).then(function () {
           depForm.reset();
           toast('App deployment created as a draft. Approve it before it can execute.');
-          refresh();
+          refreshAfterWrite();
         }).catch(function (err) {
           errEl.textContent = E.errMessage(err);
           errEl.style.display = 'block';
@@ -856,7 +856,7 @@
       E.createPatchScan(epId).then(function () {
         closeModal(modal);
         toast('Patch scan requested. Job pending, waiting for the agent.');
-        refresh();
+        refreshAfterWrite();
       }).catch(function (err) {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Run scan';
@@ -904,7 +904,7 @@
             var tb = modal.querySelector('tbody');
             if (tb) tb.innerHTML = '<tr><td colspan="4">No deployments are waiting for approval.</td></tr>';
           }
-          refresh();
+          refreshAfterWrite();
         }).catch(function (err) {
           b.disabled = false;
           b.textContent = 'Approve';
@@ -1049,7 +1049,7 @@
           ? 'Deployment created as scheduled. It fires automatically at the scheduled time, without further approval.'
           : 'Deployment created as a draft. Approve it before it can execute.');
         showView('deployments');
-        refresh();
+        refreshAfterWrite();
       }).catch(function (err2) {
         err.textContent = E.errMessage(err2);
         err.hidden = false;
@@ -1236,6 +1236,12 @@
   var refreshSeq = 0;
   function markStale(id, state) {
     if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
+  function refreshAfterWrite() {
+    return refresh().then(function (ok) {
+      if (!ok) toast('Saved, but the patching data could not be refreshed and may be out of date.');
+      return ok;
+    });
   }
   function refresh() {
     var seq = ++refreshSeq;
