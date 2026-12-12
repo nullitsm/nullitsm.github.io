@@ -1002,10 +1002,23 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     openModal("confirmModal");
   }
   $("confirmSave").addEventListener("click", function () {
+    /* Double-submit guard: the modal stays open with the confirm
+       button disabled until the action settles, so the confirm
+       cannot be reopened or re-clicked mid-request. */
+    var btn = $("confirmSave");
+    if (btn.disabled) return;
     var fn = pendingConfirm;
     pendingConfirm = null;
-    closeModal("confirmModal");
-    if (fn) fn();
+    if (!fn) { closeModal("confirmModal"); return; }
+    btn.disabled = true;
+    var settle = function () {
+      btn.disabled = false;
+      closeModal("confirmModal");
+    };
+    var result;
+    try { result = fn(); } catch (e) { settle(); throw e; }
+    if (result && typeof result.then === "function") result.then(settle, settle);
+    else settle();
   });
 
   function userOptions(selectedId) {
@@ -1211,7 +1224,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     if (problem) { show(problem); return; }
     var NT = window.NULLTickets;
     if (editingWorkflowId) {
-      NT.updateWorkflow(editingWorkflowId, {
+      window.NullBusy.run($("wfSave"), NT.updateWorkflow(editingWorkflowId, {
         name: name,
         description: $("wfDescription").value,
         steps: cleanSteps(workflowSteps)
@@ -1219,9 +1232,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         closeModal("workflowModal");
         selected = { kind: "workflow", id: w.id };
         return afterWrite("Workflow updated. Step changes snapshot a new version.");
-      }).catch(writeFailed("save the workflow"));
+      }).catch(writeFailed("save the workflow")));
     } else {
-      NT.createWorkflow({
+      window.NullBusy.run($("wfSave"), NT.createWorkflow({
         name: name,
         description: $("wfDescription").value,
         entity_type: $("wfEntity").value,
@@ -1231,7 +1244,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         closeModal("workflowModal");
         selected = { kind: "workflow", id: w.id };
         return afterWrite("Workflow created as a draft.");
-      }).catch(writeFailed("create the workflow"));
+      }).catch(writeFailed("create the workflow")));
     }
   });
 
@@ -1395,18 +1408,18 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     };
     var NT = window.NULLTickets;
     if (editingRuleId) {
-      NT.updateAutomationRule(editingRuleId, body).then(function (r) {
+      window.NullBusy.run($("ruleSave"), NT.updateAutomationRule(editingRuleId, body).then(function (r) {
         closeModal("ruleModal");
         selected = { kind: "rule", id: r.id };
         return afterWrite("Automation rule updated.");
-      }).catch(writeFailed("save the automation rule"));
+      }).catch(writeFailed("save the automation rule")));
     } else {
       body.entity_type = "ticket";
-      NT.createAutomationRule(body).then(function (r) {
+      window.NullBusy.run($("ruleSave"), NT.createAutomationRule(body).then(function (r) {
         closeModal("ruleModal");
         selected = { kind: "rule", id: r.id };
         return afterWrite("Automation rule created.");
-      }).catch(writeFailed("create the automation rule"));
+      }).catch(writeFailed("create the automation rule")));
     }
   });
 
@@ -1431,13 +1444,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var w = workflowById(runningWorkflowId);
     var entityId = $("runEntity").value;
     if (!w || !entityId) { show("Choose a record first."); return; }
-    window.NULLTickets.runWorkflow(w.id, w.entity_type, entityId).then(function (run) {
+    window.NullBusy.run($("runSave"), window.NULLTickets.runWorkflow(w.id, w.entity_type, entityId).then(function (run) {
       closeModal("runModal");
       selected = { kind: "workflow", id: w.id };
       return afterWrite(run.status === "succeeded"
         ? "Workflow run succeeded."
         : "Workflow run failed. Open the run history for the step error.");
-    }).catch(writeFailed("run the workflow"));
+    }).catch(writeFailed("run the workflow")));
   });
 
   bindStepEditor("wfStepsEditor", function () { return workflowSteps; },
@@ -1495,7 +1508,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       "Matching enabled rules will apply to " + entityLabel("ticket", ticketId) + " immediately. Repeating this can duplicate comments or notifications.",
       "Evaluate now",
       function () {
-        window.NULLTickets.evaluateAutomationRules(trigger, ticketId).then(function (result) {
+        return window.NULLTickets.evaluateAutomationRules(trigger, ticketId).then(function (result) {
           setTab("history");
           return afterWrite("Evaluated " + result.evaluated_rules + " enabled rules. " + result.fired + " fired.");
         }).catch(writeFailed("evaluate automation rules"));
@@ -1514,10 +1527,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     } else if (btn.hasAttribute("data-publish-workflow")) {
       if (!guardManage()) return;
       id = btn.getAttribute("data-publish-workflow");
-      NT.publishWorkflow(id).then(function () {
+      window.NullBusy.run(btn, NT.publishWorkflow(id).then(function () {
         selected = { kind: "workflow", id: id };
         return afterWrite("Workflow published.");
-      }).catch(writeFailed("publish the workflow"));
+      }).catch(writeFailed("publish the workflow")));
     } else if (btn.hasAttribute("data-archive-workflow")) {
       if (!guardManage()) return;
       id = btn.getAttribute("data-archive-workflow");
@@ -1526,10 +1539,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         "Archive " + (w ? w.name : "this workflow") + "? Archived workflows cannot be edited, published, or run. There is no unarchive action.",
         "Archive workflow",
         function () {
-          NT.archiveWorkflow(id).then(function () {
+          return window.NullBusy.run(btn, NT.archiveWorkflow(id).then(function () {
             selected = { kind: "workflow", id: id };
             return afterWrite("Workflow archived.");
-          }).catch(writeFailed("archive the workflow"));
+          }).catch(writeFailed("archive the workflow")));
         });
     } else if (btn.hasAttribute("data-delete-workflow")) {
       if (!guardManage()) return;
@@ -1539,20 +1552,20 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         "Delete " + (dw ? dw.name : "this workflow") + " permanently? Its versions, runs, and step history are deleted too. The audit record remains.",
         "Delete workflow",
         function () {
-          NT.deleteWorkflow(id).then(function () {
+          return window.NullBusy.run(btn, NT.deleteWorkflow(id).then(function () {
             if (selected && selected.kind === "workflow" && selected.id === id) selected = null;
             return afterWrite("Workflow deleted.");
-          }).catch(writeFailed("delete the workflow"));
+          }).catch(writeFailed("delete the workflow")));
         });
     } else if (btn.hasAttribute("data-run-workflow")) {
       openRunDialog(workflowById(btn.getAttribute("data-run-workflow")));
     } else if (btn.hasAttribute("data-retry-run")) {
       if (!guardManage()) return;
-      NT.retryWorkflowRun(btn.getAttribute("data-retry-run")).then(function (run) {
+      window.NullBusy.run(btn, NT.retryWorkflowRun(btn.getAttribute("data-retry-run")).then(function (run) {
         return afterWrite(run.status === "succeeded"
           ? "Workflow retry succeeded."
           : "Workflow retry failed. Open the run history for the step error.");
-      }).catch(writeFailed("retry the workflow run"));
+      }).catch(writeFailed("retry the workflow run")));
     } else if (btn.hasAttribute("data-view-rule")) {
       selectRecord("rule", btn.getAttribute("data-view-rule"), true);
     } else if (btn.hasAttribute("data-edit-rule")) {
@@ -1562,10 +1575,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       id = btn.getAttribute("data-toggle-rule");
       var rule = ruleById(id);
       if (!rule) return;
-      NT.updateAutomationRule(id, { is_enabled: !rule.is_enabled }).then(function () {
+      window.NullBusy.run(btn, NT.updateAutomationRule(id, { is_enabled: !rule.is_enabled }).then(function () {
         selected = { kind: "rule", id: id };
         return afterWrite(rule.is_enabled ? "Automation rule disabled." : "Automation rule enabled.");
-      }).catch(writeFailed(rule.is_enabled ? "disable the automation rule" : "enable the automation rule"));
+      }).catch(writeFailed(rule.is_enabled ? "disable the automation rule" : "enable the automation rule")));
     } else if (btn.hasAttribute("data-delete-rule")) {
       if (!guardManage()) return;
       id = btn.getAttribute("data-delete-rule");
@@ -1574,10 +1587,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         "Delete " + (dr ? dr.name : "this rule") + " permanently? Its run history is deleted too. The audit record remains.",
         "Delete rule",
         function () {
-          NT.deleteAutomationRule(id).then(function () {
+          return window.NullBusy.run(btn, NT.deleteAutomationRule(id).then(function () {
             if (selected && selected.kind === "rule" && selected.id === id) selected = null;
             return afterWrite("Automation rule deleted.");
-          }).catch(writeFailed("delete the automation rule"));
+          }).catch(writeFailed("delete the automation rule")));
         });
     }
   });

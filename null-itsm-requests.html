@@ -477,11 +477,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <section class="card" aria-label="Quick actions">
           <div class="card-head"><h3>Quick Actions</h3></div>
           <div class="qa-list">
-            <a class="qa" href="null-itsm-service-catalog.html"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>Create Request<span class="arrow">&rarr;</span></a>
-            <a class="qa" href="#my-requests"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v17H5z"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg></span>My Requests<span class="arrow">&rarr;</span></a>
-            <button class="qa" type="button" id="qaApprovals"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg></span>Pending Requests<span class="count" id="approvalCount">0</span></button>
-            <a class="qa" href="null-itsm-ticket-queue.html"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/></svg></span>Escalations<span class="arrow">&rarr;</span></a>
-            <a class="qa" href="null-itsm-service-catalog.html"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></svg></span>Service Catalog<span class="arrow">&rarr;</span></a>
+            <a class="qa" href="null-itsm-service-catalog.html"><span class="q-ico"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>Create Request<span class="arrow">&rarr;</span></a>
+            <a class="qa" href="#my-requests"><span class="q-ico"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v17H5z"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg></span>My Requests<span class="arrow">&rarr;</span></a>
+            <button class="qa" type="button" id="qaApprovals"><span class="q-ico"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg></span>Pending Requests<span class="count" id="approvalCount">0</span></button>
+            <a class="qa" href="null-itsm-ticket-queue.html"><span class="q-ico"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/></svg></span>Escalations<span class="arrow">&rarr;</span></a>
+            <a class="qa" href="null-itsm-service-catalog.html"><span class="q-ico"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></svg></span>Service Catalog<span class="arrow">&rarr;</span></a>
           </div>
         </section>
       </div>
@@ -563,11 +563,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function renderRequests(){
     // Rebuild the table from the store; the empty-state row stays last.
     var html=requests.map(function(r){
-      return '<tr data-row data-id="'+escHtml(r.id)+'" data-uuid="'+escHtml(r.uuid||'')+'" data-title="'+escHtml(r.title)+'" data-status="'+escHtml(r.status)+'"><td class="mono">'+escHtml(r.id)+'</td><td><b>'+escHtml(r.title)+'</b></td><td>'+escHtml(r.cat)+'</td><td>'+statusTag(r.status)+'</td><td>'+escHtml(r.submitted)+'</td><td>'+escHtml(r.updated)+'</td></tr>';
+      return '<tr tabindex="0" data-row data-id="'+escHtml(r.id)+'" data-uuid="'+escHtml(r.uuid||'')+'" data-title="'+escHtml(r.title)+'" data-status="'+escHtml(r.status)+'"><td class="mono">'+escHtml(r.id)+'</td><td><b>'+escHtml(r.title)+'</b></td><td>'+escHtml(r.cat)+'</td><td>'+statusTag(r.status)+'</td><td>'+escHtml(r.submitted)+'</td><td>'+escHtml(r.updated)+'</td></tr>';
     }).join('');
     reqBody.innerHTML=html;
     reqBody.appendChild(emptyRow);
     reqBody.querySelectorAll('tr[data-row]').forEach(function(r){
+      r.addEventListener('keydown',function(e){
+        if(e.key==='Enter' || e.key===' '){ e.preventDefault(); r.click(); }
+      });
       r.addEventListener('click',function(){
         if(apiMode){
           var u=r.getAttribute('data-uuid');
@@ -651,7 +654,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     window.NULLTickets.initBell();
     apiMode = true;
     var dn=document.querySelector('.demo-note');
-    if(dn) dn.textContent='Live service requests from your organization. Catalog orders appear here once catalog ordering is connected.';
+    /* Live note set only after the first successful load below. */
     window.NULLTickets.me().catch(function(err){ show("Your identity could not be loaded: " + window.NULLTickets.errMessage(err)); });
     var seq = ++requestsSeq;
     markStale('reqBody', true);
@@ -659,9 +662,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(seq !== requestsSeq) return;
       markStale('reqBody', false);
       var rows = res.tickets || [];
-      if(res.truncated && dn){
-        dn.textContent = 'Live service requests from your organization. Showing the first ' +
-          res.cap.toLocaleString() + ' requests; counts cover loaded requests only.';
+      if(dn){
+        dn.textContent = res.truncated
+          ? 'Live service requests from your organization. Showing the first ' +
+            res.cap.toLocaleString() + ' requests; counts cover loaded requests only.'
+          : 'Live service requests from your organization. Catalog orders appear here once catalog ordering is connected.';
       }
       requests = rows.map(function(t){
         return {id: t.number, uuid: t.id, title: t.title, cat: t.category || "General",

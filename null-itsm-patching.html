@@ -211,9 +211,9 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
     <div class="pw-head">
       <div class="eyebrow">Patch Management</div>
       <h1 class="pw-title">Patching</h1>
-      <p class="pw-subtitle">Manage patch deployment, compliance, and updates across endpoints. Every number below is computed in this browser from the live lists. There is no summary endpoint, and nothing here is a trend.</p>
+      <p class="pw-subtitle">Manage patch deployment, compliance, and updates across endpoints. Every number below is computed in this browser from the lists loaded for your current mode. There is no summary endpoint, and nothing here is a trend.</p>
       <div class="head-meta">
-        <span class="pill"><span class="live"></span><span id="modePill">No patch data yet</span></span>
+        <span class="pill"><span class="live" id="modeDot" aria-hidden="true" style="background:var(--ink-faint,#8a8a8a)"></span><span id="modePill">Loading patching data…</span></span>
         <span class="pill">Current state only, no history</span>
         <span class="pw-head-actions"><button type="button" class="null-btn-ghost" id="btnRefresh">Refresh</button></span>
       </div>
@@ -358,7 +358,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
             <label class="flabel"><span class="eyebrow">Version</span><input class="field" id="appPkgVersion" placeholder="e.g. 8.5.0" /></label>
             <label class="flabel"><span class="eyebrow">OS family</span><input class="field" id="appPkgOs" placeholder="e.g. linux" /></label>
           </div>
-          <p class="err" id="appPkgErr" style="display:none"></p>
+          <p class="err" id="appPkgErr" role="alert" style="display:none"></p>
           <div class="formfoot"><button type="submit" class="null-btn-primary">Add approved package</button></div>
         </form>
       </section>
@@ -376,7 +376,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
             <label class="flabel"><span class="eyebrow">Package</span><select class="field" id="appDepPkg"></select></label>
             <label class="flabel"><span class="eyebrow">Endpoint</span><select class="field" id="appDepEp"></select></label>
           </div>
-          <p class="err" id="appDepErr" style="display:none"></p>
+          <p class="err" id="appDepErr" role="alert" style="display:none"></p>
           <div class="formfoot"><button type="submit" class="null-btn-primary">Create deployment</button></div>
         </form>
         <p class="pw-note"><b>Approve before execute.</b> A deployment can only execute from Approved (or from Timed out, which re-issues only its timed-out items). A deployment cannot be cancelled once it is executing. Verification passes only when the package name is present in each endpoint's latest inventory software list; no inventory means pending, never a pass.</p>

@@ -730,10 +730,23 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     openModal("confirmModal");
   }
   $("confirmSave").addEventListener("click", function () {
+    /* Double-submit guard: the modal stays open with the confirm
+       button disabled until the action settles, so the confirm
+       cannot be reopened or re-clicked mid-request. */
+    var btn = $("confirmSave");
+    if (btn.disabled) return;
     var fn = pendingConfirm;
     pendingConfirm = null;
-    closeModal("confirmModal");
-    if (fn) fn();
+    if (!fn) { closeModal("confirmModal"); return; }
+    btn.disabled = true;
+    var settle = function () {
+      btn.disabled = false;
+      closeModal("confirmModal");
+    };
+    var result;
+    try { result = fn(); } catch (e) { settle(); throw e; }
+    if (result && typeof result.then === "function") result.then(settle, settle);
+    else settle();
   });
 
   function slugify(label) {
@@ -941,12 +954,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     };
     if (!editingFormId) {
       body.fields = editorFields.map(fieldPayload);
-      NT.createForm(body).then(function (form) {
+      window.NullBusy.run($("fmSave"), NT.createForm(body).then(function (form) {
         closeModal("formModal");
         selectedId = form.id;
         detailValuesLoaded = false;
         return afterWrite("Form created.");
-      }).catch(writeFailed("create the form"));
+      }).catch(writeFailed("create the form")));
       return;
     }
     var formId = editingFormId;
@@ -973,7 +986,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         chain = chain.then(function () { return NT.addFormField(formId, payload); });
       }
     });
-    chain.then(function () {
+    window.NullBusy.run($("fmSave"), chain.then(function () {
       closeModal("formModal");
       selectedId = formId;
       detailValuesLoaded = false;
@@ -982,7 +995,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       show("Could not save the form: " + NT.errMessage(err) +
         " Reloading the saved state.");
       loadData();
-    });
+    }));
   });
 
   function collectValues(form) {
@@ -1011,16 +1024,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     });
     return { values: values, problem: problem };
   }
-  function saveValues() {
+  function saveValues(btn) {
     if (!guardSubmit()) return;
     var form = formById(selectedId);
     if (!form || !detailTicketId) { show("Choose a ticket first."); return; }
     if (!form.is_active) { show("This form is inactive and no longer accepts values."); return; }
     var collected = collectValues(form);
     if (collected.problem) { show(collected.problem); return; }
-    window.NULLTickets.submitFormTicketValues(form.id, detailTicketId, collected.values)
+    window.NullBusy.run(btn, window.NULLTickets.submitFormTicketValues(form.id, detailTicketId, collected.values)
       .then(function () { return afterWrite("Ticket values saved."); })
-      .catch(writeFailed("save ticket values"));
+      .catch(writeFailed("save ticket values")));
   }
 
   $("newFormBtn").addEventListener("click", function () { openFormDialog(null); });
@@ -1067,16 +1080,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           "Deactivate " + form.name + "? New ticket values will be refused. Stored values stay readable, and the form can be activated again.",
           "Deactivate form",
           function () {
-            NT.updateForm(id, { is_active: false }).then(function () {
+            return window.NullBusy.run(btn, NT.updateForm(id, { is_active: false }).then(function () {
               selectedId = id;
               return afterWrite("Form deactivated.");
-            }).catch(writeFailed("deactivate the form"));
+            }).catch(writeFailed("deactivate the form")));
           });
       } else {
-        NT.updateForm(id, { is_active: true }).then(function () {
+        window.NullBusy.run(btn, NT.updateForm(id, { is_active: true }).then(function () {
           selectedId = id;
           return afterWrite("Form activated.");
-        }).catch(writeFailed("activate the form"));
+        }).catch(writeFailed("activate the form")));
       }
     } else if (btn.hasAttribute("data-delete-form")) {
       if (!guardManage()) return;
@@ -1088,13 +1101,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         " stored ticket values are deleted too. The audit record remains.",
         "Delete form",
         function () {
-          NT.deleteForm(id).then(function () {
+          return window.NullBusy.run(btn, NT.deleteForm(id).then(function () {
             if (selectedId === id) selectedId = null;
             return afterWrite("Form deleted.");
-          }).catch(writeFailed("delete the form"));
+          }).catch(writeFailed("delete the form")));
         });
     } else if (btn.hasAttribute("data-save-values")) {
-      saveValues();
+      saveValues(btn);
     } else if (btn.hasAttribute("data-retry-values")) {
       loadDetailValues();
     }

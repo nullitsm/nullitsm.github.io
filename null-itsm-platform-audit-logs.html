@@ -255,7 +255,6 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   .mini-search{display:flex;align-items:center;gap:7px;background:var(--card-2);border:1px solid var(--line);border-radius:999px;padding:0 12px;height:32px;min-width:180px}
   .mini-search input{border:0;outline:0;background:transparent;font:inherit;font-size:12.5px;color:var(--ink);width:100%}
   .tag.prog{background:var(--purple-soft);color:var(--purple-ink)}
-  tr[data-row]{cursor:pointer}
   tr[data-row]:hover td{background:var(--paper-2)}
   .empty-row td{text-align:center;color:var(--muted);padding:22px}
   .view-all{font-size:12px;font-weight:700;color:var(--purple-deep);background:none;border:0;cursor:pointer;font:inherit;padding:6px 4px}
@@ -698,7 +697,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     a.download = "null-itsm-platform-audit-logs.csv";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
-    show("Exported " + list.length + " audit entries to CSV.");
+    show("Exported " + list.length + " audit entries from this browser store to CSV. This is not a server audit export.");
   }
 
   /* ---------- sidebar drawer + collapsible groups (as on the template) ---------- */

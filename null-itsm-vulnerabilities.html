@@ -430,7 +430,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </div>
       </section>
 
-      <div class="demo-note" id="vulnDemoNote">No vulnerability findings recorded yet. No live scanner is connected, so nothing is shown here. Findings will appear once a scan source is connected.</div>
+      <div class="demo-note" id="vulnDemoNote">Loading vulnerability data…</div>
 
       <section class="kpi-grid" aria-label="Vulnerability totals">
         <button type="button" class="kpi-card" data-sev="All" aria-label="Filter findings by Total Vulnerabilities"><span class="kpi-lbl">Total Vulnerabilities</span><span class="kpi-row"><span class="kpi-num" id="kpiTotal">0</span></span></button><button type="button" class="kpi-card" data-sev="Critical" aria-label="Filter findings by Critical"><span class="kpi-lbl">Critical</span><span class="kpi-row"><span class="kpi-num" id="kpiCrit">0</span></span></button><button type="button" class="kpi-card" data-sev="High" aria-label="Filter findings by High"><span class="kpi-lbl">High</span><span class="kpi-row"><span class="kpi-num" id="kpiHigh">0</span></span></button><button type="button" class="kpi-card" data-sev="Medium" aria-label="Filter findings by Medium"><span class="kpi-lbl">Medium</span><span class="kpi-row"><span class="kpi-num" id="kpiMed">0</span></span></button><button type="button" class="kpi-card" data-sev="Low" aria-label="Filter findings by Low"><span class="kpi-lbl">Low</span><span class="kpi-row"><span class="kpi-num" id="kpiLow">0</span></span></button><div class="kpi-card static"><span class="kpi-lbl">Remediation Rate</span><span class="kpi-row"><span class="kpi-num" id="kpiRemediation">—</span></span></div>
@@ -583,7 +583,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <div class="full"><label for="excReason">Reason</label><textarea class="p2-field" id="excReason" placeholder="Why this finding should be excepted, e.g. compensating control in place until the patch window." required></textarea></div>
           <div class="full"><button type="submit" class="p2-btn" id="excSubmit">Request exception</button></div>
         </form>
-        <p class="p2-err" id="excErr"></p>
+        <p class="p2-err" id="excErr" role="alert"></p>
         <div class="p2-controls">
           <label for="excStatusFilter">Status
             <select class="p2-field" id="excStatusFilter">
@@ -922,6 +922,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
     var note = document.querySelector('.demo-note');
     if (note){
+      note.hidden = false;
       if (engines.length===0) note.innerHTML = '<b>No live scanner is connected.</b> Findings will appear once a scan source is connected — add a manual engine below to import results, or configure a Greenbone engine.';
       else note.innerHTML = '<b>Live data from the NULL backend.</b> '+engines.length+' scan engine'+(engines.length===1?'':'s')+' configured. Only verified scanner findings are shown.';
       var trunc = (window.NULLEndpoints && window.NULLEndpoints.truncationText)
@@ -1062,6 +1063,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     modal.className = 'modalback';
     modal.setAttribute('role','dialog');
     modal.setAttribute('aria-modal','true');
+    modal.setAttribute('aria-label','Finding ' + f.cve_id);
     modal.innerHTML = '<div class="modal"><div class="modal-head"><h3>'+esc(f.cve_id)+'</h3><button type="button" class="mClose" aria-label="Close dialog" style="font-size:20px;padding:4px 8px">×</button></div>'+
     '<div class="modal-body">'+
     '<p style="margin-top:0"><b>Severity:</b> '+esc(f.severity||'—')+' · <b>CVSS:</b> '+esc(cat.cvss_score!=null?String(cat.cvss_score):'—')+' · <b>Status:</b> '+esc(f.status)+(cat.kev?' · <b>CISA KEV</b> — known exploited':'')+'</p>'+
@@ -1081,11 +1083,16 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var b = document.createElement('button');
       b.type='button'; b.className='btn-primary'; b.textContent=label;
       b.addEventListener('click', function(){
+        var siblings = acts.querySelectorAll('button');
+        siblings.forEach(function(x){ x.disabled = true; });
         fn().then(function(res){
           close();
           toast(label+' — done. '+(res && res.ticket_number ? 'Remediation ticket '+res.ticket_number+' created.' : ''));
           refresh();
-        }).catch(function(err){ toast(E.errMessage(err)); });
+        }).catch(function(err){
+          siblings.forEach(function(x){ x.disabled = false; });
+          toast(E.errMessage(err));
+        });
       });
       acts.appendChild(b);
     }
@@ -1125,12 +1132,21 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }).join('');
     host.querySelectorAll('[data-def]').forEach(function(b){
       b.addEventListener('click', function(){
-        E.setDefaultVulnEngine(b.getAttribute('data-def')).then(refresh).catch(function(err){ toast(E.errMessage(err)); });
+        window.NullBusy.run(b, E.setDefaultVulnEngine(b.getAttribute('data-def')).then(refresh).catch(function(err){ toast(E.errMessage(err)); }));
       });
     });
     host.querySelectorAll('[data-del]').forEach(function(b){
       b.addEventListener('click', function(){
-        E.deleteVulnEngine(b.getAttribute('data-del')).then(refresh).catch(function(err){ toast(E.errMessage(err)); });
+        if (b.getAttribute('data-confirm') !== '1'){
+          b.setAttribute('data-confirm','1');
+          b.textContent = 'Confirm delete';
+          toast('Deleting a scan engine cannot be undone here. Click Confirm delete to proceed.');
+          setTimeout(function(){
+            if (document.contains(b)){ b.removeAttribute('data-confirm'); b.textContent = 'Delete'; }
+          }, 6000);
+          return;
+        }
+        window.NullBusy.run(b, E.deleteVulnEngine(b.getAttribute('data-del')).then(refresh).catch(function(err){ toast(E.errMessage(err)); }));
       });
     });
   }
@@ -1164,13 +1180,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     modal.className = 'modalback';
     modal.setAttribute('role','dialog');
     modal.setAttribute('aria-modal','true');
+    modal.setAttribute('aria-label','Run Vulnerability Scan');
     modal.innerHTML = '<div class="modal"><div class="modal-head"><h3>Run Vulnerability Scan</h3><button type="button" class="mClose" aria-label="Close dialog" style="font-size:20px;padding:4px 8px">×</button></div>'+
     '<form class="modal-body" id="vsForm">'+
     '<label class="flabel"><span class="eyebrow">Engine</span><select class="field" id="vsEngine">'+engines.map(function(en){ return '<option value="'+esc(en.id)+'"'+(en.is_default?' selected':'')+'>'+esc(en.name)+' ('+esc(en.engine_type)+')</option>'; }).join('')+'</select></label>'+
     '<label class="flabel"><span class="eyebrow">Scan name</span><input class="field" id="vsName" placeholder="e.g. Weekly endpoint sweep" /></label>'+
     '<label class="flabel"><span class="eyebrow">Target</span><input class="field" id="vsTarget" placeholder="e.g. 192.168.1.0/24 or a hostname" /></label>'+
     '<p class="dim" style="font-size:12.5px">Greenbone engines run the scan on the engine host; manual engines create a queued scan for imported results. Nothing is invented — results come from the engine.</p>'+
-    '<p class="err" id="vsErr" style="display:none"></p>'+
+    '<p class="err" id="vsErr" style="display:none" role="alert"></p>'+
     '<div class="formfoot"><button type="button" class="btn-ghost" id="vsCancel">Cancel</button><button type="submit" class="btn-primary">Start scan</button></div></form></div></div>';
     document.body.appendChild(modal);
     function close(){ modal.remove(); }
@@ -1182,11 +1199,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var name = modal.querySelector('#vsName').value.trim();
       var err = modal.querySelector('#vsErr');
       if (!name){ err.textContent='Give the scan a name first.'; err.style.display='block'; return; }
-      E.createVulnScan({engine_id: modal.querySelector('#vsEngine').value, name: name, target: modal.querySelector('#vsTarget').value.trim()||null}).then(function(){
+      window.NullBusy.run(ev.target.querySelector('[type="submit"]'), E.createVulnScan({engine_id: modal.querySelector('#vsEngine').value, name: name, target: modal.querySelector('#vsTarget').value.trim()||null}).then(function(){
         close();
         toast('Scan started — watch its status in the scans table.');
         refresh();
-      }).catch(function(err2){ err.textContent=E.errMessage(err2); err.style.display='block'; });
+      }).catch(function(err2){ err.textContent=E.errMessage(err2); err.style.display='block'; }));
     });
   }
 
@@ -1195,6 +1212,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     modal.className = 'modalback';
     modal.setAttribute('role','dialog');
     modal.setAttribute('aria-modal','true');
+    modal.setAttribute('aria-label','Add Scan Engine');
     modal.innerHTML = '<div class="modal"><div class="modal-head"><h3>Add Scan Engine</h3><button type="button" class="mClose" aria-label="Close dialog" style="font-size:20px;padding:4px 8px">×</button></div>'+
     '<form class="modal-body" id="enForm">'+
     '<label class="flabel"><span class="eyebrow">Engine name</span><input class="field" id="enName" placeholder="e.g. Manual import" /></label>'+
@@ -1204,7 +1222,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     '<label class="flabel"><span class="eyebrow">Username</span><input class="field" id="enUser" /></label></div>'+
     '<label class="flabel"><span class="eyebrow">Password</span><input class="field" id="enPass" type="password" /></label>'+
     '<p class="dim" style="font-size:12.5px">Credentials are stored encrypted on the backend and never returned. The connection is tested when the first scan runs — a failed connection is reported, never hidden.</p></div>'+
-    '<p class="err" id="enErr" style="display:none"></p>'+
+    '<p class="err" id="enErr" style="display:none" role="alert"></p>'+
     '<div class="formfoot"><button type="button" class="btn-ghost" id="enCancel">Cancel</button><button type="submit" class="btn-primary">Add engine</button></div></form></div></div>';
     document.body.appendChild(modal);
     function close(){ modal.remove(); }
@@ -1227,11 +1245,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         body.username = modal.querySelector('#enUser').value.trim()||null;
         body.password = modal.querySelector('#enPass').value||null;
       }
-      E.createVulnEngine(body).then(function(){
+      window.NullBusy.run(ev.target.querySelector('[type="submit"]'), E.createVulnEngine(body).then(function(){
         close();
         toast('Engine added.');
         refresh();
-      }).catch(function(err2){ err.textContent=E.errMessage(err2); err.style.display='block'; });
+      }).catch(function(err2){ err.textContent=E.errMessage(err2); err.style.display='block'; }));
     });
   }
 
@@ -1240,10 +1258,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     modal.className = 'modalback';
     modal.setAttribute('role','dialog');
     modal.setAttribute('aria-modal','true');
+    modal.setAttribute('aria-label','Import Scan Results');
     modal.innerHTML = '<div class="modal"><div class="modal-head"><h3>Import Scan Results</h3><button type="button" class="mClose" aria-label="Close dialog" style="font-size:20px;padding:4px 8px">×</button></div>'+
     '<form class="modal-body" id="imForm"><p style="margin-top:0">Paste results as JSON — one object per line or a JSON array. Each result needs <span class="mono">cve_id</span> and may carry <span class="mono">host</span>, <span class="mono">plugin_name</span>, <span class="mono">plugin_output</span> and <span class="mono">severity</span>. Findings are created from what you paste — nothing is added.</p>'+
     '<label class="flabel"><span class="eyebrow">Results (JSON)</span><textarea class="field" id="imJson" rows="6" placeholder=\'[{"cve_id":"CVE-2024-0001","host":"Jamiahs-MacBook-Air-2","severity":"high"}]\'></textarea></label>'+
-    '<p class="err" id="imErr" style="display:none"></p>'+
+    '<p class="err" id="imErr" style="display:none" role="alert"></p>'+
     '<div class="formfoot"><button type="button" class="btn-ghost" id="imCancel">Cancel</button><button type="submit" class="btn-primary">Import</button></div></form></div></div>';
     document.body.appendChild(modal);
     function close(){ modal.remove(); }
@@ -1262,11 +1281,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         try { results = raw.split('\n').filter(function(l){ return l.trim(); }).map(function(l){ return JSON.parse(l); }); }
         catch (e3){ err.textContent='That is not valid JSON — one object per line, or a JSON array.'; err.style.display='block'; return; }
       }
-      E.importVulnScanResults(scanId, results).then(function(res){
+      window.NullBusy.run(ev.target.querySelector('[type="submit"]'), E.importVulnScanResults(scanId, results).then(function(res){
         close();
         toast('Imported: '+res.results_applied+' results applied, '+res.findings_created+' findings created, '+res.findings_updated+' updated.');
         refresh();
-      }).catch(function(err2){ err.textContent=E.errMessage(err2); err.style.display='block'; });
+      }).catch(function(err2){ err.textContent=E.errMessage(err2); err.style.display='block'; }));
     });
   }
 
@@ -1496,23 +1515,23 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }).join('');
     body.querySelectorAll('[data-approve]').forEach(function(b){
       b.addEventListener('click', function(){
-        apiReq('/api/v1/vuln-exceptions/' + encodeURIComponent(b.getAttribute('data-approve')) + '/approve', {method: 'POST', body: {}}).then(function(){
+        window.NullBusy.run(b, apiReq('/api/v1/vuln-exceptions/' + encodeURIComponent(b.getAttribute('data-approve')) + '/approve', {method: 'POST', body: {}}).then(function(){
           toast('Exception approved — the finding is suppressed until expiry.'); refresh();
-        }).catch(function(err){ toast(E.errMessage(err)); });
+        }).catch(function(err){ toast(E.errMessage(err)); }));
       });
     });
     body.querySelectorAll('[data-deny]').forEach(function(b){
       b.addEventListener('click', function(){
-        apiReq('/api/v1/vuln-exceptions/' + encodeURIComponent(b.getAttribute('data-deny')) + '/deny', {method: 'POST', body: {}}).then(function(){
+        window.NullBusy.run(b, apiReq('/api/v1/vuln-exceptions/' + encodeURIComponent(b.getAttribute('data-deny')) + '/deny', {method: 'POST', body: {}}).then(function(){
           toast('Exception denied.'); refresh();
-        }).catch(function(err){ toast(E.errMessage(err)); });
+        }).catch(function(err){ toast(E.errMessage(err)); }));
       });
     });
     body.querySelectorAll('[data-revoke]').forEach(function(b){
       b.addEventListener('click', function(){
-        apiReq('/api/v1/vuln-exceptions/' + encodeURIComponent(b.getAttribute('data-revoke')) + '/revoke', {method: 'POST', body: {}}).then(function(){
+        window.NullBusy.run(b, apiReq('/api/v1/vuln-exceptions/' + encodeURIComponent(b.getAttribute('data-revoke')) + '/revoke', {method: 'POST', body: {}}).then(function(){
           toast('Exception revoked — the finding counts as active again.'); refresh();
-        }).catch(function(err){ toast(E.errMessage(err)); });
+        }).catch(function(err){ toast(E.errMessage(err)); }));
       });
     });
   }
@@ -1558,22 +1577,22 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             '<button type="button" class="p2-rowbtn" data-mc-ticket="' + esc(f.id) + '"' + dis + '>Deploy ticket</button> ' +
             '<button type="button" class="p2-rowbtn" data-mc-job="' + esc(f.id) + '"' + dis + '>Deploy job</button> ' +
             '<button type="button" class="p2-rowbtn" data-mc-verify="' + esc(f.id) + '"' + dis + '>Verify</button> ' +
-            '<select class="p2-field" data-mc-status="' + esc(f.id) + '"' + (canDeploy() ? '' : ' disabled title="Requires endpoints:deploy"') + ' style="min-height:32px;padding:4px 6px">' +
+            '<select class="p2-field" aria-label="Misconfiguration finding status for ' + esc(f.check_id) + '" data-mc-status="' + esc(f.id) + '"' + (canDeploy() ? '' : ' disabled title="Requires endpoints:deploy"') + ' style="min-height:32px;padding:4px 6px">' +
             ['open', 'false_positive', 'accepted_risk'].map(function(st){
               return '<option value="' + st + '"' + (f.status === st ? ' selected' : '') + '>' + st + '</option>';
             }).join('') + '</select></td></tr>';
         }).join('');
         body.querySelectorAll('[data-mc-ticket]').forEach(function(b){
           b.addEventListener('click', function(){
-            apiReq('/api/v1/misconfigurations/findings/' + encodeURIComponent(b.getAttribute('data-mc-ticket')) + '/deploy', {method: 'POST', body: {action: 'ticket'}}).then(function(res){
+            window.NullBusy.run(b, apiReq('/api/v1/misconfigurations/findings/' + encodeURIComponent(b.getAttribute('data-mc-ticket')) + '/deploy', {method: 'POST', body: {action: 'ticket'}}).then(function(res){
               toast('Ticket ' + (res.ticket_number || res.ticket_id || '') + ' created — a human applies the fix; verification still required.');
               refresh();
-            }).catch(function(err){ toast(E.errMessage(err)); });
+            }).catch(function(err){ toast(E.errMessage(err)); }));
           });
         });
         body.querySelectorAll('[data-mc-job]').forEach(function(b){
           b.addEventListener('click', function(){
-            apiReq('/api/v1/misconfigurations/findings/' + encodeURIComponent(b.getAttribute('data-mc-job')) + '/deploy', {method: 'POST', body: {action: 'config_apply_job'}}).then(function(res){
+            window.NullBusy.run(b, apiReq('/api/v1/misconfigurations/findings/' + encodeURIComponent(b.getAttribute('data-mc-job')) + '/deploy', {method: 'POST', body: {action: 'config_apply_job'}}).then(function(res){
               var warn = document.getElementById('mcWarn');
               var msg = res.warning || 'The config_apply job is QUEUED, not enforced: the agent does not implement config_apply yet.';
               if (warn){
@@ -1583,22 +1602,22 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
               }
               toast('Config job queued — NOT enforced (config_apply is not implemented in the agent).');
               refresh();
-            }).catch(function(err){ toast(E.errMessage(err)); });
+            }).catch(function(err){ toast(E.errMessage(err)); }));
           });
         });
         body.querySelectorAll('[data-mc-verify]').forEach(function(b){
           b.addEventListener('click', function(){
-            apiReq('/api/v1/misconfigurations/findings/' + encodeURIComponent(b.getAttribute('data-mc-verify')) + '/verify', {method: 'POST', body: {}}).then(function(){
+            window.NullBusy.run(b, apiReq('/api/v1/misconfigurations/findings/' + encodeURIComponent(b.getAttribute('data-mc-verify')) + '/verify', {method: 'POST', body: {}}).then(function(){
               toast('Verification scan started — the finding is marked remediated only as a claim until the scan confirms it is gone.');
               refresh();
-            }).catch(function(err){ toast(E.errMessage(err)); });
+            }).catch(function(err){ toast(E.errMessage(err)); }));
           });
         });
         body.querySelectorAll('[data-mc-status]').forEach(function(sel){
           sel.addEventListener('change', function(){
-            apiReq('/api/v1/misconfigurations/findings/' + encodeURIComponent(sel.getAttribute('data-mc-status')), {method: 'PATCH', body: {status: sel.value}}).then(function(){
+            window.NullBusy.run(sel, apiReq('/api/v1/misconfigurations/findings/' + encodeURIComponent(sel.getAttribute('data-mc-status')), {method: 'PATCH', body: {status: sel.value}}).then(function(){
               toast('Finding marked ' + sel.value + '.'); refresh();
-            }).catch(function(err){ toast(E.errMessage(err)); refresh(); });
+            }).catch(function(err){ toast(E.errMessage(err)); refresh(); }));
           });
         });
       }
@@ -1733,9 +1752,16 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
 
   E.whenReady(function(state){
+    var dn=document.getElementById('vulnDemoNote');
     if (state==='api'){
-      var dn=document.getElementById('vulnDemoNote');
-      if (dn) dn.hidden=true;
+      if (dn){ dn.hidden=false; dn.textContent='Loading vulnerability data from the backend…'; }
+    } else if (dn){
+      dn.hidden=false;
+      dn.innerHTML = state==='down'
+        ? '<b>The NULL backend is unreachable right now.</b> Vulnerability data below is empty demo state, not live findings. Nothing has been sent to the server.'
+        : state==='signedout'
+        ? '<b>Live backend available. Sign in to connect.</b> You are in the demo view, so no live findings are shown.'
+        : '<b>Demonstration workspace.</b> No vulnerability findings are recorded here and no live scanner is connected. Sign in to load backend findings.';
     }
     if (state!=='api'){
       // Demo mode: no backend, so the Phase 2 sections would otherwise
@@ -1751,7 +1777,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       perms={};
       (m.permissions||[]).forEach(function(p){ perms[p]=true; });
       refresh();
-    }).catch(function(){ refresh(); });
+    }).catch(function(err){
+      toast('Your identity and permissions could not be loaded: ' + E.errMessage(err) +
+        ' Permission-gated actions stay unavailable until they load. That is a load failure, not a role decision.');
+      refresh();
+    });
     // Filters (the page's own handlers operate on a stale empty row list;
     // these run after them and govern the real rows).
     document.querySelectorAll('.filter-btn, .kpi-card[data-sev]').forEach(function(b){
@@ -1799,19 +1829,19 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if (!expRaw){ showErr('Pick an expiry date and time.'); return; }
       var expires = new Date(expRaw).toISOString();
       if (isNaN(new Date(expRaw).getTime()) || new Date(expRaw).getTime() <= Date.now()){ showErr('Expiry must be a future date and time.'); return; }
-      apiReq('/api/v1/vuln-exceptions/findings/' + encodeURIComponent(fid) + '/exceptions', {method: 'POST', body: {reason: reason, expires_at: expires}}).then(function(){
+      window.NullBusy.run(ev.target.querySelector('[type="submit"]'), apiReq('/api/v1/vuln-exceptions/findings/' + encodeURIComponent(fid) + '/exceptions', {method: 'POST', body: {reason: reason, expires_at: expires}}).then(function(){
         toast('Exception requested — it needs approval before the finding is suppressed.');
         excForm.reset();
         setDefaultExcExpiry();
         refresh();
-      }).catch(function(e2){ showErr(E.errMessage(e2)); });
+      }).catch(function(e2){ showErr(E.errMessage(e2)); }));
     });
     var sweepBtn = document.getElementById('excSweep');
     if (sweepBtn) sweepBtn.addEventListener('click', function(){
-      apiReq('/api/v1/vuln-exceptions/sweep-expired', {method: 'POST', body: {}}).then(function(res){
+      window.NullBusy.run(sweepBtn, apiReq('/api/v1/vuln-exceptions/sweep-expired', {method: 'POST', body: {}}).then(function(res){
         toast('Expiry sweep done — ' + (res.expired_count != null ? res.expired_count + ' exception(s) lapsed to expired.' : 'see the exception list.'));
         refresh();
-      }).catch(function(e2){ toast(E.errMessage(e2)); });
+      }).catch(function(e2){ toast(E.errMessage(e2)); }));
     });
     var eolSel = document.getElementById('eolEndpoint');
     if (eolSel) eolSel.addEventListener('change', function(){ eolEndpointFilter = eolSel.value; renderEol(); });

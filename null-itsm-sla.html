@@ -856,7 +856,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       "Save these changes? " + changed.join("; ") +
       ". New tickets from guided intake and email intake will use the new matrix. Existing tickets keep their current priority.",
       function () {
-        window.NULLTickets.setPriorityMatrix(matrixState.orgId, overrides)
+        return window.NULLTickets.setPriorityMatrix(matrixState.orgId, overrides)
           .then(function (res) {
             applyMatrixResponse(res);
             show("Priority matrix saved. It applies to new intake tickets.");
@@ -874,7 +874,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     askConfirm("Reset priority matrix",
       "Clear every customized cell and return to the default matrix? New tickets from guided intake and email intake will use the default matrix. Existing tickets keep their current priority.",
       function () {
-        window.NULLTickets.setPriorityMatrix(matrixState.orgId, {})
+        return window.NULLTickets.setPriorityMatrix(matrixState.orgId, {})
           .then(function (res) {
             applyMatrixResponse(res);
             show("Priority matrix reset to the default.");
@@ -1035,8 +1035,21 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     openModal("confirmModal");
   }
   $("confirmYes").addEventListener("click", function () {
-    closeModal("confirmModal");
-    if (confirmAction) { var a = confirmAction; confirmAction = null; a(); }
+    /* Double-submit guard: see the template-page confirm pattern. */
+    var btn = $("confirmYes");
+    if (btn.disabled) return;
+    var a = confirmAction;
+    confirmAction = null;
+    if (!a) { closeModal("confirmModal"); return; }
+    btn.disabled = true;
+    var settle = function () {
+      btn.disabled = false;
+      closeModal("confirmModal");
+    };
+    var result;
+    try { result = a(); } catch (e) { settle(); throw e; }
+    if (result && typeof result.then === "function") result.then(settle, settle);
+    else settle();
   });
 
   /* ---------- policy dialog ---------- */
@@ -1115,10 +1128,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     };
     var NT = window.NULLTickets;
     var p = editing.policy ? NT.updateSlaPolicy(editing.policy.id, body) : NT.createSlaPolicy(body);
-    p.then(function () {
+    window.NullBusy.run($("polSave"), p.then(function () {
       closeModal("policyModal");
       return afterWrite(editing.policy ? "Policy updated. New tickets use the new targets." : "Policy created.");
-    }).catch(writeFailed("save the policy"));
+    }).catch(writeFailed("save the policy")));
   });
 
   /* ---------- business hours dialog ---------- */
@@ -1192,10 +1205,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     };
     var NT = window.NULLTickets;
     var p = editing.hours ? NT.updateBusinessHours(editing.hours.id, body) : NT.createBusinessHours(body);
-    p.then(function () {
+    window.NullBusy.run($("bhSave"), p.then(function () {
       closeModal("hoursModal");
       return afterWrite(editing.hours ? "Calendar updated." : "Calendar created.");
-    }).catch(writeFailed("save the calendar"));
+    }).catch(writeFailed("save the calendar")));
   });
 
   /* ---------- escalation rule dialog ---------- */
@@ -1232,7 +1245,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         detail.innerHTML = '<select class="field act-user" aria-label="Reassign to">' + peopleOptions(action.to_user_id) + "</select>";
       } else {
         detail.innerHTML = '<select class="field act-user" aria-label="Notify">' + peopleOptions(action.to_user_id) + "</select>" +
-          '<input class="field act-message" placeholder="Message (optional)" value="' + esc(action.message || "") + '" style="margin-top:6px" />';
+          '<input class="field act-message" aria-label="Notification message" placeholder="Message (optional)" value="' + esc(action.message || "") + '" style="margin-top:6px" />';
       }
     }
     row.querySelector(".act-type").addEventListener("change", renderDetail);
@@ -1295,10 +1308,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     };
     var NT = window.NULLTickets;
     var p = editing.rule ? NT.updateEscalationRule(editing.rule.id, body) : NT.createEscalationRule(body);
-    p.then(function () {
+    window.NullBusy.run($("ruleSave"), p.then(function () {
       closeModal("ruleModal");
       return afterWrite(editing.rule ? "Escalation rule updated." : "Escalation rule created.");
-    }).catch(writeFailed("save the rule"));
+    }).catch(writeFailed("save the rule")));
   });
 
   function openEvents(rule) {
@@ -1378,21 +1391,21 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0]; }
     if (btn.hasAttribute("data-ack")) {
       if (!guardManage()) return;
-      NT.acknowledgeSlaBreach(btn.getAttribute("data-ack"))
+      window.NullBusy.run(btn, NT.acknowledgeSlaBreach(btn.getAttribute("data-ack"))
         .then(function () { return afterWrite("Breach acknowledged."); })
-        .catch(writeFailed("acknowledge the breach"));
+        .catch(writeFailed("acknowledge the breach")));
     } else if (btn.hasAttribute("data-resolve")) {
       if (!guardManage()) return;
-      NT.resolveSlaBreach(btn.getAttribute("data-resolve"))
+      window.NullBusy.run(btn, NT.resolveSlaBreach(btn.getAttribute("data-resolve"))
         .then(function () { return afterWrite("Breach record resolved. The breach stays on the historical record."); })
-        .catch(writeFailed("resolve the breach"));
+        .catch(writeFailed("resolve the breach")));
     } else if (btn.hasAttribute("data-edit-policy")) {
       openPolicyDialog(byId(data.policies, btn.getAttribute("data-edit-policy")));
     } else if (btn.hasAttribute("data-default-policy")) {
       if (!guardManage()) return;
-      NT.setDefaultSlaPolicy(btn.getAttribute("data-default-policy"))
+      window.NullBusy.run(btn, NT.setDefaultSlaPolicy(btn.getAttribute("data-default-policy"))
         .then(function () { return afterWrite("Default policy updated."); })
-        .catch(writeFailed("set the default policy"));
+        .catch(writeFailed("set the default policy")));
     } else if (btn.hasAttribute("data-toggle-policy")) {
       if (!guardManage()) return;
       var pol = byId(data.policies, btn.getAttribute("data-toggle-policy"));
@@ -1403,35 +1416,35 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         business_hours_id: pol.business_hours_id || null, is_default: !!pol.is_default,
         is_active: !pol.is_active
       };
-      NT.updateSlaPolicy(pol.id, body)
+      window.NullBusy.run(btn, NT.updateSlaPolicy(pol.id, body)
         .then(function () { return afterWrite(body.is_active ? "Policy activated." : "Policy deactivated. New tickets skip it."); })
-        .catch(writeFailed("update the policy"));
+        .catch(writeFailed("update the policy")));
     } else if (btn.hasAttribute("data-delete-policy")) {
       if (!guardManage()) return;
       var dp = byId(data.policies, btn.getAttribute("data-delete-policy"));
       askConfirm("Delete policy",
         "Delete \"" + (dp ? dp.name : "this policy") + "\"? Tickets already stamped keep their due dates. New tickets will match another policy or get no due dates.",
         function () {
-          NT.deleteSlaPolicy(btn.getAttribute("data-delete-policy"))
+          return window.NullBusy.run(btn, NT.deleteSlaPolicy(btn.getAttribute("data-delete-policy"))
             .then(function () { return afterWrite("Policy deleted."); })
-            .catch(writeFailed("delete the policy"));
+            .catch(writeFailed("delete the policy")));
         });
     } else if (btn.hasAttribute("data-edit-hours")) {
       openHoursDialog(byId(data.hours, btn.getAttribute("data-edit-hours")));
     } else if (btn.hasAttribute("data-default-hours")) {
       if (!guardManage()) return;
-      NT.setDefaultBusinessHours(btn.getAttribute("data-default-hours"))
+      window.NullBusy.run(btn, NT.setDefaultBusinessHours(btn.getAttribute("data-default-hours"))
         .then(function () { return afterWrite("Default calendar updated."); })
-        .catch(writeFailed("set the default calendar"));
+        .catch(writeFailed("set the default calendar")));
     } else if (btn.hasAttribute("data-delete-hours")) {
       if (!guardManage()) return;
       var dh = byId(data.hours, btn.getAttribute("data-delete-hours"));
       askConfirm("Delete calendar",
         "Delete \"" + (dh ? dh.name : "this calendar") + "\"? A calendar a policy still uses cannot be deleted.",
         function () {
-          NT.deleteBusinessHours(btn.getAttribute("data-delete-hours"))
+          return window.NullBusy.run(btn, NT.deleteBusinessHours(btn.getAttribute("data-delete-hours"))
             .then(function () { return afterWrite("Calendar deleted."); })
-            .catch(writeFailed("delete the calendar"));
+            .catch(writeFailed("delete the calendar")));
         });
     } else if (btn.hasAttribute("data-events-rule")) {
       var er = byId(data.rules, btn.getAttribute("data-events-rule"));
@@ -1444,9 +1457,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       askConfirm("Delete escalation rule",
         "Delete \"" + (dr ? dr.name : "this rule") + "\"? Its past events are deleted with it.",
         function () {
-          NT.deleteEscalationRule(btn.getAttribute("data-delete-rule"))
+          return window.NullBusy.run(btn, NT.deleteEscalationRule(btn.getAttribute("data-delete-rule"))
             .then(function () { return afterWrite("Escalation rule deleted."); })
-            .catch(writeFailed("delete the rule"));
+            .catch(writeFailed("delete the rule")));
         });
     }
   });

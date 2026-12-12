@@ -522,6 +522,9 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
         if (dept) body.department = dept;
         if (team) body.team = team;
         var res = document.getElementById('i-result');
+        var sendBtn = document.getElementById('i-send');
+        if (sendBtn.disabled) return;
+        sendBtn.disabled = true;
         res.innerHTML = '<p class="note" style="border-top:0;margin:0;padding:0">Sending\u2026</p>';
         api.getClient().inviteTechnician(S.orgId, body).then(function (inv) {
           var dl = inv.delivery || {};
@@ -531,6 +534,7 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
           res.innerHTML = line;
           return refreshData();
         }).then(renderAll).catch(function (e) {
+          sendBtn.disabled = false;
           S.inviteResult = '<p class="error show" style="margin:0">' + esc((e && e.detail) || 'Invitation failed.') + '</p>';
           res.innerHTML = S.inviteResult;
         });

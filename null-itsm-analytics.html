@@ -794,6 +794,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             <span id="footRange">LAST 30 DAYS</span>
           </div>
         </main>
+<div id="liveRegion" role="status" aria-live="polite" class="sr-only"></div>
 
     <script>
       (function () {
@@ -1242,6 +1243,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         function setNote(text) {
           var note = document.getElementById("analyticsNote");
           if (note) note.textContent = text;
+          var live = document.getElementById("liveRegion");
+          if (live) live.textContent = text;
         }
         function render() {
           var d = currentView();

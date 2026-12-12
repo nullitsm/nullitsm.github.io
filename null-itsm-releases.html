@@ -753,10 +753,23 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     openModal("confirmModal");
   }
   $("confirmSave").addEventListener("click", function () {
+    /* Double-submit guard: the modal stays open with the confirm
+       button disabled until the action settles, so the confirm
+       cannot be reopened or re-clicked mid-request. */
+    var btn = $("confirmSave");
+    if (btn.disabled) return;
     var fn = pendingConfirm;
     pendingConfirm = null;
-    closeModal("confirmModal");
-    if (fn) fn();
+    if (!fn) { closeModal("confirmModal"); return; }
+    btn.disabled = true;
+    var settle = function () {
+      btn.disabled = false;
+      closeModal("confirmModal");
+    };
+    var result;
+    try { result = fn(); } catch (e) { settle(); throw e; }
+    if (result && typeof result.then === "function") result.then(settle, settle);
+    else settle();
   });
 
   function openReleaseDialog(release) {
@@ -806,11 +819,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         status: status, scheduled_at: scheduledAt
       });
     }
-    job.then(function (saved) {
+    window.NullBusy.run($("rlSave"), job.then(function (saved) {
       closeModal("releaseModal");
       selectedReleaseId = saved.id;
       return afterWrite(editingReleaseId ? "Release updated." : "Release " + saved.version + " created.");
-    }).catch(writeFailed("save the release"));
+    }).catch(writeFailed("save the release")));
   });
 
   function openFlagDialog(flag) {
@@ -847,12 +860,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var job = editingFlagKey
       ? NT.updateFeatureFlag(editingFlagKey, body)
       : NT.createFeatureFlag(Object.assign({ key: key }, body));
-    job.then(function (saved) {
+    window.NullBusy.run($("fgSave"), job.then(function (saved) {
       closeModal("flagModal");
       selectedFlagKey = saved.key;
       flagEvaluation = null;
       return afterWrite(editingFlagKey ? "Feature flag updated." : "Feature flag " + saved.key + " created.");
-    }).catch(writeFailed("save the feature flag"));
+    }).catch(writeFailed("save the feature flag")));
   });
 
   document.querySelectorAll("[data-tab]").forEach(function (btn) {
@@ -922,9 +935,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         "This cannot be undone here: a released release cannot move back to draft or scheduled.",
         "Mark released",
         function () {
-          NT.updateRelease(rel.id, { status: "released" })
+          return window.NullBusy.run(btn, NT.updateRelease(rel.id, { status: "released" })
             .then(function () { selectedReleaseId = rel.id; return afterWrite("Release " + rel.version + " marked released."); })
-            .catch(writeFailed("mark the release as released"));
+            .catch(writeFailed("mark the release as released")));
         });
     } else if (btn.hasAttribute("data-delete-release")) {
       if (!guardManage()) return;
@@ -935,12 +948,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         "The audit record of its creation and deletion remains.",
         "Delete release",
         function () {
-          NT.deleteRelease(delRel.id)
+          return window.NullBusy.run(btn, NT.deleteRelease(delRel.id)
             .then(function () {
               if (selectedReleaseId === delRel.id) selectedReleaseId = null;
               return afterWrite("Release " + delRel.version + " deleted.");
             })
-            .catch(writeFailed("delete the release"));
+            .catch(writeFailed("delete the release")));
         });
     } else if (btn.hasAttribute("data-open-flag")) {
       selectedFlagKey = btn.getAttribute("data-open-flag");
@@ -963,13 +976,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
             "regardless of its " + flag.rollout_percentage + "% rollout.",
         turningOn ? "Enable flag" : "Disable flag",
         function () {
-          NT.updateFeatureFlag(flag.key, { enabled: turningOn })
+          return window.NullBusy.run(btn, NT.updateFeatureFlag(flag.key, { enabled: turningOn })
             .then(function () {
               selectedFlagKey = flag.key;
               flagEvaluation = null;
               return afterWrite("Feature flag " + flag.key + (turningOn ? " enabled." : " disabled."));
             })
-            .catch(writeFailed(turningOn ? "enable the feature flag" : "disable the feature flag"));
+            .catch(writeFailed(turningOn ? "enable the feature flag" : "disable the feature flag")));
         });
     } else if (btn.hasAttribute("data-delete-flag")) {
       if (!guardManage()) return;
@@ -980,12 +993,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         "will no longer find it. The audit record of its creation and deletion remains.",
         "Delete flag",
         function () {
-          NT.deleteFeatureFlag(delFlag.key)
+          return window.NullBusy.run(btn, NT.deleteFeatureFlag(delFlag.key)
             .then(function () {
               if (selectedFlagKey === delFlag.key) { selectedFlagKey = null; flagEvaluation = null; }
               return afterWrite("Feature flag " + delFlag.key + " deleted.");
             })
-            .catch(writeFailed("delete the feature flag"));
+            .catch(writeFailed("delete the feature flag")));
         });
     }
   });

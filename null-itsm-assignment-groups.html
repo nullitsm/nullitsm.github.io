@@ -504,7 +504,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
 <!-- ================= GROUP FORM MODAL ================= -->
 <div class="modal-wrap" id="gModalWrap">
-  <form class="modal" id="gForm">
+  <form class="modal" id="gForm" role="dialog" aria-modal="true" aria-labelledby="gFormTitle">
     <h2 id="gFormTitle">New assignment group</h2>
     <p class="msub">Groups route tickets to the right team. Membership and workload come from the backend.</p>
     <div class="field"><label for="gName">Name</label><input id="gName" required maxlength="120" placeholder="e.g. Service Desk"></div>
@@ -532,7 +532,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
 <!-- ================= DELETE CONFIRM MODAL ================= -->
 <div class="modal-wrap" id="gDeleteWrap">
-  <div class="modal" role="alertdialog" aria-labelledby="gDeleteTitle" aria-describedby="gDeleteText">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="gDeleteTitle" aria-describedby="gDeleteText">
     <h2 id="gDeleteTitle">Delete group</h2>
     <p class="msub" id="gDeleteText"></p>
     <div class="m-actions">

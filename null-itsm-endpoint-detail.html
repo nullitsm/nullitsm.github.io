@@ -429,14 +429,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 </div>
 
 <!-- Right-click context menu -->
-<div class="ctx-menu" id="ctxMenu" role="menu" aria-label="Device actions"></div>
 
 <!-- Demo toast -->
 <div class="demo-toast" id="demoToast" role="status" aria-live="polite"></div>
 
 <script>
 function navIcon(paths){
-  return '<span class="navicon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg></span>';
+  return '<span class="navicon" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg></span>';
 }
 var ICONS={
  home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -461,7 +460,7 @@ var ICONS={
  building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
  filetext:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>'
 };
-var CHEVRON='<span class="navchev" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
+var CHEVRON='<span class="navchev" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
 var NAV=[
  {type:"item",id:"home",label:"Home"},
  {type:"group",id:"servicedesk",label:"Service Desk",children:[["tickets","Tickets"], ["queue", "Ticket Queue"],["requests","Requests"],["kb","Knowledge Base"],["catalog","Service Catalog"]]},
@@ -578,7 +577,7 @@ document.querySelectorAll("#detailTabs .modetab").forEach(function(b){
 
 function kvRows(pairs){
   return '<table class="kv"><tbody>' + pairs.map(function(p){
-    return '<tr><td>'+esc(p[0])+'</td><td>'+p[1]+'</td></tr>';
+    return '<tr><th scope="row">'+esc(p[0])+'</th><td>'+p[1]+'</td></tr>';
   }).join("") + '</tbody></table>';
 }
 function emptyState(msg){ return '<div class="empty">'+msg+'</div>'; }
@@ -613,24 +612,24 @@ function renderIdentity(){
   acts.innerHTML=btns.join("");
   var ps=document.getElementById("actPatchScan");
   if(ps) ps.addEventListener("click",function(){
-    window.NULLEndpoints.createPatchScan(detailEp.id).then(function(){
+    window.NullBusy.run(ps, window.NULLEndpoints.createPatchScan(detailEp.id).then(function(){
       showDetailToast("Patch scan requested — job pending, waiting for the agent.");
       loadDetailApi();
-    }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); });
+    }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); }));
   });
   var as=document.getElementById("actAssetScan");
   if(as) as.addEventListener("click",function(){
-    window.NULLEndpoints.issueEndpointJob(detailEp.id,"inventory_refresh",{}).then(function(){
+    window.NullBusy.run(as, window.NULLEndpoints.issueEndpointJob(detailEp.id,"inventory_refresh",{}).then(function(){
       showDetailToast("Asset scan requested — job pending, waiting for the agent.");
       loadDetailApi();
-    }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); });
+    }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); }));
   });
   var dg=document.getElementById("actDiagnostics");
   if(dg) dg.addEventListener("click",function(){
-    window.NULLEndpoints.issueDiagnostics(detailEp.id).then(function(){
+    window.NullBusy.run(dg, window.NULLEndpoints.issueDiagnostics(detailEp.id).then(function(){
       showDetailToast("Diagnostics requested — the agent gathers its inventory facts and reports them back. See the Activity tab.");
       loadDetailApi();
-    }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); });
+    }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); }));
   });
   var rv=document.getElementById("actRevoke");
   if(rv) rv.addEventListener("click",function(){
@@ -643,10 +642,11 @@ function renderIdentity(){
     document.getElementById("mCancel").addEventListener("click",close);
     root.querySelector(".modalback").addEventListener("click",function(e){ if(e.target===this) close(); });
     document.getElementById("mGo").addEventListener("click",function(){
-      window.NULLEndpoints.revokeEndpoint(detailEp.id).then(function(){
-        close();
-        location.href="null-itsm-endpoints.html";
-      }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); });
+      window.NullBusy.run(document.getElementById("mGo"),
+        window.NULLEndpoints.revokeEndpoint(detailEp.id).then(function(){
+          close();
+          location.href="null-itsm-endpoints.html";
+        }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); }));
     });
   });
 }
@@ -795,10 +795,10 @@ function renderDetailBody(){
     '<p><button type="button" class="btn-primary" id="remoteDiag">Run Diagnostics</button> <a class="btn-ghost" href="null-itsm-system-manager.html?device='+encodeURIComponent(detailEp.id)+'">Open System Manager</a></p></div>';
     var rd=document.getElementById("remoteDiag");
     if(rd) rd.addEventListener("click",function(){
-      window.NULLEndpoints.issueDiagnostics(detailEp.id).then(function(){
+      window.NullBusy.run(rd, window.NULLEndpoints.issueDiagnostics(detailEp.id).then(function(){
         showDetailToast("Diagnostics requested — job pending, waiting for the agent.");
         loadDetailApi();
-      }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); });
+      }).catch(function(err){ showDetailToast(window.NULLEndpoints.errMessage(err)); }));
     });
     return;
   }
@@ -909,7 +909,12 @@ if(!DETAIL_ID){
             detailPerms={};
             (m.permissions||[]).forEach(function(p){ detailPerms[p]=true; });
             loadDetailApi();
-          }).catch(function(){ loadDetailApi(); });
+          }).catch(function(err){
+            showDetailToast("Your identity and permissions could not be loaded: " +
+              window.NULLEndpoints.errMessage(err) +
+              " Permission-gated actions stay unavailable until they load. That is a load failure, not a role decision.");
+            loadDetailApi();
+          });
         } else {
           renderDemoDetail();
         }

@@ -448,6 +448,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <span class="mono">Assets / Applications / Devices / Relationships / Lifecycle</span>
       </footer>
     </main>
+<div id="liveRegion" role="status" aria-live="polite" class="sr-only"></div>
 
 <!-- ============ ADD CI MODAL ============ -->
 <div class="modal-back" id="modalBack" hidden>
@@ -455,7 +456,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     <div class="modal-head"><h3>Add Configuration Item</h3><button type="button" id="modalClose" aria-label="Close dialog" style="font-size:20px;line-height:1;padding:4px 8px">×</button></div>
     <form class="modal-body" id="ciForm" novalidate>
       <label class="flabel"><span class="eyebrow">CI name</span><input class="field" id="fName" placeholder="e.g. Laptop-01" autocomplete="off"></label>
-      <p class="err" id="fErr" hidden>Give the configuration item a name first.</p>
+      <p class="err" id="fErr" hidden role="alert">Give the configuration item a name first.</p>
       <div class="frow c2">
         <label class="flabel"><span class="eyebrow">CI type</span>
           <select class="field" id="fType"><option>Laptop</option><option>Desktop</option><option>Server</option><option>Firewall</option><option>Printer</option><option>Application</option><option>Depends On</option><option>Connects To</option><option>Facility</option></select></label>
@@ -498,6 +499,7 @@ function saveCIs(){
 }
 var CIS = loadCIs();
 var apiMode = false;
+var cmdbState = 'loading', cmdbLoaded = false, cmdbLoadError = null, drawerOpener = null;
 var RELROWS = [];
 function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -649,6 +651,8 @@ function flashNote(msg){
     n.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:120;background:#12100d;color:#ede6d6;padding:10px 16px;font-size:13px;border:1px solid #9b7ed9;box-shadow:6px 6px 0 rgba(18,16,13,.35);max-width:min(92vw,560px);text-align:center';
     document.body.appendChild(n); }
   n.textContent = msg; n.style.display='block';
+  var live = document.getElementById('liveRegion');
+  if(live) live.textContent = msg;
   clearTimeout(n._t); n._t = setTimeout(function(){ n.style.display='none'; }, 3400);
 }
 
@@ -716,7 +720,11 @@ function renderTable(){
   });
   body.innerHTML = html;
   document.getElementById('emptyState').hidden = rows.length>0;
-  document.getElementById('showingLabel').textContent = rows.length===0 ? 'Showing 0 items · '+CIS.length+' CIs in the register' : 'Showing '+(start+1)+'–'+(start+pageRows.length)+' of '+rows.length+' in this view · '+CIS.length+' CIs in the register';
+  document.getElementById('showingLabel').textContent =
+    cmdbState === 'loading' ? 'Loading configuration items…'
+    : cmdbLoadError && !cmdbLoaded ? 'The CMDB could not be loaded. Rows below are browser-stored demo data, not the live register.'
+    : (rows.length===0 ? 'Showing 0 items · '+CIS.length+' CIs in the register' : 'Showing '+(start+1)+'–'+(start+pageRows.length)+' of '+rows.length+' in this view · '+CIS.length+' CIs in the register')
+      + (apiMode && cmdbLoaded ? '' : ' · demo register in this browser');
   var pg = document.getElementById('pagerPages'); var ph='';
   for(var p=1;p<=pages;p++){ ph += '<button type="button" data-page="'+p+'" class="'+(p===state.page?'cur':'')+'" aria-label="Page '+p+'">'+p+'</button>'; }
   pg.innerHTML = ph;
@@ -756,31 +764,45 @@ function openDrawer(c){
   document.getElementById('dRels').innerHTML = rh;
   document.querySelectorAll('[data-del-rel]').forEach(function(b){
     b.addEventListener('click', function(){
-      window.NULLTickets.deleteCmdbRelationship(b.getAttribute('data-del-rel')).then(function(){
+      window.NullBusy.run(b, window.NULLTickets.deleteCmdbRelationship(b.getAttribute('data-del-rel')).then(function(){
         flashNote('Relationship removed.'); return loadApiCis().catch(function(){ flashNote('Removed, but the register could not be refreshed and may be out of date.'); });
-      }).catch(function(err){ flashNote('Could not remove relationship: ' + window.NULLTickets.errMessage(err)); });
+      }).catch(function(err){ flashNote('Could not remove relationship: ' + window.NULLTickets.errMessage(err)); }));
     });
   });
   var relAdd = document.getElementById('relAdd');
   if(relAdd) relAdd.addEventListener('click', function(){
     var target = document.getElementById('relTarget').value;
     if(!target){ flashNote('Add another configuration item first.'); return; }
-    window.NULLTickets.createCmdbRelationship(c.id, {
+    window.NullBusy.run(relAdd, window.NULLTickets.createCmdbRelationship(c.id, {
       target_ci_id: target,
       relationship_type: document.getElementById('relType').value
     }).then(function(){ flashNote('Relationship added.'); return loadApiCis().catch(function(){ flashNote('Added, but the register could not be refreshed and may be out of date.'); }); })
-      .catch(function(err){ flashNote('Could not add relationship: ' + window.NULLTickets.errMessage(err)); });
+      .catch(function(err){ flashNote('Could not add relationship: ' + window.NULLTickets.errMessage(err)); }));
   });
   var ciDelete = document.getElementById('ciDelete');
   if(ciDelete) ciDelete.addEventListener('click', function(){
-    window.NULLTickets.deleteCmdbItem(c.id).then(function(){
+    window.NullBusy.run(ciDelete, window.NULLTickets.deleteCmdbItem(c.id).then(function(){
       document.getElementById('drawer').hidden = true; state.selected = null;
       flashNote('Configuration item deleted.'); return loadApiCis().catch(function(){ flashNote('Deleted, but the register could not be refreshed and may be out of date.'); });
-    }).catch(function(err){ flashNote('Could not delete: ' + window.NULLTickets.errMessage(err)); });
+    }).catch(function(err){ flashNote('Could not delete: ' + window.NULLTickets.errMessage(err)); }));
   });
-  document.getElementById('drawer').hidden = false;
+  var drawer = document.getElementById('drawer');
+  if(drawer.hidden) drawerOpener = document.activeElement;
+  drawer.hidden = false;
+  var closeBtn = document.getElementById('drawerClose');
+  if(closeBtn && !drawer.contains(document.activeElement)) closeBtn.focus();
 }
-document.getElementById('drawerClose').addEventListener('click', function(){ document.getElementById('drawer').hidden = true; state.selected=null; renderTable(); });
+function closeDrawer(){
+  document.getElementById('drawer').hidden = true;
+  state.selected = null;
+  renderTable();
+  if(drawerOpener && document.contains(drawerOpener)) drawerOpener.focus();
+  drawerOpener = null;
+}
+document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && !document.getElementById('drawer').hidden) closeDrawer();
+});
 
 function renderStats(){
   var laptops=CIS.filter(function(c){return ["Workstation","Laptop","Desktop"].indexOf(c.type)>-1;}).length;
@@ -824,7 +846,7 @@ document.getElementById('exportBtn').addEventListener('click', function(){
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
   a.download = 'null-cmdb-' + state.tab + '.csv'; a.click(); URL.revokeObjectURL(a.href);
-  flashNote('Exported '+rows.length+' configuration items from the '+state.tab+' view.');
+  flashNote('Exported '+rows.length+' configuration items from the '+state.tab+' view' + (apiMode && cmdbLoaded ? ' loaded from the backend.' : ' in this browser demo register. This is not a server CMDB export.'));
 });
 
 /* add CI modal */
@@ -847,7 +869,7 @@ document.getElementById('ciForm').addEventListener('submit', function(e){
   if(apiMode){
     var typeMap = {"Laptop":"workstation","Desktop":"workstation","Server":"server","Firewall":"network_device",
       "Printer":"network_device","Application":"application","Facility":"other"};
-    window.NULLTickets.createCmdbItem({
+    window.NullBusy.run(e.target.querySelector('[type="submit"]'), window.NULLTickets.createCmdbItem({
       name: name, ci_type: typeMap[typeLabel] || "other",
       status: {"Active":"active","In Use":"active","Retired":"retired"}[statusLabel] || "inactive",
       attributes: {environment: env, owner_label: owner,
@@ -857,7 +879,7 @@ document.getElementById('ciForm').addEventListener('submit', function(e){
       closeModal(); document.getElementById('fName').value=''; document.getElementById('fOwner').value='';
       flashNote('Added ' + name + ' to the CMDB.');
       return loadApiCis();
-    }).catch(function(err){ flashNote('Could not add CI: ' + window.NULLTickets.errMessage(err)); });
+    }).catch(function(err){ flashNote('Could not add CI: ' + window.NULLTickets.errMessage(err)); }));
     return;
   }
   var ci = { name:name, type:typeLabel, tab:document.getElementById('fTab').value,
@@ -892,6 +914,8 @@ function loadApiCis(){
   markStale('ciBody', true);
   return window.NULLTickets.listCmdbItems().then(function(rows){
     if(seq !== cmdbSeq) return;
+    cmdbLoaded = true;
+    cmdbLoadError = null;
     CIS = (rows || []).map(mapCi);
     var truncNote = document.getElementById('cmdbTruncationNote');
     var truncText = window.NULLTickets.truncationText(rows, 'configuration items');
@@ -954,7 +978,11 @@ function loadApiCis(){
       if(sel && !document.getElementById('drawer').hidden) openDrawer(sel);
     });
   }).catch(function(err){
-    if(seq === cmdbSeq) markStale('ciBody', 'stale');
+    if(seq === cmdbSeq){
+      markStale('ciBody', 'stale');
+      cmdbLoadError = window.NULLTickets.errMessage(err);
+      renderTable();
+    }
     throw err;
   });
 }
@@ -965,6 +993,7 @@ var apiBootTries = 0;
     return;
   }
   window.NULLTickets.whenReady(function(st){
+    cmdbState = st;
     if(st === 'api'){
       apiMode = true;
       if(window.NULLTickets.applyNavGating()) return;
@@ -976,6 +1005,7 @@ var apiBootTries = 0;
     } else {
       if(st === 'down') window.NULLTickets.showApiBanner('down');
       if(st === 'signedout') window.NULLTickets.showApiBanner('signedout');
+      renderTable();
     }
   });
 })();

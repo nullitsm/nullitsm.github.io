@@ -694,7 +694,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           if(canRollback(c)) acts += ' <button type="button" class="row-action" data-rollback="'+esc(c.ref)+'">Roll Back</button>';
           if(canCancel(c)) acts += ' <button type="button" class="row-action" data-cancel="'+esc(c.ref)+'">Cancel</button>';
           return '<tr>'+
-            '<td data-label="#"><span class="ref">'+esc(c.ref)+'</span></td>'+
+            '<td data-label="#"><a class="ref" href="null-itsm-ticket-detail.html?type=change&id='+encodeURIComponent(c.ref)+'">'+esc(c.ref)+'</a></td>'+
             '<td data-label="Title" class="title-cell">'+esc(c.title)+'</td>'+
             '<td data-label="Risk"><span class="chip risk-'+esc(c.risk)+'">'+esc(c.risk)+'</span></td>'+
             '<td data-label="Type" class="nowrap">'+esc(c.type)+'</td>'+
@@ -737,7 +737,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var ref = b.getAttribute("data-advance");
     var c = changes.filter(function(x){ return x.ref===ref; })[0];
     if(!c || !NEXT[c.status]) return;
-    if(apiMode){ apiAdvance(c); return; }
+    if(apiMode){ apiAdvance(c, b); return; }
     var target = NEXT[c.status].to;
     if(c.status === "draft"){
       /* Demo resubmit starts a fresh approval round. Old pending rows
@@ -751,7 +751,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       }
       c.status = "pending";
       save(); render();
-      toast(ref + " moved to " + STATUS_LABEL[c.status] + ".");
+      toast(ref + " moved to " + STATUS_LABEL[c.status] + ". Saved in this browser only.");
       return;
     }
     if(c.status === "pending" && c.cab){
@@ -771,10 +771,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         c.status = "approved";
         c.approvals.forEach(function(a){ if(a.decision === "pending" && (a.round || demoApprovalRound(c)) === demoApprovalRound(c)) a.decision = "superseded"; });
         save(); render();
-        toast(ref + " moved to " + STATUS_LABEL[c.status] + ".");
+        toast(ref + " moved to " + STATUS_LABEL[c.status] + ". Saved in this browser only.");
       } else {
         save(); render();
-        toast(ref + " approval recorded. It is still pending approval: " + demoApprovalsReceived(c) + " of " + (c.approvalQuorum || 1) + ".");
+        toast(ref + " approval recorded. It is still pending approval: " + demoApprovalsReceived(c) + " of " + (c.approvalQuorum || 1) + ". Saved in this browser only.");
       }
       return;
     }
@@ -788,11 +788,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     c.status = target;
     save();
     render();
-    toast(ref + " moved to " + STATUS_LABEL[c.status] + ".");
+    toast(ref + " moved to " + STATUS_LABEL[c.status] + ". Saved in this browser only.");
   });
   /* API mode: drive the backend lifecycle for the row's current status,
      then reload the list from the backend. */
-  function apiAdvance(c){
+  function apiAdvance(c, btn){
     var T = window.NULLTickets;
     var raw = apiChangesRaw.filter(function(x){ return x.number===c.ref; })[0];
     if(!raw){ toast("Could not find " + c.ref + " on the backend."); return; }
@@ -803,14 +803,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     else if(c.status==="scheduled") p = T.executeChange(raw.id);
     else if(c.status==="implementing") p = T.updateChange(raw.id, {status:"implemented"});
     else return;
-    p.then(function(){ return apiLoad().catch(function(){ pendingRefreshError = true; }); }).then(function(){
+    window.NullBusy.run(btn, p.then(function(){ return apiLoad().catch(function(){ pendingRefreshError = true; }); }).then(function(){
       var now = changes.filter(function(x){ return x.ref===c.ref; })[0];
       if(now && now.status === "pending_approval" && c.status === "pending_approval"){
         toast(c.ref + " approval recorded. It is still pending approval: " + (now.approvalsReceived || 0) + " of " + (now.approvalQuorum || 1) + ".");
       } else {
         toast(c.ref + " moved to " + STATUS_LABEL[now ? now.status : c.status] + ".");
       }
-    }).catch(function(err){ toast("Could not advance " + c.ref + ": " + T.errMessage(err)); });
+    }).catch(function(err){ toast("Could not advance " + c.ref + ": " + T.errMessage(err)); }));
   }
   /* Row-level reject / rollback: the same flows as the detail page,
      driven from the list without opening the record. */
@@ -838,10 +838,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         var T = window.NULLTickets;
         var raw = findRaw(ref);
         if(!raw){ toast("Could not find " + ref + " on the backend."); return; }
-        T.rejectChange(raw.id, comment).then(function(){ return apiLoad().catch(function(){ pendingRefreshError = true; }); }).then(function(){
-          closeModal(); render();
-          toast(ref + " rejected. It is back to draft.");
-        }).catch(function(err){ toast("Could not reject " + ref + ": " + T.errMessage(err)); });
+        window.NullBusy.run(document.getElementById("rj-save"),
+          T.rejectChange(raw.id, comment).then(function(){ return apiLoad().catch(function(){ pendingRefreshError = true; }); }).then(function(){
+            closeModal(); render();
+            toast(ref + " rejected. It is back to draft.");
+          }).catch(function(err){ toast("Could not reject " + ref + ": " + T.errMessage(err)); }));
         return;
       }
       if(!c.approvals) c.approvals = [];
@@ -856,7 +857,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       c.activity.push(["CAB approval rejected by " + meName() + ". Change back to Draft for rework." + (comment ? " Comment: " + comment : ""), meName(), "Just now", "approval"]);
       c.status = "draft";
       save(); closeModal(); render();
-      toast(ref + " rejected. It is back to draft.");
+      toast(ref + " rejected. It is back to draft. Saved in this browser only.");
     });
   }
   function doRollback(ref){
@@ -895,7 +896,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(!c.activity) c.activity = [];
       c.activity.push(["Change rolled back by " + meName() + "." + (reason ? " Reason: " + reason : ""), meName(), "Just now", "update"]);
       save(); closeModal(); render();
-      toast(ref + " rolled back.");
+      toast(ref + " rolled back. Saved in this browser only.");
     });
   }
   /* Row-level cancel: no confirmation dialog, matching the detail-page
@@ -903,23 +904,24 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
      status (the backend transition map allows cancelled from draft,
      pending_approval, approved, and scheduled); demo mode writes it to
      localStorage with an activity entry. */
-  function doCancel(ref){
+  function doCancel(ref, btn){
     var c = changes.filter(function(x){ return x.ref===ref; })[0];
     if(!c) return;
     if(apiMode){
       var T = window.NULLTickets;
       var raw = findRaw(ref);
       if(!raw){ toast("Could not find " + ref + " on the backend."); return; }
-      T.updateChange(raw.id, {status:"cancelled"}).then(function(){ return apiLoad().catch(function(){ pendingRefreshError = true; }); }).then(function(){
-        toast(ref + " cancelled.");
-      }).catch(function(err){ toast("Could not cancel " + ref + ": " + T.errMessage(err)); });
+      window.NullBusy.run(btn,
+        T.updateChange(raw.id, {status:"cancelled"}).then(function(){ return apiLoad().catch(function(){ pendingRefreshError = true; }); }).then(function(){
+          toast(ref + " cancelled.");
+        }).catch(function(err){ toast("Could not cancel " + ref + ": " + T.errMessage(err)); }));
       return;
     }
     c.status = "cancelled";
     if(!c.activity) c.activity = [];
     c.activity.push(["Change cancelled by " + meName() + ".", meName(), "Just now", "update"]);
     save(); render();
-    toast(ref + " cancelled.");
+    toast(ref + " cancelled. Saved in this browser only.");
   }
   document.getElementById("table-region").addEventListener("click", function(e){
     var b = e.target.closest("[data-reject]"); if(!b) return;
@@ -931,7 +933,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   });
   document.getElementById("table-region").addEventListener("click", function(e){
     var b = e.target.closest("[data-cancel]"); if(!b) return;
-    doCancel(b.getAttribute("data-cancel"));
+    doCancel(b.getAttribute("data-cancel"), b);
   });
   document.getElementById("table-region").addEventListener("click", function(e){
     if(e.target.closest("[data-advance]") || e.target.closest("[data-reject]") || e.target.closest("[data-rollback]") || e.target.closest("[data-cancel]")) return;
@@ -965,7 +967,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         '<div class="modal-head"><h2>New Change</h2><button type="button" id="modal-close" aria-label="Close dialog" style="font-size:22px;line-height:1;padding:4px 8px">×</button></div>'+
         '<form class="modal-body" id="change-form">'+
           '<label class="f-label"><span class="eyebrow">Title</span><input class="field" id="f-title" placeholder="e.g. Upgrade the shared printer firmware" /></label>'+
-          '<p class="form-err" id="f-error" hidden>Give the change a title first.</p>'+
+          '<p class="form-err" role="alert" id="f-error" hidden>Give the change a title first.</p>'+
           '<div class="grid2">'+
             '<label class="f-label"><span class="eyebrow">Risk</span><select class="field" id="f-risk"><option>Low</option><option selected>Normal</option><option>Medium</option><option>High</option></select></label>'+
             '<label class="f-label"><span class="eyebrow">Type</span><select class="field" id="f-type"><option selected>Normal</option><option>Standard</option><option>Emergency</option><option>Major</option></select></label>'+
@@ -975,7 +977,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           '<div class="f-label"><span class="eyebrow">Assigned approvers</span><div id="f-approvers"></div>'+
           '<p class="dim" id="f-approver-help" style="margin:4px 0 0;font-size:12.5px"></p></div>'+
           '<label class="f-label"><span class="eyebrow">Approval quorum</span><input class="field" id="f-quorum" type="number" min="1" step="1" value="1" /></label>'+
-          '<p class="form-err" id="f-approval-error" hidden></p>'+
+          '<p class="form-err" role="alert" id="f-approval-error" hidden></p>'+
           '<div class="modal-actions"><button type="button" class="btn-cancel" id="modal-cancel">Cancel</button>'+
           '<button type="submit" class="btn-primary">Create Change</button></div>'+
         '</form></div></div>';
@@ -1054,7 +1056,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         var riskMap = {Low:"low", Normal:"medium", Medium:"medium", High:"high"};
         var typeMap = {Normal:"normal", Standard:"standard", Emergency:"emergency", Major:"normal"};
         var whenVal = document.getElementById("f-when").value;
-        T.createChange({
+        window.NullBusy.run(e.target.querySelector('[type="submit"]'), T.createChange({
           title: title,
           risk: riskMap[document.getElementById("f-risk").value] || "medium",
           type: typeMap[document.getElementById("f-type").value] || "normal",
@@ -1066,8 +1068,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         }).then(function(created){
           activeTab = "all"; searchTerm = ""; var sEl = document.getElementById("search"); if (sEl) sEl.value = "";
           closeModal(); render();
-          toast(created.number + " created — Draft.");
-        }).catch(function(err){ toast("Could not create the change: " + T.errMessage(err)); });
+          toast(created.number + " created: Draft.");
+        }).catch(function(err){ toast("Could not create the change: " + T.errMessage(err)); }));
         return;
       }
       if(quorum > 1){
@@ -1097,7 +1099,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       save();
       activeTab = "all"; searchTerm = ""; var sEl = document.getElementById("search"); if (sEl) sEl.value = "";
       closeModal(); render();
-      toast(ref + " created — Pending Approval.");
+      toast(ref + " created: Pending Approval. Saved in this browser only.");
     });
   }
   document.getElementById("new-change").addEventListener("click", openModal);
@@ -1140,9 +1142,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     window.NULLTickets.initBell();
     apiMode = true;
     window.NULLTickets.me().then(function(me){ apiMyId = me.user_id; render(); }).catch(function(err){ toast("Your identity could not be loaded: " + window.NULLTickets.errMessage(err) + " Approval actions that depend on it may be missing."); });
-    var notes = document.querySelectorAll(".screen-note p");
-    if(notes.length > 1) notes[1].textContent = "Changes you add or advance here are stored in PostgreSQL.";
-    apiLoad().catch(function(err){ toast("Could not load live changes: " + window.NULLTickets.errMessage(err)); });
+    /* The live-storage note is set only after the first successful
+       load; before that the demo rows on screen must not sit under a
+       live label. */
+    apiLoad().then(function(){
+      var notes = document.querySelectorAll(".screen-note p");
+      if(notes.length > 1) notes[1].textContent = "Changes you add or advance here are stored in PostgreSQL.";
+    }).catch(function(err){ toast("Could not load live changes: " + window.NULLTickets.errMessage(err)); });
   }
   /* js/null-tickets.js loads after this script, so poll for it. */
   var apiBootTries = 0;

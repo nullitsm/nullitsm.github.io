@@ -546,19 +546,19 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <div id="platSigninForm">
             <label class="field">Work email<input id="platEmail" type="email" autocomplete="username" /></label>
             <label class="field">Password<input id="platPassword" type="password" autocomplete="current-password" /></label>
-            <p class="form-error" id="platSigninError" hidden></p>
+            <p class="form-error" id="platSigninError" hidden role="alert"></p>
             <button class="btn-primary" type="button" id="platSigninBtn">Sign in</button>
           </div>
           <div id="platMfaStep" hidden>
             <p>Enter the 6-digit code from your authenticator app.</p>
             <label class="field">Authenticator code<input id="platMfaCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" /></label>
-            <p class="form-error" id="platMfaError" hidden></p>
+            <p class="form-error" id="platMfaError" hidden role="alert"></p>
             <button class="btn-primary" type="button" id="platMfaVerifyBtn">Verify code</button>
           </div>
           <div id="platPwStep" hidden>
             <p>This account must set a new password before signing in.</p>
             <label class="field">New password<input id="platNewPassword" type="password" autocomplete="new-password" /></label>
-            <p class="form-error" id="platPwError" hidden></p>
+            <p class="form-error" id="platPwError" hidden role="alert"></p>
             <button class="btn-primary" type="button" id="platPwChangeBtn">Set new password</button>
           </div>
           <p class="signin-note">Platform sign-in is separate from organization sign-in. The platform session ends when this browser tab closes.</p>
@@ -691,7 +691,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             <label class="field">Administrator email<input id="pvAdminEmail" type="email" /></label>
             <label class="field">Administrator password (min 12 characters)<input id="pvAdminPassword" type="password" autocomplete="new-password" /></label>
             <label class="field">Plan<select class="sel" id="pvPlan"><option value="">Starter trial (14 days, default)</option><option value="starter">Starter &mdash; $0</option><option value="professional">Professional &mdash; $49/mo</option><option value="enterprise">Enterprise &mdash; Contact sales</option></select></label>
-            <p class="form-error" id="pvError" hidden></p>
+            <p class="form-error" id="pvError" hidden role="alert"></p>
             <div class="modal-actions">
               <button class="btn-primary" type="button" id="pvSubmit">Provision organization</button>
               <button class="btn-ghost" type="button" id="pvCancel">Cancel</button>
@@ -832,7 +832,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var pct=(x.seatsLimit!=null&&x.seatsLimit>0)?Math.round(x.seatsUsed/x.seatsLimit*100):0;
       var seatsLabel=(x.seatsLimit==null)?(x.seatsUsed+' · unlimited'):(x.seatsUsed+' / '+x.seatsLimit);
       var hot=pct>=80?" hot":"";
-      return '<tr data-row data-id="'+escHtml(x.id)+'">'
+      return '<tr data-row tabindex="0" data-id="'+escHtml(x.id)+'">'
         +'<td><b>'+escHtml(x.name)+'</b>'+(x.current?' <span class="badge">Current organization</span>':'')+'</td>'
         +'<td>'+escHtml(x.contact)+'<span class="sub-line mono">'+escHtml(x.email)+'</span></td>'
         +'<td>'+escHtml(x.plan)+'</td>'
@@ -911,6 +911,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     body.addEventListener('click',function(e){
       var tr=e.target&&e.target.closest?e.target.closest('tr[data-row]'):null;
       if(tr) openTenant(tr.getAttribute('data-id'));
+    });
+    body.addEventListener('keydown',function(e){
+      if(e.key!=='Enter' && e.key!==' ') return;
+      var tr=e.target&&e.target.closest?e.target.closest('tr[data-row]'):null;
+      if(tr){ e.preventDefault(); openTenant(tr.getAttribute('data-id')); }
     });
   }
   if(modal){
@@ -1505,10 +1510,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(note) note.textContent = pu && pu.email
         ? ('Platform admin view — signed in as ' + pu.email + '.')
         : 'Platform admin view.';
-      var hp = document.getElementById('headDataPill');
-      if(hp) hp.textContent = 'Live platform data';
-      var dn3 = document.getElementById('demoNote');
-      if(dn3) dn3.textContent = 'Live data from the NULL platform backend. No tenant data is stored in this browser.';
+      /* Live pill and note are set only after the first successful
+         directory load below; demo tenants must not sit under a
+         live label on failure. */
       var thc = document.getElementById('thContact');
       if(thc) thc.textContent = 'Users';
       var thh = document.getElementById('thHealth');
@@ -1518,7 +1522,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       wireApiModalActions();
       wireProvisionModal();
       wireSearchServer();
-      apiLoadDirectory('').catch(function(err){
+      apiLoadDirectory('').then(function(){
+        var hp = document.getElementById('headDataPill');
+        if(hp) hp.textContent = 'Live platform data';
+        var dn3 = document.getElementById('demoNote');
+        if(dn3) dn3.textContent = 'Live data from the NULL platform backend. No tenant data is stored in this browser.';
+      }).catch(function(err){
         show('Could not load tenants: ' + T.errMessage(err));
       });
     });

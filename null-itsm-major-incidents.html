@@ -730,10 +730,23 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     openModal("confirmModal");
   }
   $("confirmSave").addEventListener("click", function () {
+    /* Double-submit guard: the modal stays open with the confirm
+       button disabled until the action settles, so the confirm
+       cannot be reopened or re-clicked mid-request. */
+    var btn = $("confirmSave");
+    if (btn.disabled) return;
     var fn = pendingConfirm;
     pendingConfirm = null;
-    closeModal("confirmModal");
-    if (fn) fn();
+    if (!fn) { closeModal("confirmModal"); return; }
+    btn.disabled = true;
+    var settle = function () {
+      btn.disabled = false;
+      closeModal("confirmModal");
+    };
+    var result;
+    try { result = fn(); } catch (e) { settle(); throw e; }
+    if (result && typeof result.then === "function") result.then(settle, settle);
+    else settle();
   });
   document.querySelectorAll("[data-close]").forEach(function (btn) {
     btn.addEventListener("click", function () { closeModal(btn.getAttribute("data-close")); });
@@ -806,18 +819,18 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     };
     if (editingId) {
       body.status = $("incStatus").value;
-      NT.updateMajorIncident(editingId, body).then(function () {
+      window.NullBusy.run($("incSave"), NT.updateMajorIncident(editingId, body).then(function () {
         closeModal("incidentModal");
         return afterWrite("Major incident updated.");
-      }).catch(writeFailed("save the incident"));
+      }).catch(writeFailed("save the incident")));
     } else {
       if (!$("incTicket").value) { show("Choose a source ticket first."); return; }
       body.ticket_id = $("incTicket").value;
-      NT.declareMajorIncident(body).then(function (inc) {
+      window.NullBusy.run($("incSave"), NT.declareMajorIncident(body).then(function (inc) {
         closeModal("incidentModal");
         selectedId = inc.id;
         return afterWrite("Major incident declared.");
-      }).catch(writeFailed("declare the incident"));
+      }).catch(writeFailed("declare the incident")));
     }
   });
 
@@ -852,12 +865,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     if (!guardManage() || !selectedId) return;
     var body = $("noteBody").value.trim();
     if (!body) { show("Write the note first."); return; }
-    window.NULLTickets.createMajorIncidentNote(selectedId, body, $("noteInternal").checked)
+    window.NullBusy.run($("noteSave"), window.NULLTickets.createMajorIncidentNote(selectedId, body, $("noteInternal").checked)
       .then(function () {
         $("noteBody").value = "";
         show("Coordination note added.");
         return loadDetail(selectedId);
-      }).catch(writeFailed("add the note"));
+      }).catch(writeFailed("add the note")));
   });
   $("attachmentSave").addEventListener("click", function () {
     if (!guardManage() || !selectedId) return;
@@ -867,7 +880,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var reader = new FileReader();
     reader.onload = function () {
       var base64 = String(reader.result || "").split(",")[1] || "";
-      window.NULLTickets.createMajorIncidentAttachment(selectedId, {
+      window.NullBusy.run($("attachmentSave"), window.NULLTickets.createMajorIncidentAttachment(selectedId, {
         filename: file.name,
         content_type: file.type || "application/octet-stream",
         size_bytes: file.size,
@@ -876,7 +889,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         $("attachmentFile").value = "";
         show("Attachment added.");
         return loadDetail(selectedId);
-      }).catch(writeFailed("attach the file"));
+      }).catch(writeFailed("attach the file")));
     };
     reader.onerror = function () { show("Could not read that file."); };
     reader.readAsDataURL(file);
@@ -888,11 +901,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var value = $("linkTarget").value;
     if (!value) { show("Choose a record to link."); return; }
     var parts = value.split(":");
-    window.NULLTickets.createLink("major_incident", selectedId, parts[0], parts.slice(1).join(":"), "relates_to")
+    window.NullBusy.run($("linkSave"), window.NULLTickets.createLink("major_incident", selectedId, parts[0], parts.slice(1).join(":"), "relates_to")
       .then(function () {
         show("Related record linked.");
         return loadDetail(selectedId);
-      }).catch(writeFailed("link the record"));
+      }).catch(writeFailed("link the record")));
   });
   document.querySelector("main").addEventListener("click", function (ev) {
     var btn = ev.target.closest("button");
@@ -905,9 +918,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     } else if (btn.hasAttribute("data-transition")) {
       if (!guardManage() || !selectedId) return;
       var st = btn.getAttribute("data-transition");
-      NT.updateMajorIncident(selectedId, { status: st }).then(function () {
+      window.NullBusy.run(btn, NT.updateMajorIncident(selectedId, { status: st }).then(function () {
         return afterWrite("Major incident moved to " + (STATUS_LABEL[st] || st) + ".");
-      }).catch(writeFailed("update the incident status"));
+      }).catch(writeFailed("update the incident status")));
     } else if (btn.hasAttribute("data-download-attachment")) {
       if (!apiMode || !selectedId) { show("Sign in with your NULL account to download attachments. The demo view is read-only."); return; }
       btn.disabled = true;
@@ -925,17 +938,17 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         'Delete "' + attName + '" permanently? The stored file and its attachment record are removed and cannot be recovered. The audit entry remains.',
         "Delete attachment",
         function () {
-          NT.deleteMajorIncidentAttachment(selectedId, attId).then(function () {
+          return window.NullBusy.run(btn, NT.deleteMajorIncidentAttachment(selectedId, attId).then(function () {
             show("Attachment deleted: " + attName);
             return loadDetail(selectedId);
-          }).catch(writeFailed("delete the attachment"));
+          }).catch(writeFailed("delete the attachment")));
         });
     } else if (btn.hasAttribute("data-unlink")) {
       if (!canLink) { show("Your role cannot remove related-record links."); return; }
-      NT.deleteLink(btn.getAttribute("data-unlink")).then(function () {
+      window.NullBusy.run(btn, NT.deleteLink(btn.getAttribute("data-unlink")).then(function () {
         show("Related record unlinked.");
         return loadDetail(selectedId);
-      }).catch(writeFailed("unlink the record"));
+      }).catch(writeFailed("unlink the record")));
     }
   });
 

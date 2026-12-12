@@ -1078,10 +1078,23 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     openModal("confirmModal");
   }
   $("confirmSave").addEventListener("click", function () {
+    /* Double-submit guard: the modal stays open with the confirm
+       button disabled until the action settles, so the confirm
+       cannot be reopened or re-clicked mid-request. */
+    var btn = $("confirmSave");
+    if (btn.disabled) return;
     var fn = pendingConfirm;
     pendingConfirm = null;
-    closeModal("confirmModal");
-    if (fn) fn();
+    if (!fn) { closeModal("confirmModal"); return; }
+    btn.disabled = true;
+    var settle = function () {
+      btn.disabled = false;
+      closeModal("confirmModal");
+    };
+    var result;
+    try { result = fn(); } catch (e) { settle(); throw e; }
+    if (result && typeof result.then === "function") result.then(settle, settle);
+    else settle();
   });
 
   /* ---- template dialog ---- */
@@ -1135,7 +1148,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   /* ---- custom form values editor ---- */
   function customValueInputHtml(entryIndex, field, value) {
     var id = "tpCv" + entryIndex + "_" + field.key;
-    var attrs = ' id="' + esc(id) + '" data-cv-key="' + esc(field.key) +
+    var attrs = ' id="' + esc(id) + '" aria-label="' + esc(field.label) + '" data-cv-key="' + esc(field.key) +
       '" data-cv-type="' + esc(field.field_type) + '"';
     if (field.field_type === "select") {
       return '<select class="field"' + attrs + '><option value="">Not set</option>' +
@@ -1205,7 +1218,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         ? (form.fields || []).slice().sort(function (a, b) {
             return (a.position || 0) - (b.position || 0);
           }).map(function (field) {
-            return '<div class="form-field"><label>' + esc(field.label) +
+            return '<div class="form-field"><label for="tpCv' + index + '_' + esc(field.key) + '">' + esc(field.label) +
               (field.required ? " (required on the form)" : "") + "</label>" +
               customValueInputHtml(index, field, entry.values ? entry.values[field.key] : null) +
               "</div>";
@@ -1218,7 +1231,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       }
       return '<div class="editor-row" data-cv-index="' + index + '"><div class="editor-grid">' +
         '<div class="form-field"><label>Form</label>' +
-        '<select class="field" data-cv-form>' + options +
+        '<select class="field" data-cv-form aria-label="Custom values form">' + options +
         (data.forms.truncated
           ? '<option disabled>More forms exist than this picker loads (first ' +
             data.forms.length + " of " + data.forms.totalCount + ").</option>"
@@ -1372,11 +1385,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     };
     var NT = window.NULLTickets;
     var job = editingTemplateId ? NT.updateTemplate(editingTemplateId, body) : NT.createTemplate(body);
-    job.then(function (t) {
+    window.NullBusy.run($("tpSave"), job.then(function (t) {
       closeModal("templateModal");
       selectedTemplateId = t.id;
       return afterWrite(editingTemplateId ? "Template updated." : "Template created.");
-    }).catch(writeFailed("save the template"));
+    }).catch(writeFailed("save the template")));
   });
 
   /* ---- recurring dialog ---- */
@@ -1429,10 +1442,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       : NT.createRecurring({
           template_id: $("rcTemplate").value, schedule: schedule, is_active: $("rcActive").checked
         });
-    job.then(function () {
+    window.NullBusy.run($("rcSave"), job.then(function () {
       closeModal("recurringModal");
       return afterWrite(editingRecurringId ? "Schedule updated." : "Schedule created.");
-    }).catch(writeFailed("save the schedule"));
+    }).catch(writeFailed("save the schedule")));
   });
 
   /* ---- survey dialog ---- */
@@ -1554,11 +1567,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     };
     var NT = window.NULLTickets;
     var job = editingSurveyId ? NT.updateSurvey(editingSurveyId, body) : NT.createSurvey(body);
-    job.then(function (s) {
+    window.NullBusy.run($("svSave"), job.then(function (s) {
       closeModal("surveyModal");
       selectedSurveyId = s.id;
       return afterWrite(editingSurveyId ? "Survey updated." : "Survey created.");
-    }).catch(writeFailed("save the survey"));
+    }).catch(writeFailed("save the survey")));
   });
 
   /* ---- page wiring ---- */
@@ -1632,7 +1645,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           : "."),
         "Create ticket",
         function () {
-          NT.applyTemplate(id).then(function (ticket) {
+          return window.NullBusy.run(btn, NT.applyTemplate(id).then(function (ticket) {
             var outcome = ticket.custom_fields || {};
             var applied = (outcome.applied || []).length;
             var skipped = (outcome.skipped || []).length;
@@ -1644,7 +1657,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
             if (missing) msg += " " + missing + " required field" +
               (missing === 1 ? " was" : "s were") + " left blank.";
             return afterWrite(msg);
-          }).catch(writeFailed("create the ticket"));
+          }).catch(writeFailed("create the ticket")));
         });
     } else if (btn.hasAttribute("data-delete-template")) {
       if (!guardTplManage()) return;
@@ -1656,10 +1669,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         " recurring schedules are deleted too and stop generating. Tickets already created stay. The audit record remains.",
         "Delete template",
         function () {
-          NT.deleteTemplate(id).then(function () {
+          return window.NullBusy.run(btn, NT.deleteTemplate(id).then(function () {
             if (selectedTemplateId === id) selectedTemplateId = null;
             return afterWrite("Template deleted.");
-          }).catch(writeFailed("delete the template"));
+          }).catch(writeFailed("delete the template")));
         });
     } else if (btn.hasAttribute("data-add-recurring")) {
       openRecurringDialog(null, btn.getAttribute("data-add-recurring"));
@@ -1675,14 +1688,14 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           "? It stops generating tickets until enabled again. Tickets already created stay.",
           "Disable schedule",
           function () {
-            NT.updateRecurring(r.id, { is_active: false }).then(function () {
+            return window.NullBusy.run(btn, NT.updateRecurring(r.id, { is_active: false }).then(function () {
               return afterWrite("Schedule disabled.");
-            }).catch(writeFailed("disable the schedule"));
+            }).catch(writeFailed("disable the schedule")));
           });
       } else {
-        NT.updateRecurring(r.id, { is_active: true }).then(function () {
+        window.NullBusy.run(btn, NT.updateRecurring(r.id, { is_active: true }).then(function () {
           return afterWrite("Schedule enabled. Next run is computed from now.");
-        }).catch(writeFailed("enable the schedule"));
+        }).catch(writeFailed("enable the schedule")));
       }
     } else if (btn.hasAttribute("data-delete-recurring")) {
       if (!guardTplManage()) return;
@@ -1693,9 +1706,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         " permanently? It stops generating tickets. The template and tickets already created stay.",
         "Delete schedule",
         function () {
-          NT.deleteRecurring(dr.id).then(function () {
+          return window.NullBusy.run(btn, NT.deleteRecurring(dr.id).then(function () {
             return afterWrite("Schedule deleted.");
-          }).catch(writeFailed("delete the schedule"));
+          }).catch(writeFailed("delete the schedule")));
         });
     } else if (btn.hasAttribute("data-view-survey")) {
       selectSurvey(btn.getAttribute("data-view-survey"), true);
@@ -1711,10 +1724,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         " responses are deleted too. The audit record remains.",
         "Delete survey",
         function () {
-          NT.deleteSurvey(id).then(function () {
+          return window.NullBusy.run(btn, NT.deleteSurvey(id).then(function () {
             if (selectedSurveyId === id) selectedSurveyId = null;
             return afterWrite("Survey deleted.");
-          }).catch(writeFailed("delete the survey"));
+          }).catch(writeFailed("delete the survey")));
         });
     } else if (btn.hasAttribute("data-submit-response")) {
       var s = surveyById(btn.getAttribute("data-submit-response"));
@@ -1737,11 +1750,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         answers["q" + (i + 1)] = q.type === "rating" ? Number(value) : value;
       });
       if (problem) { show(problem); return; }
-      NT.submitSurveyResponse(s.id, {
+      window.NullBusy.run(btn, NT.submitSurveyResponse(s.id, {
         target_type: s.target_type, target_id: target.value, answers: answers
       }).then(function () {
         return afterWrite("Response submitted. Thank you.");
-      }).catch(writeFailed("submit the response"));
+      }).catch(writeFailed("submit the response")));
     }
   });
 

@@ -736,10 +736,23 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     openModal("confirmModal");
   }
   $("confirmSave").addEventListener("click", function () {
+    /* Double-submit guard: the modal stays open with the confirm
+       button disabled until the action settles, so the confirm
+       cannot be reopened or re-clicked mid-request. */
+    var btn = $("confirmSave");
+    if (btn.disabled) return;
     var fn = pendingConfirm;
     pendingConfirm = null;
-    closeModal("confirmModal");
-    if (fn) fn();
+    if (!fn) { closeModal("confirmModal"); return; }
+    btn.disabled = true;
+    var settle = function () {
+      btn.disabled = false;
+      closeModal("confirmModal");
+    };
+    var result;
+    try { result = fn(); } catch (e) { settle(); throw e; }
+    if (result && typeof result.then === "function") result.then(settle, settle);
+    else settle();
   });
 
   function directoryOptions(selectedId) {
@@ -852,12 +865,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var call = editingId
       ? NT.updateOnCallSchedule(editingId, body)
       : NT.createOnCallSchedule(body);
-    call.then(function (saved) {
+    window.NullBusy.run($("ocSave"), call.then(function (saved) {
       closeModal("scheduleModal");
       selectedId = saved.id;
       detail = null;
       return afterWrite(editingId ? "Schedule saved." : "Schedule created.");
-    }).catch(writeFailed("save the schedule"));
+    }).catch(writeFailed("save the schedule")));
   });
 
   function openOverrideDialog(override) {
@@ -888,11 +901,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var call = editingOverrideId
       ? NT.updateOnCallOverride(selectedId, editingOverrideId, body)
       : NT.createOnCallOverride(selectedId, body);
-    call.then(function () {
+    window.NullBusy.run($("ovSave"), call.then(function () {
       closeModal("overrideModal");
       detail = null;
       return afterWrite(editingOverrideId ? "Override saved." : "Override created.");
-    }).catch(writeFailed("save the override"));
+    }).catch(writeFailed("save the override")));
   });
 
   $("ocNew").addEventListener("click", function () { openScheduleDialog(null); });
@@ -958,9 +971,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           : s.name + " will resolve a current holder from its rotation and overrides again.",
         turningOff ? "Deactivate" : "Activate",
         function () {
-          NT.updateOnCallSchedule(s.id, { is_active: !s.is_active })
+          return window.NullBusy.run(btn, NT.updateOnCallSchedule(s.id, { is_active: !s.is_active })
             .then(function () { return afterWrite(turningOff ? "Schedule deactivated." : "Schedule activated."); })
-            .catch(writeFailed("update the schedule"));
+            .catch(writeFailed("update the schedule")));
         });
     } else if (deleteId) {
       if (!guardManage()) return;
@@ -971,10 +984,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         "Delete " + ds.name + "? Its rotation members and overrides are deleted with it. The audit record remains. This cannot be undone here.",
         "Delete schedule",
         function () {
-          NT.deleteOnCallSchedule(ds.id).then(function () {
+          return window.NullBusy.run(btn, NT.deleteOnCallSchedule(ds.id).then(function () {
             if (selectedId === ds.id) { selectedId = null; detail = null; }
             return afterWrite("Schedule deleted.");
-          }).catch(writeFailed("delete the schedule"));
+          }).catch(writeFailed("delete the schedule")));
         });
     } else if (btn.getAttribute("data-new-override")) {
       openOverrideDialog(null);
@@ -990,10 +1003,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         "Delete this override? The rotation holder covers that window again. The audit record remains.",
         "Delete override",
         function () {
-          NT.deleteOnCallOverride(selectedId, deleteOverrideId).then(function () {
+          return window.NullBusy.run(btn, NT.deleteOnCallOverride(selectedId, deleteOverrideId).then(function () {
             detail = null;
             return afterWrite("Override deleted.");
-          }).catch(writeFailed("delete the override"));
+          }).catch(writeFailed("delete the override")));
         });
     }
   });

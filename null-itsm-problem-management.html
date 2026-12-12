@@ -511,10 +511,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <section class="card" aria-label="Quick actions">
           <div class="card-head"><h3>Quick Actions</h3></div>
           <div class="qa-list">
-            <button class="qa" type="button" id="new-problem"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>New Problem Record<span class="arrow">&rarr;</span></button>
-            <a class="qa" href="#known-errors"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v17H5z"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg></span>View Known Errors<span class="arrow">&rarr;</span></a>
-            <button class="qa" type="button" id="qaRca"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V13M12 16.4v.1"/></svg></span>Root Cause Analysis<span class="arrow">&rarr;</span></button>
-            <a class="qa" href="null-itsm-reporting.html"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v15.5h16"/><path d="M8.5 15.5v-4M12.5 15.5v-7M16.5 15.5v-5.5"/></svg></span>Problem Reports<span class="arrow">&rarr;</span></a>
+            <button class="qa" type="button" id="new-problem"><span class="q-ico"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>New Problem Record<span class="arrow">&rarr;</span></button>
+            <a class="qa" href="#known-errors"><span class="q-ico"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v17H5z"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg></span>View Known Errors<span class="arrow">&rarr;</span></a>
+            <button class="qa" type="button" id="qaRca"><span class="q-ico"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V13M12 16.4v.1"/></svg></span>Root Cause Analysis<span class="arrow">&rarr;</span></button>
+            <a class="qa" href="null-itsm-reporting.html"><span class="q-ico"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v15.5h16"/><path d="M8.5 15.5v-4M12.5 15.5v-7M16.5 15.5v-5.5"/></svg></span>Problem Reports<span class="arrow">&rarr;</span></a>
           </div>
         </section>
       </div>
@@ -675,12 +675,24 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:22px">No known errors recorded yet.</td></tr>';
       }
       ke.querySelectorAll("tr[data-ke]").forEach(function(tr){
+        tr.setAttribute("tabindex", "0");
         tr.addEventListener("click", function(){ openKeDialog(tr.getAttribute("data-ke")); });
+        tr.addEventListener("keydown", function(ev){
+          if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); openKeDialog(tr.getAttribute("data-ke")); }
+        });
       });
       ke.querySelectorAll("tr[data-ke-problem]").forEach(function(tr){
+        tr.setAttribute("tabindex", "0");
         tr.addEventListener("click", function(){
           window.location.href = 'null-itsm-ticket-detail.html?type=problem&id=' +
             encodeURIComponent(tr.getAttribute("data-ke-problem"));
+        });
+        tr.addEventListener("keydown", function(ev){
+          if(ev.key === "Enter" || ev.key === " "){
+            ev.preventDefault();
+            window.location.href = 'null-itsm-ticket-detail.html?type=problem&id=' +
+              encodeURIComponent(tr.getAttribute("data-ke-problem"));
+          }
         });
       });
     }
@@ -730,8 +742,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; applyFilter(); });
   function bindRowClicks(){
     rows.forEach(function(r){
+      /* Keyboard path: rows are focusable and Enter/Space opens the
+         problem, matching the click behavior. */
+      r.setAttribute('tabindex', '0');
       r.addEventListener('click',function(){
         window.location.href = 'null-itsm-ticket-detail.html?type=problem&id=' + encodeURIComponent(r.getAttribute('data-id'));
+      });
+      r.addEventListener('keydown',function(ev){
+        if(ev.key === 'Enter' || ev.key === ' '){
+          ev.preventDefault();
+          window.location.href = 'null-itsm-ticket-detail.html?type=problem&id=' + encodeURIComponent(r.getAttribute('data-id'));
+        }
       });
     });
   }
@@ -782,7 +803,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         '<div class="modal-head"><h2>New Problem</h2><button type="button" id="modal-close" aria-label="Close dialog" style="font-size:22px;line-height:1;padding:4px 8px">×</button></div>' +
         '<form class="modal-body" id="problem-form">' +
           '<label class="f-label"><span class="eyebrow">Title</span><input class="field" id="f-title" placeholder="e.g. VPN drops every hour" /></label>' +
-          '<p class="form-err" id="f-error" hidden>Give the problem a title first.</p>' +
+          '<p class="form-err" role="alert" id="f-error" hidden>Give the problem a title first.</p>' +
           '<label class="f-label"><span class="eyebrow">Description</span><textarea class="field" id="f-desc" placeholder="What is happening, and who is affected?"></textarea></label>' +
           '<label class="f-label"><span class="eyebrow">Priority</span><select class="field" id="f-pri"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select></label>' +
           '<label class="f-label"><span class="eyebrow">Root cause</span><textarea class="field" id="f-cause" placeholder="Leave blank until the cause is known"></textarea></label>' +
@@ -804,14 +825,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var work = document.getElementById("f-work").value.trim();
       if(apiMode){
         var T = window.NULLTickets;
-        T.createProblem({ title:title, description:desc, priority:priLabel.toLowerCase(), root_cause:cause || null, workaround:work || null }).then(function(created){
+        window.NullBusy.run(e.target.querySelector('[type="submit"]'),
+          T.createProblem({ title:title, description:desc, priority:priLabel.toLowerCase(), root_cause:cause || null, workaround:work || null }).then(function(created){
           return apiReload().then(function(){ return { created: created, refreshed: true }; },
             function(){ return { created: created, refreshed: false }; });
         }).then(function(res){
           closeModal();
           show(res.created.number + " created: Open." +
             (res.refreshed ? "" : " The list could not be refreshed and may be out of date."));
-        }).catch(function(err){ show("Could not create the problem: " + T.errMessage(err)); });
+        }).catch(function(err){ show("Could not create the problem: " + T.errMessage(err)); }));
         return;
       }
       var num = nextProblemNumber();
@@ -825,7 +847,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       renderProblems();
       refreshRows();
       closeModal();
-      show(num + " created: Investigating.");
+      show(num + " created: Investigating. Saved in this browser only.");
     });
   }
   document.getElementById("new-problem").addEventListener("click", openProblemDialog);
@@ -857,8 +879,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             '<label class="f-label"><span class="eyebrow">Status</span><select class="field" id="f-status"><option value="active"' + (statusVal === "active" ? ' selected' : '') + '>Active</option><option value="resolved"' + (statusVal === "resolved" ? ' selected' : '') + '>Resolved</option></select></label>' +
           '</div>' +
           '<label class="f-label"><span class="eyebrow">Title</span><input class="field" id="f-title" placeholder="e.g. VPN gateway bug" value="' + escHtml(titleVal) + '" /></label>' +
-          '<p class="form-err" id="f-error" hidden>Give the known error a title first.</p>' +
-          '<p class="form-err" id="f-code-error" hidden>Give the known error a code first.</p>' +
+          '<p class="form-err" role="alert" id="f-error" hidden>Give the known error a title first.</p>' +
+          '<p class="form-err" role="alert" id="f-code-error" hidden>Give the known error a code first.</p>' +
           '<label class="f-label"><span class="eyebrow">Description</span><textarea class="field" id="f-desc" placeholder="What is the known cause?">' + escHtml(descVal) + '</textarea></label>' +
           '<label class="f-label"><span class="eyebrow">Workaround</span><textarea class="field" id="f-work" placeholder="The standing fix while the cause is addressed">' + escHtml(workVal) + '</textarea></label>' +
           '<label class="f-label"><span class="eyebrow">Related problem</span><select class="field" id="f-problem">' + problemOptions(linkedVal) + '</select></label>' +
@@ -902,7 +924,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
               return created;
             });
         }
-        done.then(function(saved){
+        window.NullBusy.run(e.target.querySelector('[type="submit"]'), done.then(function(saved){
             return apiReload().then(function(){ return { saved: saved, refreshed: true }; },
               function(){ return { saved: saved, refreshed: false }; });
           })
@@ -911,7 +933,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             show((isEdit ? res.saved.code + " updated." : res.saved.code + (probVal ? " recorded and linked." : " recorded.")) +
               (res.refreshed ? "" : " The list could not be refreshed and may be out of date."));
           })
-          .catch(function(err){ show("Could not save the known error: " + T.errMessage(err)); });
+          .catch(function(err){ show("Could not save the known error: " + T.errMessage(err)); }));
         return;
       }
       if(isEdit){
@@ -926,7 +948,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         renderProblems();
         refreshRows();
         closeModal();
-        show(code + " updated.");
+        show(code + " updated. Saved in this browser only.");
         return;
       }
       knownErrors.unshift({ code:code, title:title, description:desc, workaround:work, status:status, problemId: probVal || "" });
@@ -938,7 +960,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       renderProblems();
       refreshRows();
       closeModal();
-      show(code + (probVal ? " recorded and linked." : " recorded."));
+      show(code + (probVal ? " recorded and linked." : " recorded.") + " Saved in this browser only.");
     });
   }
   document.getElementById("new-ke").addEventListener("click", function(){ openKeDialog(null); });
@@ -984,17 +1006,20 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         }
       });
     }
-    document.querySelectorAll('.head-meta .pill').forEach(function(el){
-      if(el.textContent.indexOf('Stored in this browser only') !== -1) el.textContent = 'Live data, stored in PostgreSQL';
-    });
-    document.querySelectorAll('.demo-note').forEach(function(el){
-      if(el.textContent.indexOf('Problem records are stored in this browser only') !== -1) el.textContent = 'Problem records are stored in PostgreSQL.';
-      else if(el.textContent.indexOf('Known errors appear here when a problem is recorded as a known error') !== -1) el.textContent = 'Known errors are documented root causes with workarounds, stored in PostgreSQL.';
-    });
+    /* Live labels are applied only after the first successful load;
+       demo rows must not sit under a live label on failure. */
     window.NULLTickets.me().then(function(){
       return window.NULLTickets.ensureDirectory();
     }).then(function(){
       return apiReload();
+    }).then(function(){
+      document.querySelectorAll('.head-meta .pill').forEach(function(el){
+        if(el.textContent.indexOf('Stored in this browser only') !== -1) el.textContent = 'Live data, stored in PostgreSQL';
+      });
+      document.querySelectorAll('.demo-note').forEach(function(el){
+        if(el.textContent.indexOf('Problem records are stored in this browser only') !== -1) el.textContent = 'Problem records are stored in PostgreSQL.';
+        else if(el.textContent.indexOf('Known errors appear here when a problem is recorded as a known error') !== -1) el.textContent = 'Known errors are documented root causes with workarounds, stored in PostgreSQL.';
+      });
     }).catch(function(err){
       show('Could not load live problems: ' + window.NULLTickets.errMessage(err));
     });

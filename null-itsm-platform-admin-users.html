@@ -845,7 +845,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         var idx = admins.indexOf(a);
         var elevated = a.elevatedUntilTs && a.elevatedUntilTs > Date.now()
           ? ' <span class="pa-badge purple">Elevated until ' + esc(a.elevatedUntil) + '</span>' : "";
-        return '<tr data-idx="' + idx + '">' +
+        return '<tr tabindex="0" data-idx="' + idx + '">' +
           '<td data-label="Name"><b>' + esc(a.name) + '</b>' + elevated + '</td>' +
           '<td data-label="Username" class="mono">' + esc(a.username) + '</td>' +
           '<td data-label="Email">' + esc(a.email) + '</td>' +
@@ -855,7 +855,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           '<td data-label="Account Status">' + statusBadge(a.status) + '</td>' +
           '<td data-label="Last Login">' + esc(a.lastLogin || "—") + '</td>' +
           '<td data-label="Last Privileged Action">' + esc(a.lastAction || "—") + '</td>' +
-          '<td data-label=""><div class="u-rowmenu"><button type="button" class="mbtn" data-menu="' + idx + '" aria-label="Row actions" aria-haspopup="true">&#8943;</button>' +
+          '<td data-label=""><div class="u-rowmenu"><button type="button" class="mbtn" data-menu="' + idx + '" aria-label="Row actions for ' + esc(a.name) + '" aria-haspopup="true" aria-expanded="false">&#8943;</button>' +
           '<div class="u-menu" data-menu-panel="' + idx + '" hidden>' +
           '<button type="button" data-view="' + idx + '">View details</button>' +
           '<button type="button" data-mfa="' + idx + '">Require MFA re-enrollment</button>' +
@@ -932,6 +932,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     panel.style.left = Math.max(8, r.right - w) + "px";
   }
   function closeMenus(){
+    document.querySelectorAll("[data-menu],[data-rolemenu]").forEach(function(b){
+      b.setAttribute("aria-expanded", "false");
+    });
     document.querySelectorAll(".u-menu").forEach(function(m){
       m.hidden = true;
       m.style.position = ""; m.style.top = ""; m.style.left = ""; m.style.right = ""; m.style.zIndex = "";
@@ -953,7 +956,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     save(); renderAdmins();
     if(detailIdx === idx) renderDetail();
     platformAudit(verb, a.name + " (" + a.username + ")", "Account status set to " + status + ".");
-    toast(a.name + " is now " + status + ".");
+    toast(a.name + " is now " + status + ". Saved in this browser only; no server account was changed.");
   }
   function requireMfa(idx){
     var a = admins[idx];
@@ -963,7 +966,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     save(); renderAdmins();
     if(detailIdx === idx) renderDetail();
     platformAudit("Required MFA re-enrollment", a.name + " (" + a.username + ")", "MFA re-enrollment required for this platform administrator.");
-    toast("MFA re-enrollment required for " + a.name + ".");
+    toast("MFA re-enrollment marked required for " + a.name + ". Saved in this browser only; no server account was changed.");
   }
   function revokeSessions(idx){
     var a = admins[idx];
@@ -973,7 +976,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     save(); renderAdmins();
     if(detailIdx === idx) renderDetail();
     platformAudit("Revoked sessions", a.name + " (" + a.username + ")", "All active sessions revoked at " + a.sessionsRevokedAt + ".");
-    toast("Sessions revoked for " + a.name + ".");
+    toast("Sessions marked revoked for " + a.name + ". Saved in this browser only; no server account was changed.");
   }
   function bindRowEvents(){
     document.querySelectorAll("#adminsBody [data-menu]").forEach(function(b){
@@ -983,6 +986,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         var wasHidden = panel.hidden;
         closeMenus();
         panel.hidden = !wasHidden;
+        b.setAttribute("aria-expanded", String(!panel.hidden));
         if (!panel.hidden) placeMenu(b, panel);
       });
     });
@@ -1008,6 +1012,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       b.addEventListener("click", function(){ closeMenus(); setStatus(parseInt(b.getAttribute("data-reactivate"), 10), "Active", "Reactivated account"); });
     });
     document.querySelectorAll("#adminsBody tr[data-idx]").forEach(function(tr){
+      tr.addEventListener("keydown", function(e){
+        if(e.key === "Enter" || e.key === " "){
+          if(e.target.closest("button,select,input,a")) return;
+          e.preventDefault();
+          openDetail(parseInt(tr.getAttribute("data-idx"), 10));
+        }
+      });
       tr.addEventListener("click", function(e){
         if(e.target.closest(".u-rowmenu") || e.target.closest("button")) return;
         openDetail(parseInt(tr.getAttribute("data-idx"), 10));
@@ -1041,7 +1052,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       : '<button type="button" class="btn-primary" id="dReactivate">Reactivate</button>';
     $("dBody").innerHTML =
       '<dl class="pa-detail">' +
-      '<dt>Platform Role</dt><dd><select id="dRole" style="width:100%;height:38px;border:1px solid var(--line2);border-radius:6px;padding:0 10px;font:inherit;font-size:13.5px;background:#fff">' + roleOpts + '</select><div style="font-size:12px;color:var(--muted);margin-top:4px">Platform roles only — organization roles are managed in Organization Administration.</div></dd>' +
+      '<dt>Platform Role</dt><dd><select id="dRole" aria-label="Platform role" style="width:100%;height:38px;border:1px solid var(--line2);border-radius:6px;padding:0 10px;font:inherit;font-size:13.5px;background:#fff">' + roleOpts + '</select><div style="font-size:12px;color:var(--muted);margin-top:4px">Platform roles only — organization roles are managed in Organization Administration.</div></dd>' +
       '<dt>MFA</dt><dd>' + mfaCell(a) + ' <button type="button" class="btn-ghost" id="dMfa" style="height:30px;margin-left:6px">Require MFA re-enrollment</button></dd>' +
       '<dt>Auth Status</dt><dd>' + esc(a.auth) + '</dd>' +
       '<dt>Account Status</dt><dd>' + statusBadge(a.status) + '</dd>' +
@@ -1066,7 +1077,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       a.lastAction = "Platform role changed to " + v;
       save(); renderAdmins(); renderRoles(); renderDetail();
       platformAudit("Changed platform role", a.name + " (" + a.username + ")", "Platform role changed from " + prev + " to " + v + ".");
-      toast(a.name + " is now " + v + ".");
+      toast(a.name + " is now " + v + ". Saved in this browser only; no server account was changed.");
     });
     $("dMfa").addEventListener("click", function(){ requireMfa(detailIdx); });
     $("dRevoke").addEventListener("click", function(){ revokeSessions(detailIdx); });
@@ -1085,14 +1096,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       a.lastAction = "Temporary elevated access granted (" + permLabel(perm) + ")";
       save(); renderAdmins(); renderDetail();
       platformAudit("Granted temporary elevated access", a.name + " (" + a.username + ")", permLabel(perm) + " (" + perm + ") for " + hrs + " hour(s), until " + a.elevatedUntil + ".");
-      toast("Elevated access granted until " + a.elevatedUntil + ".");
+      toast("Elevated access recorded until " + a.elevatedUntil + ". Saved in this browser only; no server account was changed.");
     });
     $("dReview").addEventListener("click", function(){
       a.lastReview = fmtNow(new Date());
       a.lastAction = "Permission review recorded";
       save(); renderAdmins(); renderDetail();
       platformAudit("Recorded permission review", a.name + " (" + a.username + ")", "Permission review recorded for " + a.roles.join(", ") + ".");
-      toast("Permission review recorded for " + a.name + ".");
+      toast("Permission review recorded for " + a.name + " in this browser only.");
     });
   }
   $("dClose").addEventListener("click", function(){ $("detailPanel").hidden = true; detailIdx = -1; });
@@ -1109,7 +1120,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         '<td data-label="Scope">' + esc(r.scope) + '</td>' +
         '<td data-label="Access Level">' + access + '</td>' +
         '<td data-label="Admins">' + roleAdminCount(r.name) + '</td>' +
-        '<td data-label=""><div class="u-rowmenu"><button type="button" class="mbtn" data-rolemenu="' + i + '" aria-label="Role actions" aria-haspopup="true">&#8943;</button>' +
+        '<td data-label=""><div class="u-rowmenu"><button type="button" class="mbtn" data-rolemenu="' + i + '" aria-label="Role actions for ' + esc(r.name) + '" aria-haspopup="true" aria-expanded="false">&#8943;</button>' +
         '<div class="u-menu" data-rolepanel="' + i + '" hidden><button type="button" data-role-config="' + i + '">Configure permissions</button></div></div></td></tr>';
     }).join("");
     $("rolesCount").textContent = roles.length;
@@ -1120,6 +1131,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         var wasHidden = panel.hidden;
         closeMenus();
         panel.hidden = !wasHidden;
+        b.setAttribute("aria-expanded", String(!panel.hidden));
         if (!panel.hidden) placeMenu(b, panel);
       });
     });
@@ -1165,7 +1177,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     role.perms = keptLocked.concat(checked);
     save();
     platformAudit("Updated role permissions", role.name, checked.length + " permission(s) enabled: " + (checked.map(permLabel).join(", ") || "none") + ". Locked top-tier permissions unchanged.");
-    toast("Permissions saved for " + role.name + ".");
+    toast("Permissions saved for " + role.name + " in this browser only; no server role was changed.");
   });
 
   /* ---------- audit tab ---------- */
@@ -1261,8 +1273,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     $("adminSearch").value = ""; $("roleFilter").value = ""; $("statusFilter").value = "";
     renderAdmins(); renderRoles();
     platformAudit(verb, display + " (" + f.user + ")", "Platform role: " + f.role + ". MFA enforced. Status: " + status + ".");
-    showAdminMsg((status === "Invited" ? "Invite recorded for " : "Platform admin ") + display + " (" + f.user + ") with " + f.role + " access.", true);
-    toast((status === "Invited" ? "Invite recorded for " : "Platform admin ") + display + " created.");
+    showAdminMsg((status === "Invited" ? "Invite recorded for " : "Platform admin ") + display + " (" + f.user + ") with " + f.role + " access, in this browser only. No email was sent and no server account was created.", true);
+    toast(status === "Invited" ? "Invite recorded for " + display + " in this browser only. No email was sent and no server account was created." : "Platform admin " + display + " recorded in this browser only. No server account was created.");
     $("fName").value = ""; $("fUser").value = ""; $("fEmail").value = ""; $("fRole").value = "";
   }
   $("btnCreateAdmin").addEventListener("click", function(){ addAdmin("Active", "Account created"); });

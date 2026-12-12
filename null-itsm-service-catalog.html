@@ -609,6 +609,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }
     if(btn && btn.classList.contains('pop-item')){
       btn.classList.add('done');
+      btn.disabled=true;
       var cardBtn=document.querySelector('.req-btn[data-service="'+service+'"]');
       if(cardBtn && !cardBtn.disabled){
         cardBtn.textContent='Requested \u00b7 '+ref;
@@ -645,7 +646,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
   })();
   document.getElementById('createRequestBtn').addEventListener('click',function(){
+    var btn=document.getElementById('createRequestBtn');
+    if(btn.disabled) return;
+    btn.disabled=true;
     requestService('General Service Request', null);
+    btn.textContent='Request submitted \u00b7 stored in this browser';
   });
   // User chip: show signed-in name from session + toggle profile menu (sign-out is wired by js/auth.js via [data-sign-out])
   (function(){

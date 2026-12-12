@@ -443,8 +443,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
 <!-- ================= NEW TICKET MODAL ================= -->
 <div class="modal-wrap" id="modalWrap">
-  <form class="modal" id="newForm">
-    <h2>New Ticket</h2>
+  <form class="modal" id="newForm" role="dialog" aria-modal="true" aria-labelledby="newTicketTitle">
+    <h2 id="newTicketTitle">New Ticket</h2>
     <p class="msub">Log an incident, request, or service task. It appears in the list straight away.</p>
     <div class="field"><label for="fTitle">Title</label><input id="fTitle" required maxlength="90" placeholder="e.g. Laptop not connecting to VPN"></div>
     <div class="form-row">
@@ -566,7 +566,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   function renderTabs(){
     $("tabs").innerHTML = TABS.map(function(tb){
-      return '<button class="tab'+(tb.danger?" danger":"")+(state.tab===tb.key?" active":"")+'" role="tab" data-tab="'+tb.key+'"'+(tb.title?' title="'+tb.title+'"':'')+(tb.disabled?' disabled aria-disabled="true"':'')+'>'+tb.label+' <span class="n">('+tabCount(tb.key)+')</span></button>';
+      return '<button class="tab'+(tb.danger?" danger":"")+(state.tab===tb.key?" active":"")+'" role="tab" aria-selected="'+(state.tab===tb.key)+'" data-tab="'+tb.key+'"'+(tb.title?' title="'+tb.title+'"':'')+(tb.disabled?' disabled aria-disabled="true"':'')+'>'+tb.label+' <span class="n">('+tabCount(tb.key)+')</span></button>';
     }).join("");
     Array.prototype.forEach.call($("tabs").querySelectorAll("[data-tab]"), function(b){
       b.addEventListener("click", function(){ state.tab=b.getAttribute("data-tab"); state.page=1; render(); });
@@ -610,9 +610,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     $("showingNote").textContent = (rows.length===0 ? "Showing 0 of 0" : "Showing "+(start+1)+"–"+(start+pageRows.length)+" of "+rows.length) +
       (apiTruncated ? " loaded; more tickets exist beyond the first " + apiCap.toLocaleString() : "");
     var pg="";
-    pg+='<button data-pg="prev" '+(state.page<=1?"disabled":"")+'>‹</button>';
-    for(var i=1;i<=pages;i++){ pg+='<button data-pg="'+i+'" class="'+(i===state.page?"cur":"")+'">'+i+'</button>'; }
-    pg+='<button data-pg="next" '+(state.page>=pages?"disabled":"")+'>›</button>';
+    pg+='<button data-pg="prev" aria-label="Previous page" '+(state.page<=1?"disabled":"")+'>‹</button>';
+    for(var i=1;i<=pages;i++){ pg+='<button data-pg="'+i+'" class="'+(i===state.page?"cur":"")+'"'+(i===state.page?' aria-current="page"':"")+'>'+i+'</button>'; }
+    pg+='<button data-pg="next" aria-label="Next page" '+(state.page>=pages?"disabled":"")+'>›</button>';
     $("pager").innerHTML=pg;
     Array.prototype.forEach.call($("pager").querySelectorAll("[data-pg]"), function(b){
       b.addEventListener("click", function(){
@@ -622,9 +622,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       });
     });
     Array.prototype.forEach.call($("tbody").querySelectorAll("tr[data-id]"), function(tr){
+      tr.setAttribute("tabindex", "0");
       tr.addEventListener("click", function(e){
         if(e.target && e.target.matches("[data-check]")) return;
         window.location.href = "null-itsm-ticket-detail.html?id=" + encodeURIComponent(tr.getAttribute("data-id"));
+      });
+      tr.addEventListener("keydown", function(e){
+        if(e.target && e.target.matches("[data-check]")) return;
+        if(e.key === "Enter" || e.key === " "){
+          e.preventDefault();
+          window.location.href = "null-itsm-ticket-detail.html?id=" + encodeURIComponent(tr.getAttribute("data-id"));
+        }
       });
     });
     Array.prototype.forEach.call($("tbody").querySelectorAll("[data-check]"), function(c){
@@ -712,7 +720,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       save();
       state.selected = {};
       render();
-      toast("Bulk assignment: " + sel.length + " assigned.");
+      toast("Bulk assignment: " + sel.length + " assigned. Saved in this browser only.");
       return;
     }
     var uuids = sel.map(function(t){ return t.uuid; }).filter(Boolean);
@@ -787,7 +795,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     $("modalWrap").classList.remove("open");
     e.target.reset();
     render();
-    toast(t.id+" created — "+t.title);
+    toast(t.id+" created: "+t.title+". Saved in this browser only.");
     window.location.href = "null-itsm-ticket-detail.html?id=" + encodeURIComponent(t.id);
   });
 
@@ -917,7 +925,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     apiMode = true;
     apiLoading = true;
     var note = document.querySelector(".count-note:not(#countNote)");
-    if(note) note.textContent = "Live tickets, stored in PostgreSQL.";
+    /* Live note set only after the first successful load below. */
     var esBig = $("emptyState") ? $("emptyState").querySelector(".big") : null;
     if(esBig) esBig.textContent = "Loading live tickets…";
     /* Critical is a static option now, after All Priorities; make sure
@@ -951,6 +959,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       return apiReloadTickets();
     }).then(function(){
       apiLoading = false;
+      if(note) note.textContent = "Live tickets, stored in PostgreSQL.";
       render();
     }).catch(function(err){
       apiLoading = false;

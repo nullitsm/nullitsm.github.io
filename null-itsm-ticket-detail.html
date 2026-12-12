@@ -637,7 +637,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function esc(s){ return String(s==null?"":s).replace(/[&<>\"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   var pendingReloadError = null;
   function noteReloadError(err){
-    noteReloadError(err);
+    pendingReloadError = (err && err.message) ? err.message :
+      (window.NULLTickets && window.NULLTickets.errMessage ? window.NULLTickets.errMessage(err) : String(err));
     var mine = pendingReloadError;
     /* If no success toast follows to combine with, show it alone. */
     setTimeout(function(){
@@ -654,6 +655,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if (pendingReloadError) { msg = msg + " The detail could not be refreshed (" + pendingReloadError + ") and may be out of date."; pendingReloadError = null; }
     el.textContent=msg; el.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(function(){ el.classList.remove("show"); },4200);
   }
+  function busy(control, promise){
+    return (window.NullBusy && control) ? window.NullBusy.run(control, promise) : promise;
+  }
+  function demoToast(msg){ toast(msg + " Saved in this browser only."); }
   function me(){ try{ var raw=sessionStorage.getItem("null-itsm-session"); if(raw){ var s=JSON.parse(raw); return s.user||s.username||s.name||"J. McQuiller"; } }catch(e){} return "J. McQuiller"; }
   function fmtSize(b){ if(b<1024) return b+" B"; if(b<1048576) return (b/1024).toFixed(1)+" KB"; return (b/1048576).toFixed(1)+" MB"; }
   function canDeleteAttachment(a){
@@ -1068,7 +1073,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         var keBtn = ka.querySelector("#btnKeEdit, #btnKeNew");
         if(keBtn) keBtn.addEventListener("click", openRecordKnownError);
         var keUnlinkBtn = ka.querySelector("#btnKeUnlink");
-        if(keUnlinkBtn) keUnlinkBtn.addEventListener("click", unlinkKnownErrorFromProblem);
+        if(keUnlinkBtn) keUnlinkBtn.addEventListener("click", function(){ unlinkKnownErrorFromProblem(keUnlinkBtn); });
       } else ka.hidden = true;
     }
 
@@ -1291,10 +1296,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         rec.status = "approved";
         rec.approvals.forEach(function(row){ if(row.decision === "pending" && (row.round || demoApprovalRound(rec)) === demoApprovalRound(rec)) row.decision = "superseded"; });
         addActivity("CAB approval granted by " + me() + ": quorum met (" + demoApprovalProgress(rec) + "). Change moved to Approved." + (c ? " Comment: " + c : ""), "approval");
-        render(); toast("Change approved.");
+        render(); demoToast("Change approved.");
       } else {
         addActivity("CAB approval recorded by " + me() + ": " + demoApprovalProgress(rec) + ". Change is still pending approval." + (c ? " Comment: " + c : ""), "approval");
-        render(); toast("Approval recorded. Change is still pending approval: " + demoApprovalProgress(rec) + ".");
+        render(); demoToast("Approval recorded. Change is still pending approval: " + demoApprovalProgress(rec) + ".");
       }
     });
     var rj = $("btnReject");
@@ -1312,7 +1317,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
          again. */
       rec.status = "draft";
       addActivity("CAB approval rejected by " + me() + ". Change back to Draft for rework." + (c ? " Comment: " + c : ""), "approval");
-      render(); toast("Change rejected. It is back to draft.");
+      render(); demoToast("Change rejected. It is back to draft.");
     });
   }
 
@@ -1361,7 +1366,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         if(!t) return;
         t.status = sel.value;
         addActivity("Task \"" + t.title + "\" marked " + TASK_STATUS_LABELS[sel.value] + " by " + me() + ".", "update");
-        render(); toast("Task \"" + t.title + "\" is now " + TASK_STATUS_LABELS[sel.value] + ".");
+        render(); demoToast("Task \"" + t.title + "\" is now " + TASK_STATUS_LABELS[sel.value] + ".");
       });
     });
     section.querySelectorAll(".task-del").forEach(function(btn){
@@ -1371,7 +1376,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         if(!t) return;
         rec.tasks.splice(i, 1);
         addActivity("Task \"" + t.title + "\" removed by " + me() + ".", "update");
-        render(); toast("Task \"" + t.title + "\" removed.");
+        render(); demoToast("Task \"" + t.title + "\" removed.");
       });
     });
   }
@@ -1417,7 +1422,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rec.status = "draft";
       addActivity("CAB approval rejected by " + me() + ". Change back to Draft for rework." + (c ? " Comment: " + c : ""), "approval");
       wrap.remove(); rejectModal = null;
-      render(); toast("Change " + id + " rejected. It is back to draft.");
+      render(); demoToast("Change " + id + " rejected. It is back to draft.");
     });
   }
 
@@ -1437,7 +1442,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     wrap.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Add task">' +
       '<h2>Add task</h2><p class="msub">Add an implementation step to this change. New tasks start as Pending.</p>' +
       '<div class="field"><label for="tkTitle">Title</label><input id="tkTitle" /></div>' +
-      '<p class="form-err" id="tkError" hidden>Give the task a title first.</p>' +
+      '<p class="form-err" role="alert" id="tkError" hidden>Give the task a title first.</p>' +
       '<div class="field"><label for="tkDesc">Description</label><textarea id="tkDesc"></textarea></div>' +
       '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn-ghost" id="tkCancel">Cancel</button>' +
       '<button type="button" class="btn-primary" id="tkSave">Add task</button></div></div>';
@@ -1464,7 +1469,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rec.tasks.push(nt);
       addActivity("Task \"" + t + "\" added by " + me() + ".", "update");
       wrap.remove(); taskModal = null;
-      render(); toast("Task \"" + t + "\" added.");
+      render(); demoToast("Task \"" + t + "\" added.");
     });
   }
 
@@ -1634,10 +1639,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         fieldsHtml + actions + "</div>";
     }).join("");
     body.querySelectorAll("[data-cf-save]").forEach(function(btn){
-      btn.addEventListener("click", function(){ saveCustomFields(btn.getAttribute("data-cf-save")); });
+      btn.addEventListener("click", function(){ saveCustomFields(btn.getAttribute("data-cf-save"), btn); });
     });
   }
-  function saveCustomFields(formId){
+  function saveCustomFields(formId, btn){
     var entry = (apiForms || []).filter(function(e){ return e.form && e.form.id === formId; })[0];
     if(!entry || !apiUuid) return;
     var form = entry.form;
@@ -1667,12 +1672,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       values.push({ field_key: field.key, value: value });
     });
     if(problem){ toast(problem); return; }
-    window.NULLTickets.submitFormTicketValues(form.id, apiUuid, values)
+    busy(btn, window.NULLTickets.submitFormTicketValues(form.id, apiUuid, values)
       .then(function(){ return loadTicketForms(); })
       .then(function(){ toast("Custom field values saved."); })
       .catch(function(err){
         toast("Could not save custom field values: " + window.NULLTickets.errMessage(err));
-      });
+      }));
   }
   function loadTicketForms(){
     if(!apiMode || shape !== "ticket" || !apiUuid){ renderCustomFields(); return Promise.resolve(); }
@@ -1706,6 +1711,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
     m.innerHTML = h;
     m.hidden = false;
+    var firstOpt = m.querySelector("[data-status]"); if(firstOpt) firstOpt.focus();
     $("btnUpdate").setAttribute("aria-expanded","true");
     m.querySelectorAll("[data-status]").forEach(function(b){
       b.addEventListener("click", function(){
@@ -1719,7 +1725,20 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var m = $("updateMenu");
     if(m && !m.hidden && !m.contains(e.target) && e.target!==$("btnUpdate")) closeMenu();
   });
-  document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeMenu(); });
+  document.addEventListener("keydown", function(e){
+    var m = $("updateMenu");
+    if(!m || m.hidden) return;
+    if(e.key === "Escape"){ closeMenu(); $("btnUpdate").focus(); return; }
+    if(["ArrowDown","ArrowUp","Home","End"].indexOf(e.key) === -1) return;
+    var opts = Array.prototype.slice.call(m.querySelectorAll("[data-status]"));
+    if(!opts.length) return;
+    e.preventDefault();
+    var i = opts.indexOf(document.activeElement);
+    if(e.key === "Home") opts[0].focus();
+    else if(e.key === "End") opts[opts.length - 1].focus();
+    else if(e.key === "ArrowDown") opts[(i + 1) % opts.length].focus();
+    else opts[(i - 1 + opts.length) % opts.length].focus();
+  });
 
   function setStatus(v){
     if(shape === "change" && v === "rolled_back"){
@@ -1744,7 +1763,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(isResolved(rec)) addActivity("Resolved by " + me() + ".", "resolution");
     else addActivity("Status changed from " + old + " to " + nl + " by " + me() + ".", "status");
     render();
-    toast(TYPE_WORD + " " + id + " is now " + nl + ".");
+    demoToast(TYPE_WORD + " " + id + " is now " + nl + ".");
   }
 
   /* ---------- resolve / reopen ---------- */
@@ -1755,7 +1774,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rec.status = back;
       if(shape==="ticket") rec.sla = rec.priority==="High" ? "2h 00m" : "8h 00m";
       addActivity("Reopened by " + me() + " (was " + old + ").", "status");
-      render(); toast(TYPE_WORD + " " + id + " reopened.");
+      render(); demoToast(TYPE_WORD + " " + id + " reopened.");
     } else {
       var to = shape==="change" ? "completed" : shape==="problem" ? "Resolved" : "resolved";
       setStatus(to);
@@ -1771,7 +1790,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rec.risk = ladder[old];
       rec.escalated = true;
       addActivity("Risk escalated from " + old + " to " + rec.risk + " by " + me() + ".", "escalation");
-      render(); toast("Risk escalated to " + rec.risk + ".");
+      render(); demoToast("Risk escalated to " + rec.risk + ".");
       return;
     }
     var lad = { Low:"Medium", Medium:"High", Normal:"High", High:"Critical" };
@@ -1780,7 +1799,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     rec.priority = lad[oldP];
     rec.escalated = true;
     addActivity("Priority escalated from " + oldP + " to " + rec.priority + " by " + me() + ".", "escalation");
-    render(); toast("Priority escalated to " + rec.priority + ".");
+    render(); demoToast("Priority escalated to " + rec.priority + ".");
   });
 
   /* ---------- roll back a change (demo + API) ----------
@@ -1827,7 +1846,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rec.rolledBackAt = new Date().toISOString();
       addActivity("Change rolled back by " + me() + " (was " + old + ")." + (reason ? " Reason: " + reason : ""), "status");
       wrap.remove(); rollbackModal = null;
-      render(); toast(TYPE_WORD + " " + id + " rolled back.");
+      render(); demoToast(TYPE_WORD + " " + id + " rolled back.");
     });
   }
   $("btnRollback").addEventListener("click", openRollbackChangeDialog);
@@ -1866,7 +1885,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rec.assignee = sel.value;
       addActivity("Assigned to " + sel.value + " by " + me() + " (was " + old + ").", "assignment");
       wrap.remove(); assignModal=null;
-      render(); toast("Assigned to " + sel.value + ".");
+      render(); demoToast("Assigned to " + sel.value + ".");
     });
   }
   $("btnAssign").addEventListener("click", openAssign);
@@ -1893,7 +1912,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     wrap.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Edit problem">' +
       '<h2>Edit problem</h2><p class="msub">Update the title, description, priority, root cause, or workaround. Status changes stay on the Update menu.</p>' +
       '<div class="field"><label for="edTitle">Title</label><input id="edTitle" value="' + esc(title) + '" /></div>' +
-      '<p class="form-err" id="edError" hidden>Give the problem a title first.</p>' +
+      '<p class="form-err" role="alert" id="edError" hidden>Give the problem a title first.</p>' +
       '<div class="field"><label for="edDesc">Description</label><textarea id="edDesc">' + esc(desc) + '</textarea></div>' +
       '<div class="field"><label for="edPri">Priority</label><select id="edPri">' + priOpts + '</select></div>' +
       '<div class="field"><label for="edCause">Root cause</label><textarea id="edCause">' + esc(cause) + '</textarea></div>' +
@@ -1926,7 +1945,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rec.rootCause = c; rec.workaround = w;
       addActivity("Details updated by " + me() + ".", "update");
       wrap.remove(); editModal=null;
-      render(); toast("Problem " + id + " updated.");
+      render(); demoToast("Problem " + id + " updated.");
     });
   }
   $("btnEdit").addEventListener("click", function(){ if(shape === "change") openEditChangeDialog(); else openEditProblemDialog(); });
@@ -1987,7 +2006,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     wrap.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Edit change">' +
       '<h2>Edit change</h2><p class="msub">Update the title, description, risk, priority, type, schedule, implementation window, or rollback plan. Status changes stay on the Update menu.</p>' +
       '<div class="field"><label for="ecTitle">Title</label><input id="ecTitle" value="' + esc(title) + '" /></div>' +
-      '<p class="form-err" id="ecError" hidden>Give the change a title first.</p>' +
+      '<p class="form-err" role="alert" id="ecError" hidden>Give the change a title first.</p>' +
       '<div class="field"><label for="ecDesc">Description</label><textarea id="ecDesc">' + esc(desc) + '</textarea></div>' +
       '<div class="form-row"><div class="field"><label for="ecRisk">Risk</label><select id="ecRisk">' + riskOpts + '</select></div>' +
       '<div class="field"><label for="ecPri">Priority</label><select id="ecPri">' + priOpts + '</select></div></div>' +
@@ -1997,7 +2016,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       '<div class="field"><label for="ecWinEnd">Implementation window end</label><input id="ecWinEnd" type="datetime-local" value="' + esc(winEndVal) + '" /></div></div>' +
       '<div class="field"><label>Assigned approvers</label><div id="ecApprovers"></div><p class="dim" id="ecApproverHelp" style="margin:4px 0 0;font-size:12.5px"></p></div>' +
       '<div class="field"><label for="ecQuorum">Approval quorum</label><input id="ecQuorum" type="number" min="1" step="1" value="' + esc(initialQuorum) + '"' + (approvalEditable ? '' : ' disabled') + ' /></div>' +
-      '<p class="form-err" id="ecApprovalError" hidden></p>' +
+      '<p class="form-err" role="alert" id="ecApprovalError" hidden></p>' +
       '<div class="field"><label for="ecPlan">Rollback plan</label><textarea id="ecPlan">' + esc(plan) + '</textarea></div>' +
       '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn-ghost" id="ecCancel">Cancel</button>' +
       '<button type="button" class="btn-primary" id="ecSave">Save Changes</button></div></div>';
@@ -2134,7 +2153,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       }
       addActivity("Details updated by " + me() + ".", "update");
       wrap.remove(); editChangeModal=null;
-      render(); toast("Change " + id + " updated.");
+      render(); demoToast("Change " + id + " updated.");
     });
   }
 
@@ -2152,15 +2171,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var nums = (list || []).map(function(k){ var m = /^KE-(\d+)$/.exec(k.code || ""); return m ? parseInt(m[1],10) : 0; });
     return "KE-" + (Math.max.apply(null, nums.concat([1000])) + 1);
   }
-  function unlinkKnownErrorFromProblem(){
+  function unlinkKnownErrorFromProblem(btn){
     if(shape !== "problem" || !rec.knownErrorCode) return;
     var code = rec.knownErrorCode;
     if(apiMode && apiProblem){
       if(!apiLinkedKe){ toast("Could not unlink: the linked known error could not be found."); return; }
-      window.NULLTickets.unlinkKnownError(apiLinkedKe.id).then(function(){
+      busy(btn, window.NULLTickets.unlinkKnownError(apiLinkedKe.id).then(function(){
         return apiReloadProblem();
       }).then(function(){ toast(code + " unlinked from " + apiProblem.number + "."); })
-        .catch(function(err){ toast("Could not unlink the known error: " + window.NULLTickets.errMessage(err)); });
+        .catch(function(err){ toast("Could not unlink the known error: " + window.NULLTickets.errMessage(err)); }));
       return;
     }
     var store = loadDemoKes();
@@ -2171,7 +2190,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     rec.knownErrorCode = "";
     addActivity("Known error " + code + " unlinked by " + me() + ".", "update");
     save();
-    render(); toast(code + " unlinked from " + id + ".");
+    render(); demoToast(code + " unlinked from " + id + ".");
   }
   function openRecordKnownError(){
     if(keModal){ keModal.remove(); keModal = null; }
@@ -2193,8 +2212,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       '<div class="form-row"><div class="field"><label for="keCode">Code</label><input id="keCode" value="' + esc(codeVal) + '" /></div>' +
       '<div class="field"><label for="keStatus">Status</label><select id="keStatus"><option value="active"' + (statusVal === "active" ? ' selected' : '') + '>Active</option><option value="resolved"' + (statusVal === "resolved" ? ' selected' : '') + '>Resolved</option></select></div></div>' +
       '<div class="field"><label for="keTitle">Title</label><input id="keTitle" value="' + esc(isEdit ? existing.title : "") + '" /></div>' +
-      '<p class="form-err" id="keError" hidden>Give the known error a title first.</p>' +
-      '<p class="form-err" id="keCodeError" hidden>Give the known error a code first.</p>' +
+      '<p class="form-err" role="alert" id="keError" hidden>Give the known error a title first.</p>' +
+      '<p class="form-err" role="alert" id="keCodeError" hidden>Give the known error a code first.</p>' +
       '<div class="field"><label for="keDesc">Description</label><textarea id="keDesc">' + esc(isEdit ? (existing.description || "") : "") + '</textarea></div>' +
       '<div class="field"><label for="keWork">Workaround</label><textarea id="keWork">' + esc(isEdit ? (existing.workaround || "") : "") + '</textarea></div>' +
       '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn-ghost" id="keCancel">Cancel</button>' +
@@ -2245,7 +2264,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       }
       save();
       wrap.remove(); keModal=null;
-      render(); toast(code + (isEdit ? " updated." : " recorded and linked to " + id + "."));
+      render(); demoToast(code + (isEdit ? " updated." : " recorded and linked to " + id + "."));
     });
   }
 
@@ -2266,7 +2285,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     addActivity(txt, noteMode);
     $("noteText").value = "";
     render();
-    toast(noteMode==="note" ? "Internal note added." : "Public reply added.");
+    demoToast(noteMode==="note" ? "Internal note added." : "Public reply added.");
   });
 
   /* ---------- attachments ---------- */
@@ -2275,7 +2294,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     rec.attachments.push({ name:f.name, size:f.size, type:f.type||"file", at:"Just now", by:me() });
     addActivity("Attachment recorded: " + f.name + " (" + fmtSize(f.size) + ") by " + me() + ". File content is not stored.", "attachment");
     render();
-    toast("Attachment recorded by name — file content is not stored.");
+    toast("Attachment recorded by name in this browser only. File content is not stored.");
   }
   $("fileInput").addEventListener("change", function(){
     var f = this.files && this.files[0];
@@ -2297,7 +2316,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     addActivity("Linked " + kind + " " + value + " by " + me() + ".", "update");
     demoReverseLink(kind, value, true);
     render();
-    toast("Linked " + value + ".");
+    demoToast("Linked " + value + ".");
   });
   document.addEventListener("click", function(e){
     if(apiMode) return;
@@ -2315,7 +2334,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     addActivity("Unlinked " + kind + " " + value + " by " + me() + ".", "update");
     demoReverseLink(kind, value, false);
     render();
-    toast("Unlinked " + value + ".");
+    demoToast("Unlinked " + value + ".");
   });
 
   /* ---------- go ---------- */
@@ -2460,6 +2479,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var b = $(id2);
     if(!b) return null;
     var c = b.cloneNode(true);
+    /* A busy-disabled control cloned during reload must not stay
+       disabled forever: the busy guard re-enables the detached
+       original. Intentional disabled states are set after wiring. */
+    c.disabled = false;
     b.parentNode.replaceChild(c, b);
     c.addEventListener("click", handler);
     return c;
@@ -2468,15 +2491,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     apiCloneReplace("btnAssign", apiOpenAssign);
     apiCloneReplace("btnReassign", apiOpenAssign);
     apiCloneReplace("btnEscalate", function(){
-      window.NULLTickets.escalateTicket(apiUuid).then(function(){ return apiReload(); })
+      busy(this, window.NULLTickets.escalateTicket(apiUuid).then(function(){ return apiReload(); })
         .then(function(){ toast("Ticket " + apiTicket.number + " escalated."); })
-        .catch(function(err){ toast("Could not escalate: " + window.NULLTickets.errMessage(err)); });
+        .catch(function(err){ toast("Could not escalate: " + window.NULLTickets.errMessage(err)); }));
     });
     apiCloneReplace("btnResolve", function(){
       var to = (apiTicket.status === "resolved") ? "open" : "resolved";
-      window.NULLTickets.updateTicket(apiUuid, {status: to}).then(function(){ return apiReload(); })
+      busy(this, window.NULLTickets.updateTicket(apiUuid, {status: to}).then(function(){ return apiReload(); })
         .then(function(){ toast("Ticket " + apiTicket.number + (to === "resolved" ? " resolved." : " reopened.")); })
-        .catch(function(err){ toast("Could not update: " + window.NULLTickets.errMessage(err)); });
+        .catch(function(err){ toast("Could not update: " + window.NULLTickets.errMessage(err)); }));
     });
     apiCloneReplace("btnUpdate", function(e){
       e.stopPropagation();
@@ -2489,14 +2512,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       });
       m.innerHTML = h;
       m.hidden = false;
+      var firstOpt = m.querySelector("[data-status]"); if(firstOpt) firstOpt.focus();
       $("btnUpdate").setAttribute("aria-expanded", "true");
       m.querySelectorAll("[data-status]").forEach(function(b){
         b.addEventListener("click", function(){
           var v = b.getAttribute("data-status");
           closeMenu();
-          window.NULLTickets.updateTicket(apiUuid, {status: v}).then(function(){ return apiReload(); })
+          busy($("btnUpdate"), window.NULLTickets.updateTicket(apiUuid, {status: v}).then(function(){ return apiReload(); })
             .then(function(){ toast("Ticket " + apiTicket.number + " is now " + window.NULLTickets.statusLabel(v) + "."); })
-            .catch(function(err){ toast("Could not update status: " + window.NULLTickets.errMessage(err)); });
+            .catch(function(err){ toast("Could not update status: " + window.NULLTickets.errMessage(err)); }));
         });
       });
     });
@@ -2533,17 +2557,18 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         if(f.size > 1024 * 1024){ toast("That file is over 1 MB — attach a smaller file."); this.value = ""; return; }
         var reader = new FileReader();
         var input = this;
+        input.disabled = true;
         reader.onload = function(){
           var b64 = String(reader.result || "").split(",")[1] || "";
-          window.NULLTickets.req("/api/v1/tickets/" + encodeURIComponent(apiUuid) + "/attachments", {
+          busy(input, window.NULLTickets.req("/api/v1/tickets/" + encodeURIComponent(apiUuid) + "/attachments", {
             method: "POST",
             body: {filename: f.name, content_type: f.type || "application/octet-stream", size_bytes: f.size, content_base64: b64}
           }).then(function(){ return apiReload(); })
             .then(function(){ toast("Attachment recorded: " + f.name); })
-            .catch(function(err){ toast("Could not attach the file: " + window.NULLTickets.errMessage(err)); });
+            .catch(function(err){ toast("Could not attach the file: " + window.NULLTickets.errMessage(err)); }));
           input.value = "";
         };
-        reader.onerror = function(){ toast("That file could not be read. Nothing was attached."); input.value = ""; };
+        reader.onerror = function(){ toast("That file could not be read. Nothing was attached."); input.value = ""; input.disabled = false; };
         reader.readAsDataURL(f);
       });
     }
@@ -2606,6 +2631,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       });
       if(apiTicket.assignment_group_id) gSel.value = apiTicket.assignment_group_id;
       return apiLoadTechList(wrap, gSel.value || null);
+    }).catch(function(err){
+      var list = wrap.querySelector("#asgList");
+      if(list) list.innerHTML = '<p class="d-empty">Assignment groups could not be loaded: ' +
+        esc(window.NULLTickets.errMessage(err)) + '</p>';
     });
     gSel.addEventListener("change", function(){ apiLoadTechList(wrap, gSel.value || null); });
     wrap.querySelector("#asgCancel").addEventListener("click", function(){ wrap.remove(); assignModal = null; });
@@ -2815,15 +2844,25 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     ((graph && graph.links) || []).forEach(function(l){
       if(l.entity) linked[l.entity.entity_type + ":" + l.entity.id] = true;
     });
+    var pickerFailures = [];
+    function pickerKeep(label, promise){
+      return promise.catch(function(err){
+        pickerFailures.push(label + " (" + window.NULLTickets.errMessage(err) + ")");
+        return [];
+      });
+    }
     Promise.all([
-      window.NULLTickets.listChanges().catch(function(){ return []; }),
-      window.NULLTickets.listProblems().catch(function(){ return []; }),
+      pickerKeep("changes", window.NULLTickets.listChanges()),
+      pickerKeep("problems", window.NULLTickets.listProblems()),
       window.NULLTickets.listAllTickets({}).then(function(res){
         var rows = (res && res.tickets) || [];
         rows.truncated = !!(res && res.truncated);
         rows.cap = (res && res.cap) || 10000;
         return rows;
-      }).catch(function(){ return []; })
+      }).catch(function(err){
+        pickerFailures.push("tickets (" + window.NULLTickets.errMessage(err) + ")");
+        return [];
+      })
     ]).then(function(parts){
       var groups = [
         ["Changes", "change", parts[0] || []],
@@ -2848,8 +2887,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         opts += '<option disabled>More tickets exist than this picker loads (first ' +
           parts[2].cap + ' shown).</option>';
       }
+      if(pickerFailures.length){
+        toast("Some link choices could not be loaded: " + pickerFailures.join(", ") +
+          ". Missing choices here do not mean those records do not exist.");
+      }
       sel.innerHTML = count ? opts :
-        '<option disabled>No other records to link in this organization.</option>';
+        '<option disabled>' + (pickerFailures.length
+          ? 'Link choices could not be fully loaded. See the message above.'
+          : 'No other records to link in this organization.') + '</option>';
     });
   }
   var deleteAttachmentModal = null;
@@ -2918,17 +2963,18 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           if(f.size > 1024 * 1024){ toast("That file is over 1 MB — attach a smaller file."); this.value = ""; return; }
           var reader = new FileReader();
           var input = this;
+          input.disabled = true;
           reader.onload = function(){
             var b64 = String(reader.result || "").split(",")[1] || "";
-            window.NULLTickets.createRecordAttachment(kind, uuid, {
+            busy(input, window.NULLTickets.createRecordAttachment(kind, uuid, {
               filename: f.name, content_type: f.type || "application/octet-stream",
               size_bytes: f.size, content_base64: b64
             }).then(function(){ return reloadFn(); })
               .then(function(){ toast("Attachment recorded: " + f.name); })
-              .catch(function(err){ toast("Could not attach the file: " + window.NULLTickets.errMessage(err)); });
+              .catch(function(err){ toast("Could not attach the file: " + window.NULLTickets.errMessage(err)); }));
             input.value = "";
           };
-          reader.onerror = function(){ toast("That file could not be read. Nothing was attached."); input.value = ""; };
+          reader.onerror = function(){ toast("That file could not be read. Nothing was attached."); input.value = ""; input.disabled = false; };
         reader.readAsDataURL(f);
         });
       }
@@ -2937,10 +2983,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var v = $("linkSelect").value || "";
       var parts = v.split("|");
       if(parts.length !== 2){ toast("Choose a record to link first."); return; }
-      window.NULLTickets.createLink(kind, uuid, parts[0], parts[1], "relates_to")
+      busy($("btnLink"), window.NULLTickets.createLink(kind, uuid, parts[0], parts[1], "relates_to")
         .then(function(){ return reloadFn(); })
         .then(function(){ toast("Record linked."); })
-        .catch(function(err){ toast("Could not link the record: " + window.NULLTickets.errMessage(err)); });
+        .catch(function(err){ toast("Could not link the record: " + window.NULLTickets.errMessage(err)); }));
     });
     if(!apiUnlinkWired){
       apiUnlinkWired = true;
@@ -2971,28 +3017,41 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         }
         var b = e.target.closest("[data-unlink]");
         if(!b) return;
-        window.NULLTickets.deleteLink(b.getAttribute("data-unlink"))
+        busy(b, window.NULLTickets.deleteLink(b.getAttribute("data-unlink"))
           .then(function(){ return reload(); })
           .then(function(){ toast("Link removed."); })
-          .catch(function(err){ toast("Could not remove the link: " + window.NULLTickets.errMessage(err)); });
+          .catch(function(err){ toast("Could not remove the link: " + window.NULLTickets.errMessage(err)); }));
       });
     }
     apiPopulateLinkSelect(kind, uuid, graph);
   }
+  function subKeep(failures, label, promise, fallback){
+    return promise.catch(function(err){
+      failures.push(label + " (" + window.NULLTickets.errMessage(err) + ")");
+      return fallback;
+    });
+  }
+  function noteSubFailures(failures){
+    if(failures.length){
+      noteReloadError("Some sections could not be loaded: " + failures.join(", ") +
+        ". Empty sections here do not mean nothing exists.");
+    }
+  }
   function apiLoadProblem(){
-    var auditRows = [], knownErrors = [];
+    var auditRows = [], knownErrors = [], failures = [];
     return apiResolveProblemUuid().then(function(uuid){
       apiRecordUuid = uuid; apiRecordKind = "problem";
       return Promise.all([
         window.NULLTickets.getProblem(uuid),
-        window.NULLTickets.listAudit({resource_id: uuid, limit: 200}).catch(function(){ return []; }),
-        window.NULLTickets.listKnownErrors().catch(function(){ return []; }),
+        subKeep(failures, "activity", window.NULLTickets.listAudit({resource_id: uuid, limit: 200}), []),
+        subKeep(failures, "known errors", window.NULLTickets.listKnownErrors(), []),
         window.NULLTickets.me(),
-        window.NULLTickets.listRecordNotes("problem", uuid).catch(function(){ return []; }),
-        window.NULLTickets.listRecordAttachments("problem", uuid).catch(function(){ return []; }),
-        window.NULLTickets.linkGraph("problem", uuid).catch(function(){ return null; })
+        subKeep(failures, "notes", window.NULLTickets.listRecordNotes("problem", uuid), []),
+        subKeep(failures, "attachments", window.NULLTickets.listRecordAttachments("problem", uuid), []),
+        subKeep(failures, "related records", window.NULLTickets.linkGraph("problem", uuid), null)
       ]);
     }).then(function(parts){
+      noteSubFailures(failures);
       apiProblem = parts[0];
       auditRows = parts[1] || [];
       knownErrors = parts[2] || [];
@@ -3011,20 +3070,21 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
   }
   function apiLoadChange(){
-    var auditRows = [], approvals = [], tasks = [];
+    var auditRows = [], approvals = [], tasks = [], failures = [];
     return apiResolveChangeUuid().then(function(uuid){
       apiRecordUuid = uuid; apiRecordKind = "change";
       return Promise.all([
         window.NULLTickets.getChange(uuid),
-        window.NULLTickets.listAudit({resource_id: uuid, limit: 200}).catch(function(){ return []; }),
-        window.NULLTickets.listChangeApprovals(uuid).catch(function(){ return []; }),
-        window.NULLTickets.listChangeTasks(uuid).catch(function(){ return []; }),
+        subKeep(failures, "activity", window.NULLTickets.listAudit({resource_id: uuid, limit: 200}), []),
+        subKeep(failures, "approvals", window.NULLTickets.listChangeApprovals(uuid), []),
+        subKeep(failures, "tasks", window.NULLTickets.listChangeTasks(uuid), []),
         window.NULLTickets.me(),
-        window.NULLTickets.listRecordNotes("change", uuid).catch(function(){ return []; }),
-        window.NULLTickets.listRecordAttachments("change", uuid).catch(function(){ return []; }),
-        window.NULLTickets.linkGraph("change", uuid).catch(function(){ return null; })
+        subKeep(failures, "notes", window.NULLTickets.listRecordNotes("change", uuid), []),
+        subKeep(failures, "attachments", window.NULLTickets.listRecordAttachments("change", uuid), []),
+        subKeep(failures, "related records", window.NULLTickets.linkGraph("change", uuid), null)
       ]);
     }).then(function(parts){
+      noteSubFailures(failures);
       apiChange = parts[0];
       auditRows = parts[1] || [];
       approvals = parts[2] || [];
@@ -3115,16 +3175,16 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var ladder = { low:"medium", medium:"high", high:"critical" };
       var next = ladder[String(apiProblem.priority || "medium").toLowerCase()];
       if(!next){ toast("Priority is already Critical."); return; }
-      window.NULLTickets.updateProblem(apiRecordUuid, {priority: next}).then(function(){ return apiReloadProblem(); })
+      busy(this, window.NULLTickets.updateProblem(apiRecordUuid, {priority: next}).then(function(){ return apiReloadProblem(); })
         .then(function(){ toast("Problem " + apiProblem.number + " priority raised to " + window.NULLTickets.priLabel(next) + "."); })
-        .catch(function(err){ toast("Could not escalate: " + window.NULLTickets.errMessage(err)); });
+        .catch(function(err){ toast("Could not escalate: " + window.NULLTickets.errMessage(err)); }));
     });
     apiCloneReplace("btnResolve", function(){
       if(apiProblem.status === "closed"){ toast("This problem is closed. No status changes are available."); return; }
       var to = (apiProblem.status === "resolved") ? "open" : "resolved";
-      window.NULLTickets.updateProblem(apiRecordUuid, {status: to}).then(function(){ return apiReloadProblem(); })
+      busy(this, window.NULLTickets.updateProblem(apiRecordUuid, {status: to}).then(function(){ return apiReloadProblem(); })
         .then(function(){ toast("Problem " + apiProblem.number + (to === "resolved" ? " resolved." : " reopened.")); })
-        .catch(function(err){ toast("Could not update: " + window.NULLTickets.errMessage(err)); });
+        .catch(function(err){ toast("Could not update: " + window.NULLTickets.errMessage(err)); }));
     });
     apiCloneReplace("btnUpdate", function(e){
       e.stopPropagation();
@@ -3138,14 +3198,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       });
       m.innerHTML = h;
       m.hidden = false;
+      var firstOpt = m.querySelector("[data-status]"); if(firstOpt) firstOpt.focus();
       $("btnUpdate").setAttribute("aria-expanded", "true");
       m.querySelectorAll("[data-status]").forEach(function(b){
         b.addEventListener("click", function(){
           var v = b.getAttribute("data-status");
           closeMenu();
-          window.NULLTickets.updateProblem(apiRecordUuid, {status: v}).then(function(){ return apiReloadProblem(); })
+          busy($("btnUpdate"), window.NULLTickets.updateProblem(apiRecordUuid, {status: v}).then(function(){ return apiReloadProblem(); })
             .then(function(){ toast("Problem " + apiProblem.number + " is now " + window.NULLTickets.problemStatusLabel(v) + "."); })
-            .catch(function(err){ toast("Could not update status: " + window.NULLTickets.errMessage(err)); });
+            .catch(function(err){ toast("Could not update status: " + window.NULLTickets.errMessage(err)); }));
         });
       });
     });
@@ -3208,7 +3269,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var ap = $("btnApprove");
     if(ap) ap.addEventListener("click", function(){
       var c = $("apprComment") ? $("apprComment").value.trim() : "";
-      window.NULLTickets.approveChange(apiRecordUuid, c).then(function(){ return apiReloadChange(); })
+      if($("btnReject")) $("btnReject").disabled = true;
+      busy(ap, window.NULLTickets.approveChange(apiRecordUuid, c).then(function(){ return apiReloadChange(); })
         .then(function(){
           if(apiChange.status === "pending_approval"){
             toast("Approval recorded. Change " + apiChange.number + " is still pending approval: " + (apiChange.approvals_received || 0) + " of " + (apiChange.approval_quorum || 1) + ".");
@@ -3216,14 +3278,21 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             toast("Change " + apiChange.number + " approved.");
           }
         })
-        .catch(function(err){ toast("Could not approve: " + window.NULLTickets.errMessage(err)); });
+        .catch(function(err){
+          toast("Could not approve: " + window.NULLTickets.errMessage(err));
+          if($("btnReject")) $("btnReject").disabled = false;
+        }));
     });
     var rj = $("btnReject");
     if(rj) rj.addEventListener("click", function(){
       var c = $("apprComment") ? $("apprComment").value.trim() : "";
-      window.NULLTickets.rejectChange(apiRecordUuid, c).then(function(){ return apiReloadChange(); })
+      if($("btnApprove")) $("btnApprove").disabled = true;
+      busy(rj, window.NULLTickets.rejectChange(apiRecordUuid, c).then(function(){ return apiReloadChange(); })
         .then(function(){ toast("Change " + apiChange.number + " rejected. It is back to draft."); })
-        .catch(function(err){ toast("Could not reject: " + window.NULLTickets.errMessage(err)); });
+        .catch(function(err){
+          toast("Could not reject: " + window.NULLTickets.errMessage(err));
+          if($("btnApprove")) $("btnApprove").disabled = false;
+        }));
     });
   }
   function apiRenderChangeTasks(){
@@ -3254,18 +3323,18 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       sel.addEventListener("change", function(){
         var tid = sel.getAttribute("data-id");
         var v = sel.value;
-        window.NULLTickets.updateChangeTask(apiRecordUuid, tid, {status: v}).then(function(){ return apiReloadChange(); })
+        busy(sel, window.NULLTickets.updateChangeTask(apiRecordUuid, tid, {status: v}).then(function(){ return apiReloadChange(); })
           .then(function(){ toast("Task marked " + TASK_STATUS_LABELS[v] + "."); })
-          .catch(function(err){ toast("Could not update the task: " + window.NULLTickets.errMessage(err)); });
+          .catch(function(err){ toast("Could not update the task: " + window.NULLTickets.errMessage(err)); }));
       });
     });
     section.querySelectorAll(".task-del").forEach(function(btn){
       btn.addEventListener("click", function(){
         var tid = btn.getAttribute("data-id");
         var title = btn.getAttribute("data-title") || "Task";
-        window.NULLTickets.deleteChangeTask(apiRecordUuid, tid).then(function(){ return apiReloadChange(); })
+        busy(btn, window.NULLTickets.deleteChangeTask(apiRecordUuid, tid).then(function(){ return apiReloadChange(); })
           .then(function(){ toast("Task \"" + title + "\" removed."); })
-          .catch(function(err){ toast("Could not remove the task: " + window.NULLTickets.errMessage(err)); });
+          .catch(function(err){ toast("Could not remove the task: " + window.NULLTickets.errMessage(err)); }));
       });
     });
   }
@@ -3277,24 +3346,26 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var ladder = { low:"medium", medium:"high" };
       var next = ladder[String(apiChange.risk || "medium").toLowerCase()];
       if(!next){ toast("Risk is already at the highest level."); return; }
-      window.NULLTickets.updateChange(apiRecordUuid, {risk: next}).then(function(){ return apiReloadChange(); })
+      busy(this, window.NULLTickets.updateChange(apiRecordUuid, {risk: next}).then(function(){ return apiReloadChange(); })
         .then(function(){ toast("Risk escalated to " + window.NULLTickets.cap(next) + "."); })
-        .catch(function(err){ toast("Could not escalate: " + window.NULLTickets.errMessage(err)); });
+        .catch(function(err){ toast("Could not escalate: " + window.NULLTickets.errMessage(err)); }));
     });
     apiCloneReplace("btnRollback", function(){ openRollbackChangeDialog(); });
     apiCloneReplace("btnRejectChange", function(){ openRejectChangeDialog(); });
     var next = apiChangeNextStep();
     var resBtn = $("btnResolve");
     if(next){
-      if(resBtn){ resBtn.textContent = next.label; resBtn.disabled = !!next.disabled; }
-      apiCloneReplace("btnResolve", function(){
-        next.run().then(function(){ return apiReloadChange(); })
+      if(resBtn){ resBtn.textContent = next.label; }
+      var nextBtn = apiCloneReplace("btnResolve", function(){
+        busy(this, next.run().then(function(){ return apiReloadChange(); })
           .then(function(){ toast("Change " + apiChange.number + " advanced."); })
-          .catch(function(err){ toast("Could not advance: " + window.NULLTickets.errMessage(err)); });
+          .catch(function(err){ toast("Could not advance: " + window.NULLTickets.errMessage(err)); }));
       });
+      if(nextBtn) nextBtn.disabled = !!next.disabled;
     } else {
-      if(resBtn){ resBtn.disabled = true; resBtn.textContent = window.NULLTickets.changeStatusLabel(apiChange.status); }
-      apiCloneReplace("btnResolve", function(){ toast("No further step is available for this change."); });
+      if(resBtn){ resBtn.textContent = window.NULLTickets.changeStatusLabel(apiChange.status); }
+      var doneBtn = apiCloneReplace("btnResolve", function(){ toast("No further step is available for this change."); });
+      if(doneBtn) doneBtn.disabled = true;
     }
     apiCloneReplace("btnUpdate", function(e){
       e.stopPropagation();
@@ -3308,6 +3379,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       });
       m.innerHTML = h;
       m.hidden = false;
+      var firstOpt = m.querySelector("[data-status]"); if(firstOpt) firstOpt.focus();
       $("btnUpdate").setAttribute("aria-expanded", "true");
       m.querySelectorAll("[data-status]").forEach(function(b){
         b.addEventListener("click", function(){
@@ -3319,9 +3391,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
              Every other move is a PATCH status change. */
           if(v === "rolled_back"){ openRollbackChangeDialog(); return; }
           var p = window.NULLTickets.updateChange(apiRecordUuid, {status: v});
-          p.then(function(){ return apiReloadChange(); })
+          busy($("btnUpdate"), p.then(function(){ return apiReloadChange(); })
             .then(function(){ toast("Change " + apiChange.number + " is now " + window.NULLTickets.changeStatusLabel(v) + "."); })
-            .catch(function(err){ toast("Could not update status: " + window.NULLTickets.errMessage(err)); });
+            .catch(function(err){ toast("Could not update status: " + window.NULLTickets.errMessage(err)); }));
         });
       });
     });

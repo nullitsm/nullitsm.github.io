@@ -448,7 +448,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <option value="created_at_desc">Newest first</option><option value="created_at_asc">Oldest first</option><option value="priority">Highest priority</option>
         </select>
         <span class="spacer"></span>
-        <span class="count-note">Live queue &mdash; stored in PostgreSQL.</span>
+        <span class="count-note">Loading queue…</span>
       </div>
 
       <!-- Bulk assignment -->
@@ -486,8 +486,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
 <!-- ================= ASSIGN TICKET DRAWER ================= -->
 <div class="modal-wrap" id="assignWrap">
-  <form class="modal" id="assignForm" onsubmit="return false">
-    <h2>Assign ticket</h2>
+  <form class="modal" id="assignForm" onsubmit="return false" role="dialog" aria-modal="true" aria-labelledby="assignTitle">
+    <h2 id="assignTitle">Assign ticket</h2>
     <p class="msub"><b id="aNumber"></b> &mdash; <span id="aTitle"></span></p>
     <div class="a-grid">
       <div><b>Requester</b><div id="aRequester"></div></div>

@@ -393,7 +393,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <section class="yourdevices" aria-label="Your devices">
         <div class="yd-head"><h2>Your Devices</h2></div>
         <div class="yd-grid">
-          <article class="yd-card" data-device="Jamiahs-MacBook-Air-2" data-your-device="macbook">
+          <article class="yd-card" tabindex="0" data-device="Jamiahs-MacBook-Air-2" data-your-device="macbook">
             <div class="yd-top">
               <div>
                 <p class="yd-name">MacBook Air</p>
@@ -401,7 +401,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
               </div>
               <span class="yd-tag">Your device</span>
             </div>
-            <p class="yd-status" style="margin-bottom:0">● Online</p>
+            <p class="yd-status" style="margin-bottom:0">Checking status…</p>
             <dl class="yd-specs">
               <div><dt>Hostname</dt><dd class="mono">Jamiahs-MacBook-Air-2.local</dd></div>
               <div><dt>Chip</dt><dd>Apple M5</dd></div>
@@ -413,14 +413,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
               <div><dt>Agent check-in</dt><dd>Every 30 minutes</dd></div>
             </dl>
           </article>
-          <article class="yd-card" data-device="iPhone 17 Pro Max" data-your-device="iphone">
+          <article class="yd-card" tabindex="0" data-device="iPhone 17 Pro Max" data-your-device="iphone">
             <div class="yd-top">
               <div>
                 <p class="yd-name">iPhone 17 Pro Max</p>
               </div>
               <span class="yd-tag">Your device</span>
             </div>
-            <p class="yd-status" style="margin-bottom:0">● Online</p>
+            <p class="yd-status" style="margin-bottom:0">Checking status…</p>
             <dl class="yd-specs">
               <div><dt>Operating system</dt><dd>iOS 27.3</dd></div>
               <div><dt>Chip</dt><dd>A19 Pro (6 cores)</dd></div>
@@ -448,7 +448,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
 <!-- Agent live-status tooltip -->
 <div class="agent-tip" id="agentTip" role="tooltip" aria-hidden="true">
-  <div class="tip-row"><span class="tip-label">Agent Live Status:</span><span class="tip-val" id="agentTipStatus">Live</span></div>
+  <div class="tip-row"><span class="tip-label">Agent Live Status:</span><span class="tip-val" id="agentTipStatus">Unknown</span></div>
   <div class="tip-row"><span class="tip-label">Updated Time</span><span class="tip-val" id="agentTipTime">: —</span></div>
 </div>
 
@@ -460,7 +460,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
 <script>
 function navIcon(paths){
-  return '<span class="navicon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg></span>';
+  return '<span class="navicon" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg></span>';
 }
 var ICONS={
  home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -485,7 +485,7 @@ var ICONS={
  building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
  filetext:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>'
 };
-var CHEVRON='<span class="navchev" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
+var CHEVRON='<span class="navchev" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
 var NAV=[
  {type:"item",id:"home",label:"Home"},
  {type:"group",id:"servicedesk",label:"Service Desk",children:[["tickets","Tickets"], ["queue", "Ticket Queue"],["requests","Requests"],["kb","Knowledge Base"],["catalog","Service Catalog"]]},
@@ -769,7 +769,7 @@ function renderTable(){
   var h='<div class="tablewrap"><table class="itsm"><thead><tr><th aria-label="Select"></th><th>Device Name</th><th>User</th><th>OS</th><th>Status</th><th>Vulns</th><th>Last Check-In</th><th>Actions</th></tr></thead><tbody>';
   rows.forEach(function(e,i){
     var idx=endpoints.indexOf(e);
-    h+='<tr data-device="'+esc(e.name)+'" data-checkin="'+esc(e.checkin)+'"><td><input type="checkbox" aria-label="Select '+esc(e.name)+'" style="width:16px;height:16px" /></td>'+
+    h+='<tr tabindex="0" data-device="'+esc(e.name)+'" data-checkin="'+esc(e.checkin)+'"><td><input type="checkbox" aria-label="Select '+esc(e.name)+'" style="width:16px;height:16px" /></td>'+
     '<td class="mono">'+esc(e.name)+'</td><td class="nowrap">'+esc(e.user||"—")+'</td><td class="nowrap">'+esc(e.os)+'</td>'+
     '<td>'+(e.status==="compliant"?'<span class="status-compliant">● Compliant</span>':'<span class="status-vulnerable">● Vulnerable</span>')+(!e.patch?'<span class="patchbehind">Patch behind</span>':'')+'</td>'+
     '<td>'+e.vulns+'</td><td class="nowrap dim">'+esc(e.checkin)+'</td>'+
@@ -804,7 +804,7 @@ function renderTableApi(){
   }
   function th(key,label){
     var arrow = sortKey===key ? (sortDir===1?" ▲":" ▼") : "";
-    return '<th data-sort="'+key+'" style="cursor:pointer;white-space:nowrap" aria-sort="'+(sortKey===key?(sortDir===1?"ascending":"descending"):"none")+'">'+label+arrow+'</th>';
+    return '<th data-sort="'+key+'" style="white-space:nowrap" aria-sort="'+(sortKey===key?(sortDir===1?"ascending":"descending"):"none")+'"><button type="button" class="th-sort" data-sort-btn="'+key+'" aria-label="Sort by '+label+'">'+label+arrow+'</button></th>';
   }
   var h=bulkBar+'<div class="tablewrap"><table class="itsm"><thead><tr><th aria-label="Select"><input type="checkbox" id="selAll" aria-label="Select all on this page" style="width:16px;height:16px" /></th>'+th("name","Device Name")+'<th>Hostname</th>'+th("type","Type")+'<th>Assigned User</th><th>Department</th>'+th("os","OS")+'<th>IP</th><th>Group</th><th>Agent</th>'+th("status","Status")+'<th>Patch</th>'+th("vulns","Vulns")+th("checkin","Last Check-In")+'<th>Actions</th></tr></thead><tbody>';
   var lastGroup=null;
@@ -816,7 +816,7 @@ function renderTableApi(){
     }
     var lv=E.liveness(ep), pc=E.patchCompliance(ep, apiPatchFindings), ov=E.openVulnCount(ep, apiVulnFindings);
     var checked=selectedIds[ep.id]?" checked":"";
-    h+='<tr data-device="'+esc(apiName(ep))+'" data-device-id="'+esc(ep.id)+'" data-checkin="'+esc(lv.detail)+'">'+
+    h+='<tr tabindex="0" data-device="'+esc(apiName(ep))+'" data-device-id="'+esc(ep.id)+'" data-checkin="'+esc(lv.detail)+'">'+
     '<td><input type="checkbox" class="rowSel" data-id="'+esc(ep.id)+'" aria-label="Select '+esc(apiName(ep))+'" style="width:16px;height:16px"'+checked+' /></td>'+
     '<td class="mono"><a href="null-itsm-endpoint-detail.html?id='+encodeURIComponent(ep.id)+'">'+esc(apiName(ep))+'</a></td>'+
     '<td class="mono">'+esc(ep.hostname)+'</td>'+
@@ -859,7 +859,7 @@ function renderTableApi(){
   var next=document.getElementById("pgNext");
   if(next) next.addEventListener("click",function(){ if(pageNum<totalPages){ pageNum++; renderTableApi(); } });
   var bs=document.getElementById("bulkScan");
-  if(bs) bs.addEventListener("click",function(){ bulkPatchScan(); });
+  if(bs) bs.addEventListener("click",function(){ bulkPatchScan(bs); });
   var bc=document.getElementById("bulkCsv");
   if(bc) bc.addEventListener("click",function(){ exportCsv(false); });
   var bcl=document.getElementById("bulkClear");
@@ -877,22 +877,27 @@ function exportCsv(selectedOnly){
     }));
   showApiToast("Exported "+rows.length+" endpoint"+(rows.length===1?"":"s")+" to CSV.");
 }
-function bulkPatchScan(){
+function bulkPatchScan(btn){
   var ids=Object.keys(selectedIds).filter(function(id){ return selectedIds[id]; });
   if(ids.length===0) return;
   if(!apiPerms["endpoints:scan"] && !apiPerms["patching:read"]){ showApiToast("You don't have permission to issue patch scans."); return; }
-  var done=0, failed=0;
+  var done=0, failedIds=[];
   var chain=Promise.resolve();
   ids.forEach(function(id){
     chain=chain.then(function(){
-      return window.NULLEndpoints.createPatchScan(id).then(function(){ done++; }).catch(function(){ failed++; });
+      return window.NULLEndpoints.createPatchScan(id).then(function(){ done++; }).catch(function(){ failedIds.push(id); });
     });
   });
-  chain.then(function(){
+  window.NullBusy.run(btn, chain.then(function(){
+    /* Failed endpoints stay selected so the operator can retry
+       exactly those, instead of losing which ones failed. */
     selectedIds={};
-    showApiToast("Patch scans requested for "+done+" endpoint"+(done===1?"":"s")+(failed?(" · "+failed+" failed"):"")+" — jobs are pending until an agent picks them up.");
+    failedIds.forEach(function(id){ selectedIds[id]=true; });
+    showApiToast("Patch scans requested for "+done+" endpoint"+(done===1?"":"s")+
+      (failedIds.length?(" · "+failedIds.length+" failed and stay selected for retry"):"")+
+      " — jobs are pending until an agent picks them up.");
     refreshApiData();
-  });
+  }));
 }
 function setMode(m){
   mode=m; navMode=m;
@@ -948,7 +953,7 @@ document.getElementById("addBtn").addEventListener("click",function(){
   if(apiMode){ openEnrollModal(); return; }
   var root=document.getElementById("modalRoot");
   root.innerHTML='<div class="modalback" role="dialog" aria-modal="true" aria-label="Add Endpoint"><div class="modal"><div class="modal-head"><h3>Add Endpoint</h3><button type="button" id="mClose" aria-label="Close dialog" style="font-size:20px;padding:4px 8px">×</button></div>'+
-  '<form class="modal-body" id="mForm"><label class="flabel"><span class="eyebrow">Device name</span><input class="field" id="mName" placeholder="e.g. Laptop-01" /></label><p class="err" id="mErr" style="display:none"></p>'+
+  '<form class="modal-body" id="mForm"><p class="dim" style="margin-top:0">Demo only: this adds the device to this browser session. Nothing is enrolled or saved to a backend.</p><label class="flabel"><span class="eyebrow">Device name</span><input class="field" id="mName" placeholder="e.g. Laptop-01" /></label><p class="err" id="mErr" style="display:none" role="alert"></p>'+
   '<div class="grid2"><label class="flabel"><span class="eyebrow">User / label</span><input class="field" id="mUser" placeholder="e.g. Workstation-01" /></label>'+
   '<label class="flabel"><span class="eyebrow">Operating system</span><select class="field" id="mOs"><option>Windows 11</option><option>Windows Server 2022</option><option>macOS</option><option>Printer Firmware</option></select></label></div>'+
   '<div class="grid2"><label class="flabel"><span class="eyebrow">Group</span><input class="field" id="mGroup" placeholder="Courts" /></label>'+
@@ -965,6 +970,7 @@ document.getElementById("addBtn").addEventListener("click",function(){
     if(!name){ var er=document.getElementById("mErr"); er.textContent="Give the device a name first."; er.style.display="block"; return; }
     endpoints.unshift({name:name,user:document.getElementById("mUser").value.trim(),os:document.getElementById("mOs").value,group:document.getElementById("mGroup").value.trim(),status:document.getElementById("mStatus").value,vulns:Number(document.getElementById("mVulns").value)||0,patch:true,checkin:"just now"});
     close(); renderTable(); renderKpis();
+    showApiToast("Demo endpoint added to this browser session only. Nothing was enrolled or saved.");
   });
   document.getElementById("mName").focus();
 });
@@ -996,7 +1002,7 @@ function openEnrollModal(){
         }).join("")+'</tbody></table>';
       host.querySelectorAll("[data-revoke]").forEach(function(b){
         b.addEventListener("click",function(){
-          window.NULLEndpoints.revokeEnrollmentToken(b.getAttribute("data-revoke")).then(function(){ loadTokens(); }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); });
+          window.NullBusy.run(b, window.NULLEndpoints.revokeEnrollmentToken(b.getAttribute("data-revoke")).then(function(){ loadTokens(); }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); }));
         });
       });
     }).catch(function(err){ var h=document.getElementById("tokenList"); if(h) h.innerHTML='<p class="dim">'+esc(window.NULLEndpoints.errMessage(err))+'</p>'; });
@@ -1009,10 +1015,11 @@ function openEnrollModal(){
     }).catch(function(err){ var h=document.getElementById("releaseList"); if(h) h.innerHTML='<p class="dim">'+esc(window.NULLEndpoints.errMessage(err))+'</p>'; });
   }
   document.getElementById("mintBtn").addEventListener("click",function(){
-    window.NULLEndpoints.createEnrollmentToken(24).then(function(tok){
+    var mintBtn=document.getElementById("mintBtn");
+    window.NullBusy.run(mintBtn, window.NULLEndpoints.createEnrollmentToken(24).then(function(tok){
       document.getElementById("tokenOut").innerHTML='<p><b>Enrollment token (shown once):</b></p><p class="mono" style="word-break:break-all;background:#F7F3EA;padding:10px 12px;border:1px solid #E4DCC8">'+esc(tok.token)+'</p><p class="dim">Expires '+esc(window.NULLEndpoints.fmtDateTime(tok.expires_at))+'. Give it to the device installer; it cannot be shown again.</p>';
       loadTokens();
-    }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); });
+    }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); }));
   });
   loadTokens(); loadReleases();
 }
@@ -1137,9 +1144,23 @@ var epBootTries = 0;
 (function bootEndpointsApi(){
   if(window.NULLEndpoints){
     window.NULLEndpoints.whenReady(function(state){
-    if(state!=="api") return;
+    if(state!=="api"){
+      /* Demo, backend-down, and signed-out states get an explicit
+         banner; the demo fleet must not read as live data. */
+      var host=document.getElementById("alertStrip");
+      if(host){
+        host.innerHTML = state==="down"
+          ? '<div class="alert warn">The NULL backend is unreachable right now. This page is showing browser-stored demo data, not live endpoints. Nothing here has been sent to the server.</div>'
+          : state==="signedout"
+          ? '<div class="alert">Live backend available, sign in to connect. You are signed in to the demo view, so endpoints below are demonstration data stored in this browser.</div>'
+          : '<div class="alert">Demonstration workspace: endpoints below are placeholder data stored in this browser. Nothing is enrolled or saved to a backend.</div>';
+      }
+      document.querySelectorAll(".yd-card .yd-status").forEach(function(el){
+        el.textContent="● Demo data, not a live check-in";
+      });
+      return;
+    }
     apiMode=true;
-    var note=document.getElementById("apiNote"); if(note) note.hidden=false;
     document.getElementById("addBtn").textContent="+ Enroll Endpoint";
     var fs=document.getElementById("fStatus");
     if(fs){ fs.innerHTML='<option value="">All Status</option><option value="online">Online</option><option value="stale">Stale</option><option value="enrolled">Enrolled</option>'; }
@@ -1147,7 +1168,14 @@ var epBootTries = 0;
       apiMe=m; apiPerms={};
       (m.permissions||[]).forEach(function(p){ apiPerms[p]=true; });
       refreshApiData();
-    }).catch(function(){ refreshApiData(); });
+    }).catch(function(err){
+      /* Identity failed: permissions are unknown, not empty. Say so
+         instead of presenting missing actions as a role decision. */
+      showApiToast("Your identity and permissions could not be loaded: " +
+        window.NULLEndpoints.errMessage(err) +
+        " Actions that need permission stay unavailable until they load. That is a load failure, not a role decision.");
+      refreshApiData();
+    });
     });
     return;
   }
@@ -1172,13 +1200,11 @@ var epBootTries = 0;
     var hh=(h<10?"0":"")+h, mm=(m<10?"0":"")+m;
     return MONTHS[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear()+" "+hh+":"+mm+" "+ap;
   }
-  /* Your Devices check-ins: MacBook agent checks in every 30 minutes, so stamp a
-     time inside that window at load; the iPhone gets its own recent stamp too. */
-  var macTime=fmtTime(new Date(Date.now()-8*60000));
-  var iphoneTime=fmtTime(new Date(Date.now()-3*60000));
+  /* Your Devices check-ins come from the backend record in API mode
+     (renderYourDevicesApi). No check-in time is fabricated here:
+     before resolution, and in demo, the tooltip says so. */
   document.querySelectorAll(".yd-card").forEach(function(card){
-    var kind=card.getAttribute("data-your-device");
-    card.setAttribute("data-checkin", kind==="iphone"?iphoneTime:macTime);
+    card.setAttribute("data-checkin", "Not a live check-in");
   });
 
   /* Demo mode: clicking a Your Devices card opens its detail page, so the
@@ -1219,7 +1245,7 @@ var epBootTries = 0;
       if(apiMode){
         var ep2=apiById[el.getAttribute("data-device-id")]||apiByName[el.getAttribute("data-device")];
         stEl.textContent = ep2 ? window.NULLEndpoints.agentStatus(ep2) : "Not enrolled";
-      } else { stEl.textContent="Live"; }
+      } else { stEl.textContent="Demo data"; }
     }
     tipTime.textContent=": "+c;
     tip.style.display="block";
@@ -1288,29 +1314,24 @@ var epBootTries = 0;
     if(action==="Remote Control"){ showApiToast("Remote Control isn't available — no remote session service is connected."); return; }
     if(action==="Chat"){ showApiToast("Chat isn't available — no device chat service is connected."); return; }
     if(!ep){ showApiToast("No backend record for this device."); return; }
-    if(action==="Patch Scan"){
-      window.NULLEndpoints.createPatchScan(ep.id).then(function(s){
-        showApiToast("Patch scan requested for "+dev+" — job pending, waiting for the agent.");
+    if(action==="Patch Scan" || action==="Asset Scan" || action==="Run Diagnostics"){
+      var guardKey="ep-action:"+ep.id+":"+action;
+      var release=window.NullBusy.guard(guardKey);
+      if(!release){ showApiToast(action+" is already in progress for "+dev+"."); return; }
+      var settle=function(){ release(); };
+      var job = action==="Patch Scan" ? window.NULLEndpoints.createPatchScan(ep.id)
+        : action==="Asset Scan" ? window.NULLEndpoints.issueEndpointJob(ep.id,"inventory_refresh",{})
+        : window.NULLEndpoints.issueDiagnostics(ep.id);
+      job.then(function(){
+        settle();
+        showApiToast(action+" requested for "+dev+" — job pending, waiting for the agent.");
         refreshApiData();
-      }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); });
-      return;
-    }
-    if(action==="Asset Scan"){
-      window.NULLEndpoints.issueEndpointJob(ep.id,"inventory_refresh",{}).then(function(){
-        showApiToast("Asset scan requested for "+dev+" — job pending, waiting for the agent.");
-      }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); });
+      }).catch(function(err){ settle(); showApiToast(window.NULLEndpoints.errMessage(err)); });
       return;
     }
     if(action==="Deploy Configuration"){ openDeployConfigModal(ep); return; }
-    if(action==="Run Diagnostics"){
-      window.NULLEndpoints.issueDiagnostics(ep.id).then(function(){
-        showApiToast("Diagnostics requested for "+dev+" — the agent gathers its inventory facts and reports them back.");
-        refreshApiData();
-      }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); });
-      return;
-    }
     if(action==="Shutdown" || action==="Restart"){ openConfirmModal(action, ep); return; }
-    showToast(action,dev);
+    showApiToast(action+" isn't available for "+dev+" — no backend action is connected for it.");
   }
   function openDeployConfigModal(ep){
     var root=document.getElementById("modalRoot");
@@ -1321,7 +1342,7 @@ var epBootTries = 0;
     '<label class="flabel"><span class="eyebrow">SSH permit root login</span><select class="field" id="mSshRoot"><option value="">Leave unchanged</option><option value="yes">Yes</option><option value="no">No</option><option value="prohibit-password">Prohibit password</option></select></label>'+
     '<label class="flabel"><span class="eyebrow">IP forwarding (Linux)</span><select class="field" id="mIpFwd"><option value="">Leave unchanged</option><option value="true">On</option><option value="false">Off</option></select></label>'+
     '<label class="flabel"><span class="eyebrow">Firewall</span><select class="field" id="mFw"><option value="">Leave unchanged</option><option value="true">On</option><option value="false">Off</option></select></label>'+
-    '<label class="flabel"><span class="eyebrow">Screen lock timeout, seconds (60-3600)</span><input class="field" id="mLock" type="number" min="60" max="3600" placeholder="Leave blank to skip" /></label><p class="err" id="mErr" style="display:none"></p>'+
+    '<label class="flabel"><span class="eyebrow">Screen lock timeout, seconds (60-3600)</span><input class="field" id="mLock" type="number" min="60" max="3600" placeholder="Leave blank to skip" /></label><p class="err" id="mErr" style="display:none" role="alert"></p>'+
     '<div class="formfoot"><button type="button" class="btn-ghost" id="mCancel">Cancel</button><button type="submit" class="btn-primary">Issue job</button></div></form></div></div>';
     function close(){ root.innerHTML=""; }
     document.getElementById("mClose").addEventListener("click",close);
@@ -1344,11 +1365,12 @@ var epBootTries = 0;
         settings["screen_lock_timeout_seconds"]=n;
       }
       if(Object.keys(settings).length===0){ var er2=document.getElementById("mErr"); er2.textContent="Pick at least one setting to apply."; er2.style.display="block"; return; }
-      window.NULLEndpoints.issueEndpointJob(ep.id,"config_apply",{settings:settings}).then(function(){
-        close();
-        showApiToast("Configuration queued for "+apiName(ep)+" — job pending, waiting for the agent.");
-        refreshApiData();
-      }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); });
+      window.NullBusy.run(ev.target.querySelector('[type="submit"]'),
+        window.NULLEndpoints.issueEndpointJob(ep.id,"config_apply",{settings:settings}).then(function(){
+          close();
+          showApiToast("Configuration queued for "+apiName(ep)+" — job pending, waiting for the agent.");
+          refreshApiData();
+        }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); }));
     });
     document.getElementById("mUpg").focus();
   }
@@ -1363,11 +1385,12 @@ var epBootTries = 0;
     document.getElementById("mCancel").addEventListener("click",close);
     root.querySelector(".modalback").addEventListener("click",function(e){ if(e.target===this) close(); });
     document.getElementById("mGo").addEventListener("click",function(){
-      window.NULLEndpoints.issueEndpointJob(ep.id, action.toLowerCase(), {}).then(function(){
-        close();
-        showApiToast(action+" requested for "+apiName(ep)+" — job pending, waiting for the agent.");
-        refreshApiData();
-      }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); });
+      window.NullBusy.run(document.getElementById("mGo"),
+        window.NULLEndpoints.issueEndpointJob(ep.id, action.toLowerCase(), {}).then(function(){
+          close();
+          showApiToast(action+" requested for "+apiName(ep)+" — job pending, waiting for the agent.");
+          refreshApiData();
+        }).catch(function(err){ showApiToast(window.NULLEndpoints.errMessage(err)); }));
     });
   }
 
@@ -1458,8 +1481,38 @@ var epBootTries = 0;
   document.addEventListener("mousedown",function(e){
     if(menuOpen() && !menu.contains(e.target)) closeMenu();
   });
+  var menuOpener=null;
   document.addEventListener("keydown",function(e){
-    if(e.key==="Escape"){ closeMenu(); hideTip(); }
+    if(e.key==="Escape"){
+      var wasOpen=menuOpen();
+      closeMenu(); hideTip();
+      if(wasOpen && menuOpener && document.contains(menuOpener)) menuOpener.focus();
+      return;
+    }
+    if(menuOpen() && (e.key==="ArrowDown" || e.key==="ArrowUp")){
+      e.preventDefault();
+      var items=Array.prototype.filter.call(
+        menu.querySelectorAll("button.ctx-item"),
+        function(b){ return b.offsetParent!==null; });
+      if(!items.length) return;
+      var idx=items.indexOf(document.activeElement);
+      var next=e.key==="ArrowDown"
+        ? items[(idx+1)%items.length]
+        : items[(idx-1+items.length)%items.length];
+      next.focus();
+      return;
+    }
+    if((e.key==="ContextMenu" || (e.shiftKey && e.key==="F10"))){
+      var el=deviceEl(e.target);
+      if(el){
+        e.preventDefault();
+        menuOpener=el;
+        var r=el.getBoundingClientRect();
+        openMenu(r.left+24, r.bottom, el.getAttribute("data-device"));
+        var first=menu.querySelector("button.ctx-item");
+        if(first) first.focus();
+      }
+    }
   });
   window.addEventListener("scroll",function(){ if(Date.now()-menuOpenedAt<150) return; closeMenu(); },{passive:true,capture:true});
   window.addEventListener("resize",function(){ closeMenu(); });
