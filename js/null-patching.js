@@ -1122,6 +1122,21 @@
       banner.hidden = false;
       banner.className = 'pw-banner is-signedout';
       banner.innerHTML = '<b>Live backend available. Sign in to connect.</b> You are looking at the demo view. <a href="null-itsm-sign-in.html">Sign in with your NULL account</a> to load live patching data from the backend.';
+    } else if (mode === 'api') {
+      var trunc = (E && E.truncationText)
+        ? [E.truncationText(endpoints, 'endpoints'), E.truncationText(findings, 'patch findings'),
+           E.truncationText(scans, 'patch scans'), E.truncationText(deployments, 'patch deployments'),
+           E.truncationText(patches, 'patches'), E.truncationText(appPackages, 'app packages'),
+           E.truncationText(appDeployments, 'app deployments')].filter(Boolean)
+        : [];
+      if (trunc.length) {
+        banner.hidden = false;
+        banner.className = 'pw-banner';
+        banner.innerHTML = '<b>Live data from the NULL backend.</b> ' + trunc.map(esc).join(' ');
+      } else {
+        banner.hidden = true;
+        banner.innerHTML = '';
+      }
     } else {
       banner.hidden = true;
       banner.innerHTML = '';
@@ -1255,6 +1270,7 @@
       appPackages.forEach(function (p) { appPkgById[p.id] = p; });
       fillEndpointSelects();
       bindAppForms();
+      showModeBanner();
       renderAll();
       return !failed;
     }).catch(function (err) {

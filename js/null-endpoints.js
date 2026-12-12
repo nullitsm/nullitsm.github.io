@@ -125,6 +125,31 @@
   function client() { return window.NULLApi.getClient(); }
   function req(path, opts) { return client().request(path, opts || {}); }
 
+  /* Capped list with a real total. The frozen typed wrappers send no
+     limit and no query, so these go through request() directly (the
+     bridge passes the path and query string through verbatim). The
+     envelope unwraps back to the array callers already expect,
+     carrying totalCount and truncated; a bare-array answer from an
+     older backend passes through with neither flag, so no disclosure
+     is claimed that the backend did not support. */
+  function listWithTotal(path, params) {
+    var p = Object.assign({ limit: 500 }, params || {}, { include_total: true });
+    return req(q(path, p)).then(function (d) {
+      if (d && !Array.isArray(d) && Array.isArray(d.items)) {
+        var rows = d.items;
+        rows.totalCount = typeof d.total === 'number' ? d.total : rows.length;
+        rows.truncated = rows.totalCount > rows.length;
+        return rows;
+      }
+      return Array.isArray(d) ? d : [];
+    });
+  }
+  function truncationText(rows, noun) {
+    if (!rows || !rows.truncated) return '';
+    return 'Showing the first ' + rows.length + ' of ' + rows.totalCount +
+      ' ' + noun + '. Counts and search on this page cover the loaded records only.';
+  }
+
   /* ---------------- identity / permissions ---------------- */
   var _me = null;
   function me(force) {
@@ -141,31 +166,31 @@
   }
 
   /* ---------------- endpoints ---------------- */
-  function listEndpoints() { return client().listEndpoints(); }
+  function listEndpoints() { return listWithTotal(API + '/endpoints'); }
   function getEndpoint(id) { return client().getEndpoint(id); }
-  function getEndpointInventory(id) { return client().getEndpointInventory(id); }
-  function listEndpointJobs(id) { return client().listEndpointJobs(id); }
+  function getEndpointInventory(id) { return listWithTotal(API + '/endpoints/' + encodeURIComponent(id) + '/inventory'); }
+  function listEndpointJobs(id) { return listWithTotal(API + '/endpoints/' + encodeURIComponent(id) + '/jobs'); }
   function updateEndpoint(id, patch) { return client().updateEndpoint(id, patch); }
   function revokeEndpoint(id) { return client().revokeEndpoint(id); }
   function issueEndpointJob(id, type, payload) {
     return client().issueEndpointJob(id, { type: type, payload: payload || {} });
   }
-  function listAgentReleases() { return client().listAgentReleases(); }
-  function listEnrollmentTokens() { return client().listEnrollmentTokens(); }
+  function listAgentReleases() { return listWithTotal(API + '/endpoints/releases'); }
+  function listEnrollmentTokens() { return listWithTotal(API + '/endpoints/enrollment-tokens'); }
   function createEnrollmentToken(hours) { return client().createEnrollmentToken(hours || 24); }
   function revokeEnrollmentToken(id) { return client().revokeEnrollmentToken(id); }
 
   /* ---------------- patching ---------------- */
-  function listPatches() { return client().listPatches(); }
-  function listPatchFindings() { return client().listPatchFindings(); }
-  function listPatchScans() { return client().listPatchScans(); }
+  function listPatches() { return listWithTotal(API + '/patching/patches'); }
+  function listPatchFindings() { return listWithTotal(API + '/patching/findings'); }
+  function listPatchScans() { return listWithTotal(API + '/patching/scans'); }
   function createPatchScan(endpointId) {
     return req(API + '/patching/scans', { method: 'POST', body: { endpoint_id: endpointId } });
   }
   function getPatchScan(scanId) {
     return req(API + '/patching/scans/' + encodeURIComponent(scanId));
   }
-  function listPatchDeployments() { return client().listPatchDeployments(); }
+  function listPatchDeployments() { return listWithTotal(API + '/patching/deployments'); }
   function getPatchDeployment(id) {
     return req(API + '/patching/deployments/' + encodeURIComponent(id));
   }
@@ -176,9 +201,9 @@
   function verifyPatchDeployment(id) { return client().verifyPatchDeployment(id); }
 
   /* ---------------- application distribution (Phase 3) ---------------- */
-  function listAppPackages() { return req(API + '/apps/packages'); }
+  function listAppPackages() { return listWithTotal(API + '/apps/packages'); }
   function createAppPackage(d) { return req(API + '/apps/packages', { method: 'POST', body: d }); }
-  function listAppDeployments() { return req(API + '/apps/deployments'); }
+  function listAppDeployments() { return listWithTotal(API + '/apps/deployments'); }
   function getAppDeployment(id) {
     return req(API + '/apps/deployments/' + encodeURIComponent(id));
   }
@@ -198,7 +223,7 @@
 
   /* ---------------- device policies, diagnostics (Phase 3) ---------------- */
   function listDevicePolicies(endpointId) {
-    return req(API + '/endpoints/' + encodeURIComponent(endpointId) + '/policies');
+    return listWithTotal(API + '/endpoints/' + encodeURIComponent(endpointId) + '/policies');
   }
   function createDevicePolicy(endpointId, d) {
     return req(API + '/endpoints/' + encodeURIComponent(endpointId) + '/policies', { method: 'POST', body: d });
@@ -220,17 +245,17 @@
   }
 
   /* ---------------- vulnerabilities ---------------- */
-  function listVulnEngines() { return client().listVulnEngines(); }
+  function listVulnEngines() { return listWithTotal(API + '/vulnerabilities/engines'); }
   function createVulnEngine(e) { return client().createVulnEngine(e); }
   function deleteVulnEngine(id) { return client().deleteVulnEngine(id); }
   function setDefaultVulnEngine(id) { return client().setDefaultVulnEngine(id); }
   function getVulnSummary() { return client().getVulnSummary(); }
-  function listVulnFindings() { return client().listVulnFindings(); }
+  function listVulnFindings() { return listWithTotal(API + '/vulnerabilities/findings'); }
   function getVulnFinding(id) { return client().getVulnFinding(id); }
   function updateVulnFinding(id, patch) { return client().updateVulnFinding(id, patch); }
   function remediateVulnFinding(id) { return client().remediateVulnFinding(id); }
   function verifyVulnFinding(id) { return client().verifyVulnFinding(id); }
-  function listVulnScans() { return client().listVulnScans(); }
+  function listVulnScans() { return listWithTotal(API + '/vulnerabilities/scans'); }
   function createVulnScan(body) {
     return req(API + '/vulnerabilities/scans', { method: 'POST', body: body });
   }
@@ -240,20 +265,11 @@
   function importVulnScanResults(id, results) {
     return client().importVulnScanResults(id, results);
   }
-  function listCves(filters) { return client().listCves(filters || {}); }
+  function listCves(filters) { return listWithTotal(API + '/vulnerabilities/cves', filters || {}); }
 
   /* ---------------- tickets (for the detail page's Related tab) ---------------- */
   function listTickets(params) {
-    var p = Object.assign({}, params || { limit: 100 }, { include_total: true });
-    return req(q(API + '/tickets', p)).then(function (d) {
-      if (d && !Array.isArray(d) && Array.isArray(d.items)) {
-        var rows = d.items;
-        rows.totalCount = typeof d.total === 'number' ? d.total : rows.length;
-        rows.truncated = rows.totalCount > rows.length;
-        return rows;
-      }
-      return Array.isArray(d) ? d : [];
-    });
+    return listWithTotal(API + '/tickets', params || { limit: 100 });
   }
 
   /* ---------------- derived values (never invented) ---------------- */
@@ -412,6 +428,8 @@
     importVulnScanResults: importVulnScanResults,
     listCves: listCves,
     listTickets: listTickets,
+    listWithTotal: listWithTotal,
+    truncationText: truncationText,
     deviceType: deviceType,
     liveness: liveness,
     agentStatus: agentStatus,

@@ -375,7 +375,16 @@
     return platformRequest("/platform/tenants/usage");
   }
   function getTenantAudit(orgId, params) {
-    return platformRequest("/platform/tenants/" + encodeURIComponent(orgId) + "/audit", { params: params || {} });
+    var p = Object.assign({}, params || {}, { include_total: true });
+    return platformRequest("/platform/tenants/" + encodeURIComponent(orgId) + "/audit", { params: p }).then(function (d) {
+      if (d && !Array.isArray(d) && Array.isArray(d.items)) {
+        var rows = d.items;
+        rows.totalCount = typeof d.total === "number" ? d.total : rows.length;
+        rows.truncated = rows.totalCount > rows.length;
+        return rows;
+      }
+      return Array.isArray(d) ? d : [];
+    });
   }
   function provisionTenant(body) {
     return platformRequest("/platform/tenants", { method: "POST", body: body });
