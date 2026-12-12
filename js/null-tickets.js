@@ -1351,7 +1351,18 @@
   // Fill the shell's notification panel with live API data, using the
   // shell's own markup/classes so the shell CSS styles it. The panel
   // starts as the shell's static "No notifications." until first opened.
-  function populateShellPanel(panel) {
+  function notifHref(rtype, rid) {
+    if (!rid) return "#";
+    var id = encodeURIComponent(rid);
+    if (rtype === "ticket") return "null-itsm-ticket-detail.html?id=" + id;
+    if (rtype === "problem") return "null-itsm-ticket-detail.html?type=problem&id=" + id;
+    if (rtype === "change") return "null-itsm-ticket-detail.html?type=change&id=" + id;
+    if (rtype === "request") return "null-itsm-requests.html";
+    if (rtype === "major_incident" || rtype === "incident") return "null-itsm-major-incidents.html";
+    if (rtype === "knowledge_article" || rtype === "article") return "null-itsm-knowledge-base.html";
+    return "#";
+  }
+    function populateShellPanel(panel) {
     listNotifications(20).then(function (rows) {
       rows = Array.isArray(rows) ? rows : [];
       var unread = rows.filter(function (n) { return !n.read_at; }).length;
@@ -1364,8 +1375,7 @@
         return;
       }
       var lis = rows.map(function (n) {
-        var href = (n.resource_type === "ticket" && n.resource_id)
-          ? "null-itsm-ticket-detail.html?id=" + encodeURIComponent(n.resource_id) : "#";
+        var href = notifHref(n.resource_type, n.resource_id);
         return '<li class="null-notif-item' + (n.read_at ? "" : " unread") + '"><a href="' + esc(href) + '" data-notif-id="' + esc(n.id) + '" data-notif-resource="' + esc(n.resource_type || "") + '" data-notif-resource-id="' + esc(n.resource_id || "") + '">' +
           '<span class="dot" aria-hidden="true"></span>' +
           '<span><span class="np-title">' + esc(n.title || "") + '</span>' +
@@ -1385,7 +1395,7 @@
           var rtype = a.getAttribute("data-notif-resource");
           var rid = a.getAttribute("data-notif-resource-id");
           markRead(id).catch(function () { /* badge refreshes on next open */ });
-          if (!(rtype === "ticket" && rid)) { e.preventDefault(); panel.hidden = true; }
+          if (notifHref(rtype, rid) === "#") { e.preventDefault(); panel.hidden = true; }
         });
       });
     }).catch(function (err) {
@@ -1455,8 +1465,9 @@
           (n.body ? '<div class="nt-body">' + esc(n.body) + '</div>' : "");
         item.addEventListener("click", function () {
           markRead(n.id).then(function () { setBadge(Math.max(0, parseInt((document.getElementById("notifBadge") || {}).textContent || "0", 10) - 1)); }).catch(function () {});
-          if (n.resource_type === "ticket" && n.resource_id) {
-            window.location.href = "null-itsm-ticket-detail.html?id=" + encodeURIComponent(n.resource_id);
+          var dest = notifHref(n.resource_type, n.resource_id);
+          if (dest !== "#") {
+            window.location.href = dest;
           } else {
             closeNotifPanel();
           }
@@ -2063,6 +2074,12 @@
         if (empty) empty.hidden = false;
         var bulk = $("bulkBar");
         if (bulk) bulk.hidden = true;
+        /* Demo has no queue rows to filter: disable the toolbar
+           instead of leaving controls that silently do nothing. */
+        ["qSearch", "qPriority", "qCategory", "qSource", "qSort", "qClear"].forEach(function (cid) {
+          var c = $(cid);
+          if (c) { c.disabled = true; c.title = "Queue filters work when signed in to the live backend. The demo queue is empty."; }
+        });
         /* The summary chips stay visible in demo: the central queue is
            empty by design (demo tickets live in this browser only, on
            the Tickets page), so the static zeros are the true demo
@@ -2278,7 +2295,19 @@
               o.textContent = p.full_name + " — " + (p.job_title || p.roles.join(", "));
               mgr.appendChild(o);
             });
-            if (g && g.manager_id) mgr.value = g.manager_id;
+            if (g && g.manager_id) {
+              mgr.value = g.manager_id;
+              if (mgr.value !== g.manager_id) {
+                /* Current manager is not in the eligible list; keep
+                   them selectable so saving does not silently clear
+                   the manager. */
+                var keep = document.createElement("option");
+                keep.value = g.manager_id;
+                keep.textContent = displayName(g.manager_id) + " (current manager)";
+                mgr.appendChild(keep);
+                mgr.value = g.manager_id;
+              }
+            }
           }).catch(function () {});
         }
       }
