@@ -1354,8 +1354,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function deliveryText(run) {
     if (run.delivery_status === "none") return "Sent nowhere, no recipients";
     if (run.delivery_status === "not_attempted") return "Not attempted, generation failed";
+    if (run.delivery_status === "dev_recorded") return "Not sent: no email provider configured (dev recorded)";
     var text = "Delivered to " + (run.delivered_to || []).length + " of " +
       (run.recipients || []).length;
+    var devRecorded = run.dev_recorded_to || [];
+    if (devRecorded.length) {
+      text += ". Not sent, no email provider configured: " + devRecorded.join(", ");
+    }
     var failed = run.delivery_failed || [];
     if (failed.length) {
       text += ". Failed: " + failed.map(function (f) {
@@ -1614,8 +1619,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         function () {
           return window.NullBusy.run(btn, NT.runSchedule(rs.report_id, rs.id).then(function (res) {
             var failed = (res.delivery_failed || []).length;
+            var devRecorded = (res.dev_recorded_to || []).length;
             return afterWrite("Schedule ran: " + res.row_count + " rows, delivered to " +
               (res.delivered_to || []).length + " recipients" +
+              (devRecorded ? ", " + devRecorded + " not sent (no email provider configured)" : "") +
               (failed ? ", " + failed + " deliveries failed." : "."));
           }).catch(writeFailed("run the schedule")));
         });
