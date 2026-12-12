@@ -872,7 +872,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           }).join("") + "</ul>"
         : emptyRow("This survey has no questions. Responses can still carry a score.")) +
       '<h3 class="detail-h">Respond</h3>' + respondFormHtml(s) +
-      '<h3 class="detail-h">Responses</h3>' + responsesHtml;
+      '<h3 class="detail-h">Responses</h3>' +
+      (surveyResponses && surveyResponses.truncated
+        ? '<p class="panel-note">Showing the latest ' + surveyResponses.length +
+          " of " + surveyResponses.totalCount + ' responses.</p>'
+        : "") +
+      responsesHtml;
   }
 
   /* Demo has no records on this page, so filter and search
@@ -983,7 +988,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.recurring = Array.isArray(res[1]) ? res[1] : [];
       data.surveys = Array.isArray(res[2]) ? res[2] : [];
       data.forms = Array.isArray(res[3]) ? res[3] : [];
-      setNote("<strong>Live organization data.</strong> Templates, recurring schedules, and surveys load from the backend. Recurring tickets generate on schedule in UTC.");
+      setNote("<strong>Live organization data.</strong> Templates, recurring schedules, and surveys load from the backend. Recurring tickets generate on schedule in UTC." +
+        [NT.truncationText(data.templates, "templates"), NT.truncationText(data.recurring, "recurring schedules"), NT.truncationText(data.surveys, "surveys"), NT.truncationText(data.forms, "forms in the custom-values picker")].filter(Boolean).map(function (t) { return " " + t; }).join(""));
       if (selectedTemplateId && !templateById(selectedTemplateId)) selectedTemplateId = null;
       if (selectedSurveyId && !surveyById(selectedSurveyId)) selectedSurveyId = null;
       renderAll();
@@ -1191,7 +1197,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       }
       return '<div class="editor-row" data-cv-index="' + index + '"><div class="editor-grid">' +
         '<div class="form-field"><label>Form</label>' +
-        '<select class="field" data-cv-form>' + options + "</select></div>" +
+        '<select class="field" data-cv-form>' + options +
+        (data.forms.truncated
+          ? '<option disabled>More forms exist than this picker loads (first ' +
+            data.forms.length + " of " + data.forms.totalCount + ").</option>"
+          : "") +
+        "</select></div>" +
         fieldsHtml +
         '</div><div class="row-actions">' +
         '<button type="button" class="btn btn-small btn-danger" data-cv-remove="' + index +
@@ -1365,7 +1376,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return '<option value="' + esc(t.id) + '"' +
         (t.id === templateId ? " selected" : "") + ">" + esc(t.name) +
         (t.is_active ? "" : " (inactive)") + "</option>";
-    }).join("");
+    }).join("") + (data.templates.truncated
+      ? '<option disabled>More templates exist than this picker loads (first ' +
+        data.templates.length + " of " + data.templates.totalCount + ").</option>"
+      : "");
     $("rcTemplate").disabled = !!recurring;
     var schedule = recurring ? recurring.schedule || {} : { frequency: "weekly", time: "09:00", weekday: 0 };
     $("rcFrequency").value = schedule.frequency || "weekly";

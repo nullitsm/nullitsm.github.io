@@ -898,7 +898,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.reports = Array.isArray(res[1]) ? res[1] : [];
       data.schedules = Array.isArray(res[2]) ? res[2] : [];
       data.registry = res[3];
-      setNote("<strong>Live organization data.</strong> Dashboards, reports, and schedules load from the backend. Widget numbers and generated rows come from live records.");
+      setNote("<strong>Live organization data.</strong> Dashboards, reports, and schedules load from the backend. Widget numbers and generated rows come from live records." +
+        [NT.truncationText(data.dashboards, "dashboards"), NT.truncationText(data.reports, "reports"), NT.truncationText(data.schedules, "schedules")].filter(Boolean).map(function (t) { return " " + t; }).join(""));
       if (selectedDashboardId && !dashboardById(selectedDashboardId)) selectedDashboardId = null;
       if (selectedReportId && !reportById(selectedReportId)) selectedReportId = null;
       renderAll();
@@ -1214,7 +1215,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     $("scReport").innerHTML = data.reports.map(function (r) {
       return '<option value="' + esc(r.id) + '"' +
         (r.id === editingSchedule.reportId ? " selected" : "") + ">" + esc(r.name) + "</option>";
-    }).join("");
+    }).join("") + (data.reports.truncated
+      ? '<option disabled>More reports exist than this picker loads (first ' +
+        data.reports.length + " of " + data.reports.totalCount + ").</option>"
+      : "");
     $("scReport").disabled = !!schedule;
     var cron = schedule ? schedule.cron_expression : "0 9 * * 1";
     $("scCron").value = cron;
@@ -1345,8 +1349,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
             "<td>" + esc(String(run.format || "csv").toUpperCase()) + "</td>" +
             "<td>" + esc(deliveryText(run)) + "</td></tr>";
         }).join("")) +
-        (runs.length >= 50
-          ? '<p class="panel-note">Showing the latest 50 runs. The backend keeps 100 per schedule.</p>'
+        (runs.truncated
+          ? '<p class="panel-note">Showing the latest ' + runs.length + " of " +
+            runs.totalCount + ' runs. The backend keeps 100 per schedule.</p>'
           : "");
     }).catch(function (err) {
       $("historyBody").innerHTML = emptyRow(

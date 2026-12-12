@@ -677,7 +677,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       if (seq !== loadSeq) return null;
       data.releases = Array.isArray(res[0]) ? res[0] : [];
       data.flags = Array.isArray(res[1]) ? res[1] : [];
-      setNote("<strong>Live organization data.</strong> Releases and feature flags load from the backend. Nothing on this page is public.");
+      setNote("<strong>Live organization data.</strong> Releases and feature flags load from the backend. Nothing on this page is public." +
+        [NT.truncationText(data.releases, "releases"), NT.truncationText(data.flags, "feature flags")].filter(Boolean).map(function (t) { return " " + t; }).join(""));
       if (selectedReleaseId && !releaseById(selectedReleaseId)) selectedReleaseId = null;
       if (selectedFlagKey && !flagByKey(selectedFlagKey)) { selectedFlagKey = null; flagEvaluation = null; }
       renderAll();

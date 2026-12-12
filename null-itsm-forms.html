@@ -623,7 +623,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.tickets = (res[1] && res[1].tickets) || [];
       data.truncated = !!(res[1] && res[1].truncated);
       data.cap = (res[1] && res[1].cap) || 10000;
-      setNote("<strong>Live organization data.</strong> Forms, fields, and ticket values load from the backend. Counts cover the forms listed below.");
+      setNote("<strong>Live organization data.</strong> Forms, fields, and ticket values load from the backend. Counts cover the forms listed below." +
+        (NT.truncationText(data.forms, "forms") ? " " + NT.truncationText(data.forms, "forms") : ""));
       if (selectedId && !formById(selectedId)) selectedId = null;
       if (detailTicketId && !data.tickets.some(function (t) { return t.id === detailTicketId; })) {
         detailTicketId = data.tickets.length ? data.tickets[0].id : "";

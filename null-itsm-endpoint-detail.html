@@ -550,7 +550,7 @@ function syncNav(){
    backend record carries one. Assigned user / department have no
    backend field — shown as "—", never guessed. */
 var DETAIL_ID = (new URLSearchParams(location.search)).get("id") || "";
-var detailEp = null, detailInv = null, detailJobs = [], detailPatch = [], detailVuln = [], detailScans = [], detailTickets = [], detailPolicies = [];
+var detailEp = null, detailInv = null, detailJobs = [], detailPatch = [], detailVuln = [], detailScans = [], detailTickets = [], detailTicketsTotal = 0, detailTicketsTruncated = false, detailPolicies = [];
 var detailTab = "overview";
 var detailPerms = {};
 
@@ -754,7 +754,10 @@ function renderDetailBody(){
     host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th>Ticket</th><th>Title</th><th>Status</th><th>Priority</th></tr></thead><tbody>'+
       detailTickets.map(function(t){
         return '<tr><td class="mono"><a href="null-itsm-ticket-detail.html?id='+encodeURIComponent(t.id)+'">'+esc(t.number||t.id)+'</a></td><td>'+esc(t.title||"—")+'</td><td>'+esc(t.status||"—")+'</td><td>'+esc(t.priority||"—")+'</td></tr>';
-      }).join("")+'</tbody></table></div>';
+      }).join("")+'</tbody></table></div>'+
+      (detailTicketsTruncated
+        ? '<p class="dim">Showing matches from the latest 50 of '+detailTicketsTotal+' tickets mentioning this hostname. Older matches are not loaded.</p>'
+        : '');
     return;
   }
   if(detailTab==="policies"){
@@ -823,6 +826,8 @@ function loadDetailApi(){
     detailVuln=res[2]||[];
     detailScans=res[3]||[];
     detailPolicies=res[5]||[];
+    detailTicketsTotal=(res[4] && res[4].totalCount) || (res[4]||[]).length;
+    detailTicketsTruncated=!!(res[4] && res[4].truncated);
     detailTickets=(res[4]||[]).filter(function(t){
       var hay=((t.title||"")+" "+(t.description||"")).toLowerCase();
       return hay.indexOf(detailEp.hostname.toLowerCase())>-1;

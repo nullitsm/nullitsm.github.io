@@ -846,7 +846,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     body.innerHTML=html;
     if(noRowsEl) body.appendChild(noRowsEl);
     if(noRowsEl) noRowsEl.style.display=list.length===0?"":"none";
-    if(pageInfo) pageInfo.textContent="Page "+page+" of "+pages+" · "+list.length+" of "+tenants.length+" tenants";
+    if(pageInfo) pageInfo.textContent="Page "+page+" of "+pages+" · "+list.length+" of "+tenants.length+" tenants"+
+      (apiDirectoryTruncated ? " loaded (first "+tenants.length+" of "+apiDirectoryTotal+" matching; status and health filters cover the loaded tenants only)" : "");
     if(prevBtn) prevBtn.disabled=page<=1;
     if(nextBtn) nextBtn.disabled=page>=pages;
   }
@@ -954,6 +955,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var T = window.NULLTenants;
   var apiMode = false;
   var apiOverview = null;
+  var apiDirectoryTotal=null, apiDirectoryTruncated=false;
   var apiOverviewById = {};
   var apiSearchTimer = null;
   var apiMfaToken = null;
@@ -998,7 +1000,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
     var set = function(id, v){ var el = document.getElementById(id); if(el) el.textContent = String(v); };
     set('kpiTotal', total); set('kpiActive', active); set('kpiTrial', trial); set('kpiSuspended', suspended);
-    set('tenantsCount', tenants.length);
+    set('tenantsCount', apiDirectoryTotal == null ? tenants.length : apiDirectoryTotal);
     set('headTenantCount', total + (total === 1 ? ' tenant' : ' tenants'));
     set('kpiTotalDelta', total + (total === 1 ? ' organization' : ' organizations'));
     set('kpiActiveDelta', active + ' of ' + total + (total === 1 ? ' tenant' : ' tenants'));
@@ -1016,6 +1018,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var ovP = T.getTenantsUsage();
     return Promise.all([dirP, ovP]).then(function(res){
       var list = res[0] || [];
+      apiDirectoryTotal = typeof list.totalCount === "number" ? list.totalCount : list.length;
+      apiDirectoryTruncated = !!list.truncated;
       apiOverview = res[1] || [];
       apiOverviewById = {};
       apiOverview.forEach(function(u){ apiOverviewById[u.organization_id] = u; });
@@ -1220,7 +1224,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       el.innerHTML = '<li>No audit history for this tenant yet.</li>';
       return;
     }
-    el.innerHTML = audit.map(function(a){
+    el.innerHTML = (audit.length >= 50
+      ? '<li>Showing the latest 50 audit entries.</li>' : '') + audit.map(function(a){
       var actor = a.actor_id ? ('actor ' + String(a.actor_id).slice(0, 8)) : 'system';
       return '<li><b>' + escHtml(a.action) + '</b> &mdash; ' + escHtml(a.outcome) + ' · ' + escHtml(actor) + ' · ' + escHtml(T.relTime(a.created_at)) + '</li>';
     }).join('');

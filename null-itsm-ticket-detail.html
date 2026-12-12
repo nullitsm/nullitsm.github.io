@@ -548,6 +548,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     <section class="d-panel">
       <h2>Activity Timeline</h2>
       <p class="psub">One audit trail for this record &mdash; newest first. Assignment changes, technician notes, public replies, approvals, attachments, status changes and resolution details.</p>
+      <p class="psub" id="activityNote" hidden></p>
       <ul class="tl" id="tlFull"></ul>
     </section>
   </div>
@@ -953,7 +954,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
     /* counts */
     var relCount = rec.related.assets.length + rec.related.changes.length + rec.related.problems.length + (rec.related.tickets || []).length + (rec.relatedLinks || []).length;
-    $("cActivity").textContent = rec.activity.length;
+    $("cActivity").textContent = rec.activity.length + (rec.auditTruncated ? "+" : "");
     $("cAttach").textContent = rec.attachments.length;
     $("cAttach2").textContent = rec.attachments.length;
     $("cRelated").textContent = relCount;
@@ -1089,10 +1090,19 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     /* timelines */
     renderTimeline($("tlShort"), rec.activity.slice(-5));
     renderTimeline($("tlFull"), rec.activity);
+    var activityNote = $("activityNote");
+    if(activityNote){
+      activityNote.hidden = !rec.auditTruncated;
+      activityNote.textContent = rec.auditTruncated
+        ? "Showing the latest " + rec.auditLoaded + " of " + rec.auditTotal +
+          " audit entries for this record. Older entries are not loaded."
+        : "";
+    }
     if(rec.activity.length > 5){
       var more = document.createElement("div");
       more.className = "d-note";
-      more.innerHTML = "Showing the 5 most recent entries here — see the <a href=\"#\" id=\"goActivity\">Activity tab</a> for all " + rec.activity.length + ".";
+      more.innerHTML = "Showing the 5 most recent entries here. See the <a href=\"#\" id=\"goActivity\">Activity tab</a> for " +
+        (rec.auditTruncated ? "the loaded entries." : "all " + rec.activity.length + ".");
       var short = $("tlShort");
       if(short.parentNode.querySelector(".d-note")) short.parentNode.querySelector(".d-note").remove();
       short.parentNode.appendChild(more);
@@ -2638,6 +2648,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       knownErrorCode: ke ? ke.code : "",
       escalated: null,
       activity: apiMergeActivity(auditRows, extras && extras.notes),
+      auditTruncated: !!(auditRows && auditRows.truncated),
+      auditLoaded: auditRows ? auditRows.length : 0,
+      auditTotal: auditRows ? auditRows.totalCount : 0,
       attachments: apiAttachmentsMap(extras && extras.attachments),
       related: extras ? extras.related : {assets: [], changes: [], problems: [], tickets: []},
       relatedLinks: extras ? extras.links : [],
@@ -2683,6 +2696,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rolledBackAt: c.rolled_back_at || null,
       escalated: null,
       activity: apiMergeActivity(auditRows, extras && extras.notes),
+      auditTruncated: !!(auditRows && auditRows.truncated),
+      auditLoaded: auditRows ? auditRows.length : 0,
+      auditTotal: auditRows ? auditRows.totalCount : 0,
       attachments: apiAttachmentsMap(extras && extras.attachments),
       related: extras ? extras.related : {assets: [], changes: [], problems: [], tickets: []},
       relatedLinks: extras ? extras.links : [],
@@ -2739,7 +2755,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     Promise.all([
       window.NULLTickets.listChanges().catch(function(){ return []; }),
       window.NULLTickets.listProblems().catch(function(){ return []; }),
-      window.NULLTickets.listTickets({ limit: 200 }).catch(function(){ return []; })
+      window.NULLTickets.listAllTickets({}).then(function(res){
+        var rows = (res && res.tickets) || [];
+        rows.truncated = !!(res && res.truncated);
+        rows.cap = (res && res.cap) || 10000;
+        return rows;
+      }).catch(function(){ return []; })
     ]).then(function(parts){
       var groups = [
         ["Changes", "change", parts[0] || []],
@@ -2760,6 +2781,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         });
         opts += "</optgroup>";
       });
+      if(parts[2] && parts[2].truncated){
+        opts += '<option disabled>More tickets exist than this picker loads (first ' +
+          parts[2].cap + ' shown).</option>';
+      }
       sel.innerHTML = count ? opts :
         '<option disabled>No other records to link in this organization.</option>';
     });
