@@ -626,7 +626,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
 
   /* ---------- data loading ---------- */
+  var detailFlight = {};
   function loadDetail(id) {
+    if (detailFlight[id]) return detailFlight[id];
     var NT = window.NULLTickets;
     var errors = {};
     function keep(p, key) {
@@ -637,7 +639,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var links = canReadLinks
       ? keep(NT.linkGraph("major_incident", id).then(function (g) { return (g && g.links) || []; }), "links")
       : Promise.resolve(null);
-    return Promise.all([notes, atts, links]).then(function (res) {
+    var promise = Promise.all([notes, atts, links]).then(function (res) {
       if (selectedId !== id) return;
       detail.notes = Array.isArray(res[0]) ? res[0] : [];
       detail.attachments = Array.isArray(res[1]) ? res[1] : [];
@@ -645,6 +647,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       detail.errors = errors;
       renderDetail();
     });
+    detailFlight[id] = promise;
+    var clearDetail = function () { delete detailFlight[id]; };
+    promise.then(clearDetail, clearDetail);
+    return promise;
   }
   function selectIncident(id, scroll) {
     selectedId = id;
