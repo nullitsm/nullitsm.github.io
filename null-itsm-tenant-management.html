@@ -1007,7 +1007,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     set('kpiTrialDelta', trial + ' of ' + total + (total === 1 ? ' tenant' : ' tenants'));
     set('kpiSuspendedDelta', suspended + ' of ' + total + (total === 1 ? ' tenant' : ' tenants'));
   }
+  var apiLoadSeq = 0;
   function apiLoadDirectory(search){
+    var seq = ++apiLoadSeq;
+    document.body.setAttribute("aria-busy", "true");
     var params = { limit: 500 };
     if(search) params.search = search;
     var dirP = T.listTenants(params);
@@ -1017,6 +1020,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
        cancel. One extra GET per directory load keeps every render true. */
     var ovP = T.getTenantsUsage();
     return Promise.all([dirP, ovP]).then(function(res){
+      if (seq !== apiLoadSeq) return;
+      document.body.removeAttribute("aria-busy");
       var list = res[0] || [];
       apiDirectoryTotal = typeof list.totalCount === "number" ? list.totalCount : list.length;
       apiDirectoryTruncated = !!list.truncated;
@@ -1026,6 +1031,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       tenants = list.map(function(t){ return mapApiTenant(t, apiOverviewById[t.id]); });
       renderApiKpis();
       renderTable();
+    }).catch(function(err){
+      if (seq === apiLoadSeq) document.body.removeAttribute("aria-busy");
+      throw err;
     });
   }
   function apiCurrentSearch(){

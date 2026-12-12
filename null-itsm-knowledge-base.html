@@ -755,6 +755,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   kbSearch.addEventListener('input', debouncedSearch);
   if(tagInput) tagInput.addEventListener('input', debouncedSearch);
   document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; kbSearch.value = shellQuery; runSearch(); });
+  /* Help button lands here; on this page it would be a silent no-op. */
+  document.addEventListener('null-shell:help', function () { show('You are in the Knowledge Base. Search above, or pick a category.'); });
   kbSearch.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); runSearch(); scrollToGrid(); } });
   document.getElementById('kbSearchBtn').addEventListener('click', function(){ runSearch(); scrollToGrid(); });
   catSelect.addEventListener('change', function(){ setCat(catSelect.value); runSearch(); });

@@ -916,6 +916,15 @@ document.addEventListener('null-shell:search', function (ev) {
   var q = (ev.detail && ev.detail.query) ? String(ev.detail.query) : '';
   document.getElementById("fSearch").value = q; pageNum=1; renderTable();
 });
+/* Search carried over from endpoint pages with no list of their own
+   to filter (endpoint detail, endpoint groups, system manager). */
+try {
+  var carriedQ = sessionStorage.getItem("null-itsm-endpoint-search");
+  if (carriedQ) {
+    sessionStorage.removeItem("null-itsm-endpoint-search");
+    document.getElementById("fSearch").value = carriedQ; pageNum=1; renderTable();
+  }
+} catch (e) {}
 /* Group-by + page-size + CSV controls (API mode; harmless in demo). */
 (function(){
   var bar=document.createElement("div");
