@@ -2397,8 +2397,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       apiWireButtons();
     });
   }
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
+  var detailSeq = 0;
   function apiReload(){
-    return apiLoadFull().catch(function(err){
+    var seq = ++detailSeq;
+    markStale("dDesc", true);
+    return apiLoadFull().then(function(){
+      if(seq === detailSeq) markStale("dDesc", false);
+    }).catch(function(err){
+      if(seq === detailSeq) markStale("dDesc", "stale");
       toast("Could not reload the ticket: " + window.NULLTickets.errMessage(err));
     });
   }
@@ -2512,6 +2521,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var list = wrap.querySelector("#asgList");
     list.innerHTML = '<p class="d-empty">Loading available technicians…</p>';
     return window.NULLTickets.eligibleTechnicians(apiUuid, groupId).then(function(rows){
+      var gNow = wrap.querySelector("#asgGroup");
+      if(gNow && String(gNow.value || "") !== String(groupId || "")) return;
       if(!rows.length){
         list.innerHTML = '<p class="d-empty">No verified technicians are available for this assignment group.</p>';
         return;
@@ -2982,12 +2993,22 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
   }
   function apiReloadProblem(){
-    return apiLoadProblem().catch(function(err){
+    var seq = ++detailSeq;
+    markStale("dDesc", true);
+    return apiLoadProblem().then(function(){
+      if(seq === detailSeq) markStale("dDesc", false);
+    }).catch(function(err){
+      if(seq === detailSeq) markStale("dDesc", "stale");
       toast("Could not reload the problem: " + window.NULLTickets.errMessage(err));
     });
   }
   function apiReloadChange(){
-    return apiLoadChange().catch(function(err){
+    var seq = ++detailSeq;
+    markStale("dDesc", true);
+    return apiLoadChange().then(function(){
+      if(seq === detailSeq) markStale("dDesc", false);
+    }).catch(function(err){
+      if(seq === detailSeq) markStale("dDesc", "stale");
       toast("Could not reload the change: " + window.NULLTickets.errMessage(err));
     });
   }

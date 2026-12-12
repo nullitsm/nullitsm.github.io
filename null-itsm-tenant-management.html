@@ -1008,9 +1008,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     set('kpiSuspendedDelta', suspended + ' of ' + total + (total === 1 ? ' tenant' : ' tenants'));
   }
   var apiLoadSeq = 0;
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
   function apiLoadDirectory(search){
     var seq = ++apiLoadSeq;
     document.body.setAttribute("aria-busy", "true");
+    markStale("tenantBody", true);
     var params = { limit: 500 };
     if(search) params.search = search;
     var dirP = T.listTenants(params);
@@ -1022,6 +1026,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     return Promise.all([dirP, ovP]).then(function(res){
       if (seq !== apiLoadSeq) return;
       document.body.removeAttribute("aria-busy");
+      markStale("tenantBody", false);
       var list = res[0] || [];
       apiDirectoryTotal = typeof list.totalCount === "number" ? list.totalCount : list.length;
       apiDirectoryTruncated = !!list.truncated;
@@ -1032,7 +1037,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       renderApiKpis();
       renderTable();
     }).catch(function(err){
-      if (seq === apiLoadSeq) document.body.removeAttribute("aria-busy");
+      if (seq === apiLoadSeq){
+        document.body.removeAttribute("aria-busy");
+        markStale("tenantBody", "stale");
+      }
       throw err;
     });
   }

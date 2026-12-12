@@ -431,7 +431,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <h1 class="title">Requests</h1>
         <p class="subtitle">Manage and track service requests across the organization.</p>
         <div class="head-meta">
-          <span class="pill"><span class="live"></span> <span id="reqCountPill">0</span> requests in My Requests</span>
+          <span class="pill"><span class="live"></span> <span id="reqCountPill">0</span> service requests you can see</span>
           <span class="pill">NULL ITSM &middot; V1.0</span>
         </div>
       </section>
@@ -479,7 +479,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <div class="qa-list">
             <a class="qa" href="null-itsm-service-catalog.html"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>Create Request<span class="arrow">&rarr;</span></a>
             <a class="qa" href="#my-requests"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v17H5z"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg></span>My Requests<span class="arrow">&rarr;</span></a>
-            <button class="qa" type="button" id="qaApprovals"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg></span>Request Approvals<span class="count" id="approvalCount">0</span></button>
+            <button class="qa" type="button" id="qaApprovals"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg></span>Pending Requests<span class="count" id="approvalCount">0</span></button>
             <a class="qa" href="null-itsm-ticket-queue.html"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/></svg></span>Escalations<span class="arrow">&rarr;</span></a>
             <a class="qa" href="null-itsm-service-catalog.html"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></svg></span>Service Catalog<span class="arrow">&rarr;</span></a>
           </div>
@@ -489,15 +489,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <!-- My Requests table, as on the board -->
       <section class="panel table-panel" id="my-requests">
         <div class="panel-head">
-          <div><h3>My Requests (<span id="myReqCount">0</span>)</h3><p>Your open and recent service requests.</p></div>
+          <div><h3>Service Requests (<span id="myReqCount">0</span>)</h3><p>Service requests you can see in this organization, not only yours.</p></div>
           <div class="table-tools">
-            <label class="mini-search"><span aria-hidden="true">&#8981;</span><input id="tableSearch" type="search" placeholder="Filter this list&hellip;" aria-label="Filter my requests" /></label>
+            <label class="mini-search"><span aria-hidden="true">&#8981;</span><input id="tableSearch" type="search" placeholder="Filter this list&hellip;" aria-label="Filter service requests" /></label>
             <select class="sel" id="statusFilter" aria-label="Filter by status">
               <option value="All" selected>All statuses</option>
               <option value="Open">Open</option>
               <option value="In Progress">In Progress</option>
               <option value="Pending">Pending</option>
-              <option value="On Hold">On Hold</option>
+              <option value="On Hold" disabled>On Hold (not a status yet)</option>
               <option value="Resolved">Resolved</option>
               <option value="Closed">Closed</option>
             </select>
@@ -623,6 +623,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; applyFilter(); });
   // Request Approvals filters the register to requests waiting in
   // Pending; Escalations is a real link to the ticket queue.
+  document.getElementById('qaApprovals').title='Requests waiting in Pending status. This is not an approval queue.';
   document.getElementById('qaApprovals').addEventListener('click',function(){
     statusSel.value='Pending'; tableSearch.value=''; shellQuery=''; applyFilter();
     var n=requests.filter(function(r){ return r.status==='Pending'; }).length;
@@ -640,7 +641,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   /* ---------- ticket workstream: API mode (spec 1) ----------
      Service requests are tickets with request_type=service_request, read
      from the backend. Demo mode keeps the browser store above. */
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
   var apiMode = false;
+  var requestsSeq = 0;
   function apiEnter(){
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
@@ -648,7 +653,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var dn=document.querySelector('.demo-note');
     if(dn) dn.textContent='Live service requests from your organization. Catalog orders appear here once catalog ordering is connected.';
     window.NULLTickets.me().catch(function(){});
+    var seq = ++requestsSeq;
+    markStale('reqBody', true);
     window.NULLTickets.listAllTickets({request_type: "service_request"}).then(function(res){
+      if(seq !== requestsSeq) return;
+      markStale('reqBody', false);
       var rows = res.tickets || [];
       if(res.truncated && dn){
         dn.textContent = 'Live service requests from your organization. Showing the first ' +
@@ -664,6 +673,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       updateStats();
       applyFilter();
     }).catch(function(err){
+      if(seq === requestsSeq) markStale('reqBody', 'stale');
       show("Could not load service requests: " + window.NULLTickets.errMessage(err));
     });
   }

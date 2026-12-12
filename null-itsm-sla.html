@@ -426,6 +426,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var apiMode = false;
   var canManage = false;
   var loadSeq = 0;
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
   var data = { breaches: [], policies: [], hours: [], rules: [], tickets: [], truncated: false, cap: 10000 };
   var matrixState = { loaded: false, error: "", orgId: "", matrix: null, overrides: {}, defaults: {} };
   var IMPACTS = ["high", "medium", "low"];
@@ -435,7 +438,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var PRIORITIES = ["critical", "high", "medium", "low"];
   var DAYS = [["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"],
               ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"]];
-  var OPEN_STATUSES = { open: 1, in_progress: 1, pending: 1 };
+  var OPEN_STATUSES = { open: 1, in_progress: 1, pending: 1, on_hold: 1 };
   var AT_RISK_MS = 4 * 60 * 60 * 1000;
 
   function $(id) { return document.getElementById(id); }
@@ -890,8 +893,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     renderMatrix();
   }
 
+  var matrixSeq = 0;
   function loadMatrix() {
     if (!apiMode || !canManage) { renderMatrix(); return Promise.resolve(); }
+    var seq = ++matrixSeq;
     var NT = window.NULLTickets;
     return NT.me().then(function (me) {
       var orgId = me && me.organization_id;
@@ -899,8 +904,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       matrixState.orgId = orgId;
       return NT.getPriorityMatrix(orgId);
     }).then(function (res) {
+      if (seq !== matrixSeq) return;
       applyMatrixResponse(res);
     }).catch(function (err) {
+      if (seq !== matrixSeq) return;
       matrixState.loaded = false;
       matrixState.error = window.NULLTickets.errMessage(err);
       renderMatrix();
@@ -943,6 +950,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   /* ---------- data loading ---------- */
   function loadSla() {
     var seq = ++loadSeq;
+    markStale("kpiGrid", true);
     var NT = window.NULLTickets;
     return Promise.all([
       NT.listSlaBreaches(),
@@ -953,6 +961,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       NT.ensureDirectory().catch(function () { return null; })
     ]).then(function (res) {
       if (seq !== loadSeq) return null;
+      markStale("kpiGrid", false);
       data.breaches = Array.isArray(res[0]) ? res[0] : [];
       data.policies = Array.isArray(res[1]) ? res[1] : [];
       data.hours = Array.isArray(res[2]) ? res[2] : [];
@@ -965,6 +974,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
+      markStale("kpiGrid", false);
       setNote("<strong>Live service levels could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { breaches: [], policies: [], hours: [], rules: [], tickets: [], truncated: false, cap: 10000 };

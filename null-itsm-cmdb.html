@@ -402,7 +402,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <p class="eyebrow" style="margin:0" id="treeAllLabel">All CIs (0)</p>
           <ul id="treeList"></ul>
           <div class="search">
-            <input class="field" id="ciSearch" type="search" aria-label="Search configuration items" placeholder="Search configuration items…" autocomplete="off">
+            <input class="field" id="ciSearch" type="search" aria-label="Search configuration items" placeholder="Search this tab by name, type, owner, or status…" autocomplete="off">
           </div>
           <p style="font-size:12px;color:var(--dim);line-height:1.55;margin:14px 0 0">Pick a class to filter the register, or a tab above to switch between assets, applications, devices, relationships, and lifecycle states.</p>
         </aside>
@@ -659,7 +659,11 @@ function renderTabs(){
     var n = t.key==="relationships" ? RELROWS.length
       : t.key==="lifecycle" ? CIS.filter(function(c){return c.status==="Retired"||c.status==="Disposed";}).length
       : CIS.filter(function(c){return c.tab===t.key;}).length;
-    html += '<button type="button" role="tab" class="tab" data-tab="'+t.key+'" aria-selected="'+(state.tab===t.key)+'">'+t.label+' <span class="cnt">('+n+')</span></button>';
+    var tabTitle = t.key==="lifecycle" ? 'Retired or disposed CIs from every tab'
+      : t.key==="assets" ? 'CIs not classed as applications or devices'
+      : t.key==="relationships" ? 'Links between CIs; the class filter does not apply here'
+      : 'Count in the loaded register, before search';
+    html += '<button type="button" role="tab" class="tab" data-tab="'+t.key+'" aria-selected="'+(state.tab===t.key)+'" title="'+tabTitle+'">'+t.label+' <span class="cnt">('+n+')</span></button>';
   });
   el.innerHTML = html;
   el.querySelectorAll('.tab').forEach(function(b){ b.addEventListener('click', function(){ state.tab=b.getAttribute('data-tab'); state.page=1; state.selected=null; render(); }); });
@@ -879,13 +883,24 @@ function mapCi(a){
     env: attrs.environment || "\u2014", owner: attrs.owner_label || "",
     status: attrs.status_label || String(a.status||"active").replace(/_/g," ").replace(/\b\w/g, function(ch){ return ch.toUpperCase(); }) };
 }
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
+var cmdbSeq = 0;
 function loadApiCis(){
+  var seq = ++cmdbSeq;
+  markStale('ciBody', true);
   return window.NULLTickets.listCmdbItems().then(function(rows){
+    if(seq !== cmdbSeq) return;
     CIS = (rows || []).map(mapCi);
     var byId = {}; CIS.forEach(function(c){ byId[c.id] = c; });
+    var relFailures = 0;
     return Promise.all(CIS.map(function(c){
-      return window.NULLTickets.cmdbRelationships(c.id).catch(function(){ return []; });
+      return window.NULLTickets.cmdbRelationships(c.id).catch(function(){ relFailures++; return []; });
     })).then(function(lists){
+      if(seq !== cmdbSeq) return;
+      markStale('ciBody', false);
+      if(relFailures) flashNote('Relationships for ' + relFailures + ' CI' + (relFailures===1?'':'s') + ' could not be loaded, so the Relationships tab may be incomplete.');
       var seen = {}; RELS = {}; RELROWS = [];
       lists.forEach(function(list){
         (list || []).forEach(function(r){
@@ -903,6 +918,9 @@ function loadApiCis(){
       var sel = CIS.filter(function(c){ return c.name === state.selected; })[0];
       if(sel && !document.getElementById('drawer').hidden) openDrawer(sel);
     });
+  }).catch(function(err){
+    if(seq === cmdbSeq) markStale('ciBody', 'stale');
+    throw err;
   });
 }
 var apiBootTries = 0;

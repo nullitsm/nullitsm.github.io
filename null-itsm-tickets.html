@@ -394,7 +394,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
       <!-- Filters -->
       <div class="filters">
-        <label class="fsearch"><span aria-hidden="true">⌕</span><input id="filterSearch" type="search" placeholder="Search tickets…" aria-label="Search tickets"></label>
+        <label class="fsearch"><span aria-hidden="true">⌕</span><input id="filterSearch" type="search" placeholder="Search number, title, category, assignee, or group…" aria-label="Search tickets by number, title, category, assignee, or group"></label>
         <select id="filterPriority" aria-label="Filter by priority">
           <option value="">All Priorities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
         </select>
@@ -515,12 +515,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var state = {tab:"all", q:"", priority:"", category:"", group:"", page:1, perPage:8, selected:{}};
   var TABS = [
     {key:"all", label:"All Tickets"},
-    {key:"mine", label:"My Tickets"},
-    {key:"open", label:"Open"},
+    {key:"mine", label:"My Tickets", title:"Assigned to you, excluding resolved and closed"},
+    {key:"open", label:"Open", title:"Open or in progress"},
     {key:"pending", label:"Pending"},
     {key:"resolved", label:"Resolved"},
     {key:"closed", label:"Closed"},
-    {key:"on_hold", label:"On Hold"},
+    {key:"on_hold", label:"On Hold", disabled:true, title:"On Hold is not a ticket status in NULL yet, so no ticket can be on hold"},
     {key:"breached", label:"Breached", danger:true}
   ];
   function isBreached(t){ return t.slaState==="breached" && ["resolved","closed","on_hold"].indexOf(t.status)===-1; }
@@ -566,7 +566,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   function renderTabs(){
     $("tabs").innerHTML = TABS.map(function(tb){
-      return '<button class="tab'+(tb.danger?" danger":"")+(state.tab===tb.key?" active":"")+'" role="tab" data-tab="'+tb.key+'">'+tb.label+' <span class="n">('+tabCount(tb.key)+')</span></button>';
+      return '<button class="tab'+(tb.danger?" danger":"")+(state.tab===tb.key?" active":"")+'" role="tab" data-tab="'+tb.key+'"'+(tb.title?' title="'+tb.title+'"':'')+(tb.disabled?' disabled aria-disabled="true"':'')+'>'+tb.label+' <span class="n">('+tabCount(tb.key)+')</span></button>';
     }).join("");
     Array.prototype.forEach.call($("tabs").querySelectorAll("[data-tab]"), function(b){
       b.addEventListener("click", function(){ state.tab=b.getAttribute("data-tab"); state.page=1; render(); });
@@ -885,14 +885,25 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
     sel.value = cur;
   }
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
+  var ticketsSeq = 0;
   function apiReloadTickets(){
+    var seq = ++ticketsSeq;
+    markStale("tbody", true);
     return window.NULLTickets.listAllTickets().then(function(res){
+      if(seq !== ticketsSeq) return;
+      markStale("tbody", false);
       tickets = (res.tickets || []).map(function(t){ return window.NULLTickets.mapTicket(t, apiMyId); });
       apiTruncated = !!res.truncated; apiCap = res.cap || 0;
       refreshCategoryFilter();
       fillBulkGroups();
       refreshBulkTech();
       render();
+    }).catch(function(err){
+      if(seq === ticketsSeq) markStale("tbody", "stale");
+      throw err;
     });
   }
   function apiEnter(){
@@ -915,7 +926,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }).then(function(){
       var gSel = $("filterGroup");
       if(gSel){
-        gSel.innerHTML = '<option value="">All Groups</option>';
+        gSel.innerHTML = '<option value="">All Groups (including inactive)</option>';
         window.NULLTickets.activeGroups().forEach(function(g){
           var o = document.createElement("option");
           o.value = g.name; o.textContent = g.name;

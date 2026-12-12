@@ -345,6 +345,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var apiMode = false;
   var perms = { read: false, manage: false };
   var loadSeq = 0;
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
   var data = { schedules: [], current: [] };
   var activeTab = "schedules";
   var selectedId = null;
@@ -649,6 +652,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
 
   function loadData() {
     var seq = ++loadSeq;
+    markStale("kpiGrid", true);
     var NT = window.NULLTickets;
     var jobs = [
       perms.read ? NT.listOnCallSchedules() : Promise.resolve([]),
@@ -657,6 +661,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     ];
     return Promise.all(jobs).then(function (res) {
       if (seq !== loadSeq) return null;
+      markStale("kpiGrid", false);
       data.schedules = Array.isArray(res[0]) ? res[0] : [];
       data.current = Array.isArray(res[1]) ? res[1] : [];
       setNote("<strong>Live organization data.</strong> On-call schedules load from the backend. On-call records who is responsible now; it does not page or notify anyone." +
@@ -667,6 +672,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
+      markStale("kpiGrid", false);
       setNote("<strong>Live on-call schedules could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { schedules: [], current: [] };

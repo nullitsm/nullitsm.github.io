@@ -372,6 +372,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var apiMode = false;
   var perms = { read: false, manage: false };
   var loadSeq = 0;
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
   var data = { releases: [], flags: [] };
   var activeTab = "releases";
   var selectedReleaseId = null;
@@ -668,6 +671,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
 
   function loadData() {
     var seq = ++loadSeq;
+    markStale("kpiGrid", true);
     var NT = window.NULLTickets;
     var jobs = [
       perms.read ? NT.listReleases() : Promise.resolve([]),
@@ -675,6 +679,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     ];
     return Promise.all(jobs).then(function (res) {
       if (seq !== loadSeq) return null;
+      markStale("kpiGrid", false);
       data.releases = Array.isArray(res[0]) ? res[0] : [];
       data.flags = Array.isArray(res[1]) ? res[1] : [];
       setNote("<strong>Live organization data.</strong> Releases and feature flags load from the backend. Nothing on this page is public." +
@@ -686,6 +691,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
+      markStale("kpiGrid", false);
       setNote("<strong>Live releases could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { releases: [], flags: [] };

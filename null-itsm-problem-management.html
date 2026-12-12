@@ -739,10 +739,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   applyFilter();  /* show the empty state on load when nothing is recorded */
   // Root Cause Analysis filters the register to problems still under
   // investigation; open one to record the cause and known errors.
+  document.getElementById('qaRca').title='Open and investigating problems, for root cause analysis';
   document.getElementById('qaRca').addEventListener('click',function(){
     statusSel.value='Investigating'; rcaMode=true; tableSearch.value=''; shellQuery=''; applyFilter();
     document.getElementById('problems').scrollIntoView({behavior:'smooth'});
-    show('Showing problems under investigation. Open a problem to record its root cause.');
+    show('Showing open and investigating problems. Open a problem to record its root cause.');
   });
   document.getElementById('viewAll').addEventListener('click',function(){
     statusSel.value='All'; rcaMode=false; tableSearch.value=''; shellQuery=''; applyFilter();
@@ -937,8 +938,16 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   document.getElementById("new-ke").addEventListener("click", function(){ openKeDialog(null); });
   document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeModal(); });
   /* ---------- Live backend (API mode): problems + known errors ---------- */
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
+  var problemsSeq = 0;
   function apiReload(){
+    var seq = ++problemsSeq;
+    markStale('probBody', true);
     return Promise.all([window.NULLTickets.listProblems(), window.NULLTickets.listKnownErrors()]).then(function(res){
+      if(seq !== problemsSeq) return;
+      markStale('probBody', false);
       apiProblemsRaw = res[0] || [];
       apiKnownErrors = res[1] || [];
       problems = apiProblemsRaw.map(function(p){ return window.NULLTickets.mapProblem(p); });
@@ -946,6 +955,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rows = [].slice.call(document.querySelectorAll('#probBody tr[data-row]'));
       bindRowClicks();
       applyFilter();
+    }).catch(function(err){
+      if(seq === problemsSeq) markStale('probBody', 'stale');
+      throw err;
     });
   }
   function apiEnter(){

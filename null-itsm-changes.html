@@ -1106,12 +1106,23 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   });
 
   /* ---------- Live backend (API mode): changes ---------- */
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
+  var changesSeq = 0;
   function apiLoad(){
     var T = window.NULLTickets;
+    var seq = ++changesSeq;
+    markStale("table-region", true);
     return T.listChanges().then(function(rows){
+      if(seq !== changesSeq) return;
+      markStale("table-region", false);
       apiChangesRaw = rows || [];
       changes = apiChangesRaw.map(function(ch){ return T.mapChange(ch); });
       render();
+    }).catch(function(err){
+      if(seq === changesSeq) markStale("table-region", "stale");
+      throw err;
     });
   }
   function apiEnter(){

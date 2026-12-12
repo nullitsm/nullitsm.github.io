@@ -961,6 +961,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         var apiMode = false;
         var liveData = null;
         var loadSeq = 0;
+        function markStale(id, state) {
+          if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+        }
 
         function esc(s) {
           return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -1252,8 +1255,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         function loadAnalytics() {
           var seq = ++loadSeq;
           var days = current;
+          markStale("kpiGrid", true);
           return window.NULLTickets.analyticsOverview(days).then(function (data) {
             if (seq !== loadSeq || days !== current) return;
+            markStale("kpiGrid", false);
             liveData = data;
             var scope = data.scope === "organization" ? "organization-wide"
               : data.scope === "team" ? "your team scope"
@@ -1264,6 +1269,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             render();
           }).catch(function (err) {
             if (seq !== loadSeq) return;
+            markStale("kpiGrid", false);
             liveData = null;
             setNote("Live analytics could not be loaded: " + window.NULLTickets.errMessage(err) +
               " Figures below are empty placeholders, not your organization data.");

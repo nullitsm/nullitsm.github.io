@@ -807,8 +807,14 @@ function showDetailToast(msg){
   showDetailToast._t=setTimeout(function(){ toast.classList.remove("show"); },4200);
 }
 
+function markStale(id, state) {
+  if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+}
+var detailSeq = 0;
 function loadDetailApi(){
   var E=window.NULLEndpoints;
+  var seq = ++detailSeq;
+  markStale("detailBody", true);
   E.getEndpoint(DETAIL_ID).then(function(ep){
     detailEp=ep;
     detailInv=ep.latest_inventory||null;
@@ -821,6 +827,8 @@ function loadDetailApi(){
       E.listDevicePolicies(DETAIL_ID).catch(function(){ return []; })
     ]);
   }).then(function(res){
+    if(seq !== detailSeq) return;
+    markStale("detailBody", false);
     detailJobs=res[0]||[];
     detailPatch=res[1]||[];
     detailVuln=res[2]||[];
@@ -835,6 +843,8 @@ function loadDetailApi(){
     renderIdentity();
     renderDetailBody();
   }).catch(function(err){
+    if(seq !== detailSeq) return;
+    markStale("detailBody", false);
     var msg=E.errMessage(err);
     document.getElementById("detailBody").innerHTML=emptyState("Could not load this endpoint: "+esc(msg)+" (another organization's endpoint returns the same message — the backend never confirms whether it exists).");
   });

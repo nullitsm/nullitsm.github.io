@@ -1375,14 +1375,21 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }).join('');
   }
 
+  var cveSeq = 0;
   function loadCves(){
+    var seq = ++cveSeq;
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale('cveBody', true);
     var q = '/api/v1/vulnerabilities/cves?min_epss=' + encodeURIComponent(String(minEpss));
     if (kevOnly) q += '&kev=true';
     var note = document.getElementById('cveNote');
     apiReq(q).then(function(rows){
+      if (seq !== cveSeq) return;
+      if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale('cveBody', false);
       cves = Array.isArray(rows) ? rows : [];
       renderCves();
     }).catch(function(err){
+      if (seq !== cveSeq) return;
+      if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale('cveBody', false);
       cves = [];
       if (note) note.textContent = 'Could not load the CVE catalog: ' + E.errMessage(err);
       var body = document.getElementById('cveBody');
@@ -1668,14 +1675,19 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }
   }
 
+  var refreshSeq = 0;
   function refresh(){
+    var seq = ++refreshSeq;
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale('vulnBody', true);
     excLoadErr = null; mcLoadErr = null; eolLoadErr = null;
+    var failed = 0;
+    function keep(p){ return p.catch(function(){ failed++; return null; }); }
     Promise.all([
-      E.listEndpoints().catch(function(){ return []; }),
-      E.listVulnFindings().catch(function(){ return []; }),
-      E.listVulnScans().catch(function(){ return []; }),
-      E.listVulnEngines().catch(function(){ return []; }),
-      E.getVulnSummary().catch(function(){ return null; }),
+      keep(E.listEndpoints()),
+      keep(E.listVulnFindings()),
+      keep(E.listVulnScans()),
+      keep(E.listVulnEngines()),
+      keep(E.getVulnSummary()),
       apiReq('/api/v1/vuln-exceptions/').catch(function(e){ excLoadErr = e; return []; }),
       apiReq('/api/v1/vuln-exceptions/summary').catch(function(e){ excLoadErr = excLoadErr || e; return null; }),
       apiReq('/api/v1/misconfigurations/findings').catch(function(e){ mcLoadErr = e; return []; }),
@@ -1684,16 +1696,32 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       apiReq('/api/v1/eol/findings').catch(function(e){ eolLoadErr = eolLoadErr || e; return []; }),
       apiReq('/api/v1/eol/catalog').catch(function(e){ eolLoadErr = eolLoadErr || e; return []; })
     ]).then(function(res){
-      endpoints=res[0]||[]; findings=res[1]||[]; scans=res[2]||[]; engines=res[3]||[]; summary=res[4];
+      if (seq !== refreshSeq) return;
+      /* Failed sources keep previous records, labeled stale, rather
+         than silently emptying. Exception/misconfig/EOL sources keep
+         their dedicated error states. */
+      if (res[0]) endpoints=res[0];
+      if (res[1]) findings=res[1];
+      if (res[2]) scans=res[2];
+      if (res[3]) engines=res[3];
+      if (res[4]) summary=res[4];
       exceptions=res[5]||[]; excSummary=res[6]; misconfigs=res[7]||[]; misconfigScans=res[8]||[];
       eolSummary=res[9]; eolFindings=res[10]||[]; eolCatalog=res[11]||[];
+      if (window.NULLTickets && window.NULLTickets.markStale) {
+        window.NULLTickets.markStale('vulnBody', failed ? 'stale' : false);
+      }
       epById={};
       endpoints.forEach(function(ep){ epById[ep.id]=ep; });
       renderKpis(); renderPanels(); renderFindings(); renderEngines(); renderScans();
       renderKev(); renderExceptions(); renderMisconfig(); renderEol();
       if (!p2Loaded){ p2Loaded = true; loadCves(); }
       if (findingFocus) openFinding(findingFocus);
-    }).catch(function(err){ toast(E.errMessage(err)); });
+    }).catch(function(err){
+      if (seq === refreshSeq && window.NULLTickets && window.NULLTickets.markStale) {
+        window.NULLTickets.markStale('vulnBody', 'stale');
+      }
+      toast(E.errMessage(err));
+    });
   }
 
   E.whenReady(function(state){

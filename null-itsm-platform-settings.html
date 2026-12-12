@@ -629,7 +629,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var body = document.getElementById('mailboxBody');
     var note = document.getElementById('mailboxNote');
     if(!body) return;
+    if(window.NULLTickets.markStale) window.NULLTickets.markStale('mailboxBody', true);
     window.NULLTickets.mailboxRoles().then(function(d){
+      if(window.NULLTickets.markStale) window.NULLTickets.markStale('mailboxBody', false);
       var roles = (d && d.roles) || [];
       if(!roles.length){
         body.innerHTML = '<tr class="empty-row"><td colspan="5">No mailbox roles are configured for this organization.</td></tr>';
@@ -652,6 +654,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         });
       });
     }).catch(function(err){
+      if(window.NULLTickets.markStale) window.NULLTickets.markStale('mailboxBody', false);
       body.innerHTML = '<tr class="empty-row"><td colspan="5">Could not load mailbox status: ' + window.NULLTickets.errMessage(err) + '</td></tr>';
     });
   }

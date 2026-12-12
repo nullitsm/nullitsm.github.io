@@ -430,6 +430,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var apiMode = false;
   var perms = { dashRead: false, dashManage: false, repRead: false, repManage: false, repExport: false };
   var loadSeq = 0;
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
   var data = { dashboards: [], reports: [], schedules: [], registry: null };
   var activeTab = "dashboards";
   var selectedDashboardId = null;
@@ -884,6 +887,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
 
   function loadData() {
     var seq = ++loadSeq;
+    markStale("kpiGrid", true);
     var NT = window.NULLTickets;
     var jobs = [
       perms.dashRead ? NT.listDashboards() : Promise.resolve([]),
@@ -894,6 +898,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     ];
     return Promise.all(jobs).then(function (res) {
       if (seq !== loadSeq) return null;
+      markStale("kpiGrid", false);
       data.dashboards = Array.isArray(res[0]) ? res[0] : [];
       data.reports = Array.isArray(res[1]) ? res[1] : [];
       data.schedules = Array.isArray(res[2]) ? res[2] : [];
@@ -907,6 +912,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
+      markStale("kpiGrid", false);
       setNote("<strong>Live reporting could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { dashboards: [], reports: [], schedules: [], registry: null };

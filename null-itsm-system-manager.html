@@ -817,21 +817,42 @@ function renderScreen(){
   host.innerHTML='<div class="epanel"><p style="margin:0">This screen shows nothing rather than invented rows.</p></div>';
 }
 
+function markStale(id, state) {
+  if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+}
+var smSeq = 0;
 function reloadSmJobs(){
-  window.NULLEndpoints.listEndpointJobs(smEp.id).then(function(jobs){
+  var seq = ++smSeq;
+  var epId = smEp.id;
+  markStale("smBody", true);
+  window.NULLEndpoints.listEndpointJobs(epId).then(function(jobs){
+    if(seq !== smSeq || !smEp || smEp.id !== epId) return;
+    markStale("smBody", false);
     smJobs=jobs||[];
     renderScreen();
-  }).catch(function(err){ showSmToast(window.NULLEndpoints.errMessage(err)); });
+  }).catch(function(err){
+    if(seq === smSeq) markStale("smBody", "stale");
+    showSmToast(window.NULLEndpoints.errMessage(err));
+  });
 }
 
 function reloadSmPolicies(){
-  window.NULLEndpoints.listDevicePolicies(smEp.id).then(function(pols){
+  var seq = ++smSeq;
+  var epId = smEp.id;
+  markStale("smBody", true);
+  window.NULLEndpoints.listDevicePolicies(epId).then(function(pols){
+    if(seq !== smSeq || !smEp || smEp.id !== epId) return null;
     smPolicies=pols||[];
-    return window.NULLEndpoints.listEndpointJobs(smEp.id);
+    return window.NULLEndpoints.listEndpointJobs(epId);
   }).then(function(jobs){
+    if(jobs === null || seq !== smSeq || !smEp || smEp.id !== epId) return;
+    markStale("smBody", false);
     smJobs=jobs||[];
     renderScreen();
-  }).catch(function(err){ showSmToast(window.NULLEndpoints.errMessage(err)); });
+  }).catch(function(err){
+    if(seq === smSeq) markStale("smBody", "stale");
+    showSmToast(window.NULLEndpoints.errMessage(err));
+  });
 }
 
 function showSmToast(msg){

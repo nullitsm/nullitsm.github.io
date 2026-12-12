@@ -1067,20 +1067,32 @@ function renderYourDevicesApi(){
 }
 
 /* ---- API data load ---- */
+function markStale(id, state) {
+  if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+}
+var endpointsSeq = 0;
 function refreshApiData(){
   if(!apiMode) return;
   var E=window.NULLEndpoints;
+  var seq = ++endpointsSeq;
+  markStale("tableArea", true);
   apiListDenied=false;
+  var failed = 0;
+  function keep(p){ return p.catch(function(){ failed++; return null; }); }
   Promise.all([
-    E.listEndpoints().catch(function(){ apiListDenied=true; return []; }),
-    E.listPatchFindings().catch(function(){ return []; }),
-    E.listVulnFindings().catch(function(){ return []; }),
-    E.listPatchDeployments().catch(function(){ return []; })
+    E.listEndpoints().catch(function(){ apiListDenied=true; failed++; return null; }),
+    keep(E.listPatchFindings()),
+    keep(E.listVulnFindings()),
+    keep(E.listPatchDeployments())
   ]).then(function(res){
-    apiEndpoints=res[0]||[];
-    apiPatchFindings=res[1]||[];
-    apiVulnFindings=res[2]||[];
-    apiDeployments=res[3]||[];
+    if(seq !== endpointsSeq) return;
+    /* A failed source keeps its previous records, labeled stale,
+       instead of silently becoming an empty list. */
+    if(res[0]) apiEndpoints=res[0];
+    if(res[1]) apiPatchFindings=res[1];
+    if(res[2]) apiVulnFindings=res[2];
+    if(res[3]) apiDeployments=res[3];
+    markStale("tableArea", failed ? "stale" : false);
     apiByName={}; apiById={};
     apiEndpoints.forEach(function(ep){
       apiById[ep.id]=ep;
@@ -1097,7 +1109,10 @@ function refreshApiData(){
     renderYourDevicesApi();
     renderKpis();
     renderTable();
-  }).catch(function(err){ showApiToast(E.errMessage(err)); });
+  }).catch(function(err){
+    if(seq === endpointsSeq) markStale("tableArea", "stale");
+    showApiToast(E.errMessage(err));
+  });
 }
 
 /* ---- boot ---- */

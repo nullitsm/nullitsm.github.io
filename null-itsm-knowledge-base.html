@@ -501,7 +501,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
       <div class="kb-panels">
         <section class="panel" aria-label="Categories">
-          <div class="panel-head"><div><h3>Categories</h3><p>Browse answers by topic.</p></div><button class="view-all" id="catViewAll" type="button">View All →</button></div>
+          <div class="panel-head"><div><h3>Categories</h3><p>Categories from articles you can see, with counts.</p></div><button class="view-all" id="catViewAll" type="button">View All →</button></div>
           <div id="catList">
 <button type="button" class="cat-row-item" data-cat="Accounts &amp; Access"><span class="c-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.2 4.2-4.8 7.5-4.8s6.1 1.6 7.5 4.8"/></svg></span><span class="c-name">Accounts &amp; Access</span><span class="c-count">0</span></button><button type="button" class="cat-row-item" data-cat="Hardware"><span class="c-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12.5" rx="1.5"/><path d="M9.5 20.5h5M12 16.5v4"/></svg></span><span class="c-name">Hardware</span><span class="c-count">0</span></button><button type="button" class="cat-row-item" data-cat="Software"><span class="c-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.2"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.2"/></svg></span><span class="c-name">Software</span><span class="c-count">0</span></button><button type="button" class="cat-row-item" data-cat="Network &amp; Connectivity"><span class="c-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5a12 12 0 0 1 16 0"/><path d="M7.5 13.5a7.5 7.5 0 0 1 9 0"/><circle cx="12" cy="17.5" r="1.3" fill="currentColor" stroke="none"/></svg></span><span class="c-name">Network &amp; Connectivity</span><span class="c-count">0</span></button><button type="button" class="cat-row-item" data-cat="Security &amp; Compliance"><span class="c-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 5.8v5.4c0 4.4 3 7.6 7 9.3 4-1.7 7-4.9 7-9.3V5.8z"/><path d="m9 11.8 2.2 2.2L15.4 9.5"/></svg></span><span class="c-name">Security &amp; Compliance</span><span class="c-count">0</span></button><button type="button" class="cat-row-item" data-cat="Printing &amp; Peripherals"><span class="c-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8" rx="1.5"/><path d="M7 13.5h10v6.5H7z"/></svg></span><span class="c-name">Printing &amp; Peripherals</span><span class="c-count">0</span></button>
           </div>
@@ -585,6 +585,46 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       tags: a.tags || []
     };
   }
+  /* Category rows are derived from the loaded articles (the list is
+     uncapped, so counts are exact for what this viewer can see).
+     Grouping is case-insensitive, matching the backend category
+     filter. Icons from the original taxonomy rows are reused where
+     the category matches; new categories get a generic mark. */
+  var catIcons = null;
+  function renderCategoryPanel(){
+    var list = document.getElementById('catList');
+    if(!list) return;
+    if(catIcons === null){
+      catIcons = {};
+      list.querySelectorAll('.cat-row-item').forEach(function(row){
+        var ico = row.querySelector('.c-ico');
+        if(ico) catIcons[(row.getAttribute('data-cat') || '').toLowerCase()] = ico.outerHTML;
+      });
+    }
+    var groups = {};
+    ALL_ARTICLES.forEach(function(a){
+      var label = String(a.cat || 'General').trim() || 'General';
+      var key = label.toLowerCase();
+      if(!groups[key]) groups[key] = { label: label, n: 0 };
+      groups[key].n++;
+    });
+    var rows = Object.keys(groups).map(function(k){ return groups[k]; })
+      .sort(function(x, y){ return y.n - x.n || x.label.localeCompare(y.label); });
+    if(!rows.length){
+      list.innerHTML = '<p class="pop-empty">No categories yet. Categories appear here when articles exist.</p>';
+      return;
+    }
+    var generic = '<span class="c-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg></span>';
+    list.innerHTML = rows.map(function(r){
+      return '<button type="button" class="cat-row-item' +
+        (activeCat && activeCat.toLowerCase() === r.label.toLowerCase() ? ' active' : '') +
+        '" data-cat="' + esc(r.label) + '">' +
+        (catIcons[r.label.toLowerCase()] || generic) +
+        '<span class="c-name">' + esc(r.label) + '</span>' +
+        '<span class="c-count">' + r.n + '</span></button>';
+    }).join('');
+    syncKbControls();
+  }
   function updateFigures(){
     var published=ALL_ARTICLES.filter(function(a){ return a.status==='Published'; }).length;
     var views=ALL_ARTICLES.reduce(function(s,a){ return s+(a.views||0); },0);
@@ -596,11 +636,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     set('kpiHelpful', '\u2014');
     set('kpiFeedback', '\u2014');
     set('kbCountPill', ALL_ARTICLES.length);
-    document.querySelectorAll('.cat-row-item').forEach(function(row){
-      var cat=row.getAttribute('data-cat');
-      var n=ALL_ARTICLES.filter(function(a){ return a.cat===cat; }).length;
-      var c=row.querySelector('.c-count'); if(c) c.textContent=n;
-    });
+    renderCategoryPanel();
     var dBtn=document.getElementById('manageDraftsBtn');
     if(dBtn){ var dn=dBtn.querySelector('.n'); if(dn) dn.textContent=drafts; }
     var rBtn=document.getElementById('reviewQueueBtn');
@@ -714,6 +750,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var tagInput = document.getElementById('kbTag');
   function tagValue(){ return tagInput ? tagInput.value.trim().toLowerCase() : ''; }
   var searchTimer = null, searchSeq = 0;
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
   function renderTopSearches(rows){
     var box = document.getElementById('topSearches');
     var sub = document.getElementById('topSearchSub');
@@ -734,6 +773,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function runSearch(){
     if(!apiMode){ applyFilter(); return Promise.resolve(ARTICLES.length); }
     var seq = ++searchSeq;
+    markStale('kbGrid', true);
     var params = {};
     var q = (kbSearch.value || shellQuery || '').trim();
     if(q) params.q = q;
@@ -742,12 +782,16 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(statusFilter) params.status = statusFilter;
     return window.NULLTickets.listArticles(params).then(function(rows){
       if(seq !== searchSeq) return null; /* a newer search superseded this one */
+      markStale('kbGrid', false);
       ARTICLES = (rows || []).map(mapArticle);
       renderCards();
       if(q) loadTopSearches();
       return ARTICLES.length;
     }).catch(function(err){
-      if(seq === searchSeq) show('Could not search articles: ' + window.NULLTickets.errMessage(err));
+      if(seq === searchSeq){
+        markStale('kbGrid', 'stale');
+        show('Could not search articles: ' + window.NULLTickets.errMessage(err));
+      }
       return null;
     });
   }
@@ -760,12 +804,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   kbSearch.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); runSearch(); scrollToGrid(); } });
   document.getElementById('kbSearchBtn').addEventListener('click', function(){ runSearch(); scrollToGrid(); });
   catSelect.addEventListener('change', function(){ setCat(catSelect.value); runSearch(); });
-  document.querySelectorAll('.cat-row-item').forEach(function(row){
-    row.addEventListener('click', function(){
-      var cat = row.getAttribute('data-cat') || '';
-      setCat(cat === activeCat ? '' : cat);
-      runSearch(); scrollToGrid();
-    });
+  document.getElementById('catList').addEventListener('click', function(ev){
+    var row = ev.target.closest ? ev.target.closest('.cat-row-item') : null;
+    if(!row || row.disabled) return;
+    var cat = row.getAttribute('data-cat') || '';
+    setCat(cat === activeCat ? '' : cat);
+    runSearch(); scrollToGrid();
   });
   document.getElementById('catViewAll').addEventListener('click', function(){
     setCat(''); kbSearch.value = ''; shellQuery = ''; statusFilter=''; if(tagInput) tagInput.value=''; runSearch(); scrollToGrid();

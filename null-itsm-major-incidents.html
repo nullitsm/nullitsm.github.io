@@ -319,6 +319,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var canLink = false;
   var canReadLinks = false;
   var loadSeq = 0;
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
   var data = { incidents: [], tickets: [], problems: [], changes: [], truncated: false, cap: 10000 };
   var selectedId = null;
   var detail = { notes: [], attachments: [], links: null };
@@ -638,6 +641,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   function loadIncidents() {
     var seq = ++loadSeq;
+    markStale("kpiGrid", true);
     var NT = window.NULLTickets;
     return Promise.all([
       NT.listMajorIncidents(),
@@ -647,6 +651,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       NT.ensureDirectory().catch(function () { return null; })
     ]).then(function (res) {
       if (seq !== loadSeq) return null;
+      markStale("kpiGrid", false);
       data.incidents = Array.isArray(res[0]) ? res[0] : [];
       data.tickets = (res[1] && res[1].tickets) || [];
       data.truncated = !!(res[1] && res[1].truncated);
@@ -660,6 +665,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
+      markStale("kpiGrid", false);
       setNote("<strong>Live major incidents could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { incidents: [], tickets: [], problems: [], changes: [], truncated: false, cap: 10000 };
