@@ -381,6 +381,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var selectedFlagKey = null;
   var flagEvaluation = null; // null = not loaded, {error} or evaluation object
   var editingReleaseId = null;
+  var editingReleaseScheduledInput = ""; /* prefilled value, for diffing */
   var editingFlagKey = null;
   var pendingConfirm = null;
 
@@ -786,7 +787,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     $("rlStatus").value = release ? release.status : "draft";
     $("rlStatus").disabled = !!(release && release.status === "released");
     $("rlStatusHint").hidden = !(release && release.status === "released");
-    $("rlScheduledAt").value = release ? toLocalInput(release.scheduled_at) : "";
+    editingReleaseScheduledInput = release ? toLocalInput(release.scheduled_at) : "";
+    $("rlScheduledAt").value = editingReleaseScheduledInput;
     $("rlNotes").value = release ? (release.notes || "") : "";
     openModal("releaseModal");
   }
@@ -810,9 +812,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var NT = window.NULLTickets;
     var job;
     if (editingReleaseId) {
-      job = NT.updateRelease(editingReleaseId, {
-        title: title, notes: $("rlNotes").value, status: status, scheduled_at: scheduledAt
-      });
+      /* Diff before sending: the datetime-local prefill truncates
+         seconds, so resending an untouched value would silently move
+         a stored time with non-zero seconds earlier. */
+      var body = { title: title, notes: $("rlNotes").value, status: status };
+      if (scheduledRaw !== editingReleaseScheduledInput) body.scheduled_at = scheduledAt;
+      job = NT.updateRelease(editingReleaseId, body);
     } else {
       job = NT.createRelease({
         version: version, title: title, notes: $("rlNotes").value,
@@ -889,31 +894,51 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("fgStateFilter").addEventListener("change", renderFlags);
 
   document.addEventListener("null-shell:search", function (ev) {
-    var term = String((ev.detail && ev.detail.query) || "").trim().toLowerCase();
-    if (!term) return;
-    var release = data.releases.filter(function (r) {
-      return (r.version + " " + r.title).toLowerCase().indexOf(term) !== -1;
-    })[0];
-    if (release) {
-      activeTab = "releases";
-      selectedReleaseId = release.id;
-      renderAll();
-      $("panel-release-detail").scrollIntoView({ behavior: "smooth", block: "start" });
+    var raw = String((ev.detail && ev.detail.query) || "").trim();
+    var term = raw.toLowerCase();
+    if (!term) {
+      $("rlSearch").value = ""; $("fgSearch").value = "";
+      renderAll(); show("Search cleared."); return;
+    }
+    if (!apiMode) {
+      $("rlSearch").value = raw;
+      show("Release search works when signed in to the live backend. The demo releases list is empty.");
       return;
     }
-    var flag = data.flags.filter(function (f) {
+    /* Same fields as the per-page searches, release notes included. */
+    var relMatches = data.releases.filter(function (r) {
+      return (r.version + " " + r.title + " " + (r.notes || "")).toLowerCase().indexOf(term) !== -1;
+    });
+    var flagMatches = data.flags.filter(function (f) {
       return (f.key + " " + (f.description || "")).toLowerCase().indexOf(term) !== -1;
-    })[0];
-    if (flag) {
+    });
+    var total = relMatches.length + flagMatches.length;
+    if (relMatches.length) {
+      activeTab = "releases";
+      selectedReleaseId = relMatches[0].id;
+      renderAll();
+      $("rlSearch").value = raw;
+      $("panel-release-detail").scrollIntoView({ behavior: "smooth", block: "start" });
+      show(total > 1
+        ? total + " releases and feature flags match, showing first: " + relMatches[0].version + " " + relMatches[0].title + "."
+        : "Release found: " + relMatches[0].version + " " + relMatches[0].title + ".");
+      return;
+    }
+    if (flagMatches.length) {
       activeTab = "flags";
-      selectedFlagKey = flag.key;
+      selectedFlagKey = flagMatches[0].key;
       flagEvaluation = null;
       renderAll();
+      $("fgSearch").value = raw;
       loadFlagEvaluation();
       $("panel-flag-detail").scrollIntoView({ behavior: "smooth", block: "start" });
+      show(total > 1
+        ? total + " feature flags match, showing first: " + flagMatches[0].key + "."
+        : "Feature flag found: " + flagMatches[0].key + ".");
       return;
     }
-    show("No release or feature flag matches that search.");
+    $("rlSearch").value = raw;
+    show("No release or feature flag matches \"" + raw + "\" on this page.");
   });
 
   document.querySelector("main").addEventListener("click", function (ev) {

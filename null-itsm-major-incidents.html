@@ -415,9 +415,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var active = data.incidents.filter(function (i) { return ACTIVE[i.status]; });
     var severe = active.filter(function (i) { return i.severity === "critical" || i.severity === "high"; });
     var noCommander = active.filter(function (i) { return !i.commander_id; });
-    var cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    var nowMs = Date.now();
+    var cutoff = nowMs - 30 * 24 * 60 * 60 * 1000;
     var resolved30 = data.incidents.filter(function (i) {
-      return i.resolved_at && new Date(i.resolved_at).getTime() >= cutoff;
+      var ts = i.resolved_at ? Date.parse(i.resolved_at) : NaN;
+      return !isNaN(ts) && ts >= cutoff && ts <= nowMs;
     });
     $("kpiGrid").innerHTML =
       kpi("Active incidents", String(active.length),
@@ -848,17 +850,27 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     searchTimer = setTimeout(renderList, 200);
   });
   document.addEventListener("null-shell:search", function (ev) {
-    var term = String((ev.detail && ev.detail.query) || "").trim().toLowerCase();
-    if (!term) return;
-    var hit = data.incidents.filter(function (i) {
-      return i.title.toLowerCase().indexOf(term) !== -1 ||
-        String(i.ticket_number || "").toLowerCase().indexOf(term) !== -1;
-    })[0];
-    if (hit) {
-      selectIncident(hit.id, true);
-      show("Major incident found: " + hit.title + ".");
+    var raw = String((ev.detail && ev.detail.query) || "").trim();
+    var term = raw.toLowerCase();
+    if (!term) { $("miSearch").value = ""; renderList(); show("Search cleared."); return; }
+    $("miSearch").value = raw;
+    if (!apiMode) {
+      show("Major incident search works when signed in to the live backend. The demo incidents list is empty.");
+      return;
+    }
+    /* Same fields as the per-page search: title, ticket number, and
+       ticket title. */
+    var matches = data.incidents.filter(function (i) {
+      return (i.title + " " + (i.ticket_number || "") + " " + (i.ticket_title || ""))
+        .toLowerCase().indexOf(term) !== -1;
+    });
+    if (matches.length) {
+      selectIncident(matches[0].id, true);
+      show(matches.length > 1
+        ? matches.length + " major incidents match, showing first: " + matches[0].title + "."
+        : "Major incident found: " + matches[0].title + ".");
     } else {
-      show("No major incident matches \"" + term + "\" on this page.");
+      show("No major incident matches \"" + raw + "\" on this page.");
     }
   });
   $("noteSave").addEventListener("click", function () {
@@ -967,8 +979,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         window.NULLTickets.initBell();
         window.NULLTickets.me().then(function (me) {
           myId = me.user_id;
-          canManage = window.NULLTickets.hasPerm("incidents:manage") ||
-            window.NULLTickets.hasPerm("*");
+          canManage = window.NULLTickets.hasPerm("incidents:manage");
           canLink = window.NULLTickets.hasPerm("links:manage");
           canReadLinks = window.NULLTickets.hasPerm("links:read") || canLink;
           if (!canManage) {

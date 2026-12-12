@@ -1404,19 +1404,26 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("newHoursBtn").addEventListener("click", function () { openHoursDialog(null); });
   $("newRuleBtn").addEventListener("click", function () { openRuleDialog(null); });
   document.addEventListener("null-shell:search", function (ev) {
-    var term = String((ev.detail && ev.detail.query) || "").trim().toLowerCase();
-    if (!term) return;
-    var hit = data.breaches.filter(function (b) {
+    var raw = String((ev.detail && ev.detail.query) || "").trim();
+    var term = raw.toLowerCase();
+    if (!term) { show("Search cleared."); return; }
+    if (!apiMode) {
+      show("Breach search works when signed in to the live backend. The demo breaches list is empty.");
+      return;
+    }
+    var matches = data.breaches.filter(function (b) {
       return String(b.ticket_number || "").toLowerCase().indexOf(term) !== -1 ||
         String(b.ticket_title || "").toLowerCase().indexOf(term) !== -1;
-    })[0];
-    if (hit) {
+    });
+    if (matches.length) {
       var bs = $("breachStatus");
       if (bs && bs.value) { bs.value = ""; renderAll(); }
       document.querySelector('[data-tab="breaches"]').click();
-      show("Breach record found for " + (hit.ticket_number || "that ticket") + ".");
+      show(matches.length > 1
+        ? matches.length + " breach records match, showing first: " + (matches[0].ticket_number || "that ticket") + "."
+        : "Breach record found for " + (matches[0].ticket_number || "that ticket") + ".");
     } else {
-      show("No breach record matches \"" + term + "\" on this page.");
+      show("No breach record matches \"" + raw + "\" on this page.");
     }
   });
 

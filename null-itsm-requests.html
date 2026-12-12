@@ -583,8 +583,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function updateStats(){
     var open=requests.filter(function(r){ return r.status!=='Resolved'; }).length;
     var prog=requests.filter(function(r){ return r.status==='In Progress'; }).length;
-    var cutoff=Date.now()-30*86400000;
-    var res=requests.filter(function(r){ return r.status==='Resolved' && (!r.updatedTs || r.updatedTs>=cutoff); }).length;
+    var nowMs=Date.now();
+    var cutoff=nowMs-30*86400000;
+    /* Missing or future timestamps are not inside the window. */
+    var res=requests.filter(function(r){ return r.status==='Resolved' && r.updatedTs && r.updatedTs>=cutoff && r.updatedTs<=nowMs; }).length;
     var resolved=requests.filter(function(r){ return r.status==='Resolved' && r.submittedTs && r.updatedTs && r.updatedTs>=r.submittedTs; });
     var avg='\u2014';
     if(resolved.length){
@@ -605,13 +607,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var shellQuery=''; /* shell search (top bar): the old top-bar #cardSearch is gone with the old top bar; the shell fires null-shell:search on Enter. */
   function applyFilter(){
     var st=statusSel.value;
+    /* One visible term only: the shell search mirrors into this
+       input and replaces it, never ANDs invisibly with it. */
     var q1=tableSearch.value.trim().toLowerCase();
-    var q2=shellQuery.trim().toLowerCase();
     var visible=0;
     reqBody.querySelectorAll('tr[data-row]').forEach(function(r){
       var okStatus = st==='All' || r.getAttribute('data-status')===st;
       var text=r.textContent.toLowerCase();
-      var okText = (!q1 || text.indexOf(q1)>-1) && (!q2 || text.indexOf(q2)>-1);
+      var okText = (!q1 || text.indexOf(q1)>-1);
       var showIt = okStatus && okText;
       r.style.display = showIt?'':'none';
       if(showIt) visible++;
@@ -623,7 +626,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   statusSel.addEventListener('change',applyFilter);
   tableSearch.addEventListener('input',applyFilter);
-  document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; applyFilter(); });
+  document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; tableSearch.value = shellQuery; applyFilter(); });
   // Request Approvals filters the register to requests waiting in
   // Pending; Escalations is a real link to the ticket queue.
   document.getElementById('qaApprovals').title='Requests waiting in Pending status. This is not an approval queue.';

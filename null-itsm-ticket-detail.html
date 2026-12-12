@@ -491,6 +491,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     <button type="button" class="btn-primary" id="btnResolve">Resolve</button>
     <div class="d-menu" id="updateMenu" hidden></div>
   </div>
+  <p class="psub" id="detailPermNote" role="status" aria-live="polite" hidden style="margin:0 0 12px"></p>
 
   <div class="tabs" id="dTabs" role="tablist" aria-label="Ticket record sections">
     <button type="button" role="tab" id="null-tab-details" class="tab active" data-tab="details" aria-selected="true" aria-controls="tab-details">Details</button>
@@ -666,7 +667,6 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(apiMyId && a.uploadedById && String(a.uploadedById) === String(apiMyId)) return true;
     var nt = window.NULLTickets;
     if(!nt || !nt.hasPerm) return false;
-    if(nt.hasPerm("*")) return true;
     if(shape === "problem") return nt.hasPerm("problems:manage");
     if(shape === "change") return nt.hasPerm("changes:create");
     return nt.hasPerm("tickets:update");
@@ -679,6 +679,169 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   /* API mode (ticket workstream): the ticket is loaded from PostgreSQL and
      every action below goes through the backend. Demo mode is untouched. */
   var apiMode = false, apiTicket = null, apiMyId = null, apiUuid = null, apiTicketGraph = null;
+  /* Permission gating (API mode only; demo stays usable). Controls
+     stay disabled until permissions load, then each control needs
+     its exact backend code. */
+  var detailPermsKnown = false;
+  function dHas(code){
+    var nt = window.NULLTickets;
+    return !!(detailPermsKnown && nt && nt.hasPerm && nt.hasPerm(code));
+  }
+  function detailCanDecide(){
+    if(shape !== "change" || !apiChange || apiChange.status !== "pending_approval") return false;
+    var mine = apiMyPendingApproval();
+    if(!mine) return false;
+    if(dHas("changes:approve")) return true;
+    /* Fallback requester: only when the approval row says so. If
+       assignment_source is absent, changes:approve is required. */
+    if(mine.assignment_source === "fallback_requester" &&
+       (!apiChange.requester_id || String(apiChange.requester_id) === String(apiMyId))) return true;
+    return false;
+  }
+  function gateEl(el, allowed, why){
+    if(!el) return;
+    el.disabled = !allowed;
+    el.title = allowed ? "" : (detailPermsKnown ? why : "Your permissions are still loading.");
+  }
+  function applyDetailGating(){
+    if(!apiMode) return;
+    var isTicket = shape === "ticket", isChange = shape === "change", isProblem = shape === "problem";
+    var canComment = isTicket ? dHas("tickets:comment")
+      : isChange ? dHas("changes:create") : dHas("problems:manage");
+    var commentWhy = isTicket ? "Adding notes and replies needs ticket comment access, which your role does not have."
+      : isChange ? "Adding notes to a change needs change create access, which your role does not have."
+      : "Adding notes to a problem needs problem manage access, which your role does not have.";
+    ["btnAddNote","noteText","modeNote","modeReply","btnSendNote"].forEach(function(id2){
+      gateEl($(id2), canComment, commentWhy);
+    });
+    var canAttach = isTicket ? dHas("tickets:update")
+      : isChange ? dHas("changes:create") : dHas("problems:manage");
+    var attachWhy = isTicket ? "Uploading attachments needs ticket update access, which your role does not have."
+      : isChange ? "Uploading attachments needs change create access, which your role does not have."
+      : "Uploading attachments needs problem manage access, which your role does not have.";
+    gateEl($("fileInput"), canAttach, attachWhy);
+    gateEl($("btnAttach2"), canAttach, attachWhy);
+    var canLink = dHas("links:manage");
+    var linkWhy = "Linking and unlinking records needs link manage access, which your role does not have.";
+    gateEl($("linkSelect"), canLink, linkWhy);
+    gateEl($("btnLink"), canLink, linkWhy);
+    gateEl($("btnLinkJump"), canLink, linkWhy);
+    document.querySelectorAll("[data-unlink]").forEach(function(b){ gateEl(b, canLink, linkWhy); });
+    if(isTicket){
+      var canUpdate = dHas("tickets:update");
+      var updWhy = "Changing ticket status or priority needs ticket update access, which your role does not have.";
+      gateEl($("btnUpdate"), canUpdate, updWhy);
+      gateEl($("btnResolve"), canUpdate, updWhy);
+      var hasAssignee = !!(apiTicket && apiTicket.assignee_id);
+      var canAssign = hasAssignee
+        ? (dHas("tickets.reassign") || dHas("tickets:assign"))
+        : (dHas("tickets.assign") || dHas("tickets:assign"));
+      var assignWhy = hasAssignee
+        ? "Reassigning this ticket needs ticket reassign access, which your role does not have."
+        : "Assigning this ticket needs ticket assign access, which your role does not have.";
+      gateEl($("btnAssign"), canAssign, assignWhy);
+      gateEl($("btnReassign"), canAssign, assignWhy);
+      var maxedT = rec && rec.priority === "Critical";
+      var escT = $("btnEscalate");
+      if(maxedT){ if(escT){ escT.disabled = true; escT.title = "Already at the highest level"; } }
+      else gateEl(escT, dHas("tickets.escalate") || canUpdate,
+        "Escalating this ticket needs ticket escalate or ticket update access, which your role does not have.");
+    } else if(isChange){
+      var canCreate = dHas("changes:create");
+      var createWhy = "Editing, advancing, or cancelling a change needs change create access, which your role does not have.";
+      gateEl($("btnEdit"), canCreate, createWhy);
+      gateEl($("btnAssign"), canCreate, createWhy);
+      gateEl($("btnReassign"), canCreate, createWhy);
+      gateEl($("btnUpdate"), canCreate, createWhy);
+      var maxedC = rec && rec.risk === "High";
+      var escC = $("btnEscalate");
+      if(maxedC){ if(escC){ escC.disabled = true; escC.title = "Already at the highest level"; } }
+      else gateEl(escC, canCreate, createWhy);
+      gateEl($("btnRollback"), dHas("changes:execute"),
+        "Rolling back a change needs change execute access, which your role does not have.");
+      var canDecide = detailCanDecide();
+      var decideWhy = "Approving or rejecting this change needs change approve access, which your role does not have.";
+      gateEl($("btnRejectChange"), canDecide, decideWhy);
+      gateEl($("btnApprove"), canDecide, decideWhy);
+      gateEl($("btnReject"), canDecide, decideWhy);
+      gateEl($("apprComment"), canDecide, decideWhy);
+      var st = apiChange ? apiChange.status : (rec && rec.status);
+      var resC = $("btnResolve");
+      if(st === "pending_approval"){
+        if(apiMyPendingApproval()) gateEl(resC, canDecide, decideWhy);
+        else if(resC){ resC.disabled = true; resC.title = "Awaiting a decision from the assigned approvers."; }
+      } else if(st === "scheduled"){
+        gateEl(resC, dHas("changes:execute"),
+          "Starting implementation needs change execute access, which your role does not have.");
+      } else if(["draft","approved","implementing","implemented","failed","rolled_back"].indexOf(st) !== -1){
+        gateEl(resC, canCreate, createWhy);
+      } else if(resC){
+        resC.disabled = true;
+        resC.title = "No further step is available for this change.";
+      }
+      var taskWhy = "Adding, updating, or removing change tasks needs change create access, which your role does not have.";
+      gateEl($("btnAddTask"), canCreate, taskWhy);
+      document.querySelectorAll(".task-status, .task-del").forEach(function(el){ gateEl(el, canCreate, taskWhy); });
+    } else if(isProblem){
+      var canManage = dHas("problems:manage");
+      var probWhy = "Editing, assigning, escalating, or changing the status of a problem needs problem manage access, which your role does not have.";
+      gateEl($("btnEdit"), canManage, probWhy);
+      gateEl($("btnAssign"), canManage, probWhy);
+      gateEl($("btnReassign"), canManage, probWhy);
+      gateEl($("btnUpdate"), canManage, probWhy);
+      var maxedP = rec && rec.priority === "Critical";
+      var escP = $("btnEscalate");
+      if(maxedP){ if(escP){ escP.disabled = true; escP.title = "Already at the highest level"; } }
+      else gateEl(escP, canManage, probWhy);
+      var resP = $("btnResolve");
+      if(apiProblem && apiProblem.status === "closed"){
+        if(resP){ resP.disabled = true; resP.title = "This problem is closed. No status changes are available."; }
+      } else gateEl(resP, canManage, probWhy);
+      ["btnKeEdit","btnKeNew","btnKeUnlink"].forEach(function(id2){
+        gateEl($(id2), canManage,
+          "Recording, editing, or unlinking a known error needs problem manage access, which your role does not have.");
+      });
+    }
+    var pn = $("detailPermNote");
+    if(pn){
+      if(!detailPermsKnown){
+        pn.hidden = false;
+        pn.textContent = "Loading your permissions. Controls stay disabled until they load.";
+      } else {
+        var bits = [];
+        if(isTicket){
+          if(!dHas("tickets:update")) bits.push("status, priority, and attachment uploads need ticket update access");
+          if(!dHas("tickets:comment")) bits.push("notes and replies need ticket comment access");
+          if(!(dHas("tickets.assign") || dHas("tickets:assign") || dHas("tickets.reassign"))) bits.push("assignment needs ticket assign access");
+        } else if(isChange){
+          if(!dHas("changes:create")) bits.push("editing, notes, tasks, attachments, advancing, and cancelling need change create access");
+          if(!dHas("changes:execute")) bits.push("starting implementation and roll back need change execute access");
+          if(!dHas("changes:approve")) bits.push("approving or rejecting needs change approve access, unless you are the fallback requester approver");
+        } else if(isProblem){
+          if(!dHas("problems:manage")) bits.push("editing, status, assignment, known errors, notes, and attachments need problem manage access");
+        }
+        if(!canLink) bits.push("linking records needs link manage access");
+        if(bits.length){
+          pn.hidden = false;
+          pn.textContent = "Your role is read-only for part of this record: " + bits.join("; ") + ".";
+        } else pn.hidden = true;
+      }
+    }
+  }
+  function loadDetailPerms(){
+    if(!window.NULLTickets || !window.NULLTickets.me) return;
+    window.NULLTickets.me().then(function(){
+      detailPermsKnown = true;
+      applyDetailGating();
+    }).catch(function(){
+      var pn = $("detailPermNote");
+      if(pn){
+        pn.hidden = false;
+        pn.textContent = "Your permissions could not be loaded, so this record stays read-only until they load. This is a load failure, not a role decision.";
+      }
+      applyDetailGating();
+    });
+  }
   var apiForms = null, apiFormsError = "", apiFormsNoAccess = false, cfRenderedKey = "";
   var mentionHandle = null;
   function prefixType(x){ if(/^INC-/.test(x)) return "incident"; if(/^REQ-/.test(x)) return "request"; if(/^CHG-/.test(x)) return "change"; if(/^PRB-/.test(x)) return "problem"; return ""; }
@@ -1222,6 +1385,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var href = shape==="change" ? "null-itsm-changes.html" : shape==="problem" ? "null-itsm-problem-management.html" : (labelType==="request" ? "null-itsm-requests.html" : "null-itsm-tickets.html");
     var link = document.querySelector('a[href="' + href + '"]');
     if(link){ link.classList.add("active"); link.setAttribute("aria-current","page"); }
+    applyDetailGating();
   }
 
   function renderTimeline(ul, entries){
@@ -1497,13 +1661,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function cfCanRead(){
     var nt = window.NULLTickets;
     if(!nt || !nt.hasPerm) return false;
-    return nt.hasPerm("*") || nt.hasPerm("forms:read") ||
+    return nt.hasPerm("forms:read") ||
       nt.hasPerm("forms:submit") || nt.hasPerm("forms:manage");
   }
   function cfCanSubmit(){
     var nt = window.NULLTickets;
     if(!nt || !nt.hasPerm) return false;
-    return nt.hasPerm("*") || nt.hasPerm("forms:submit") || nt.hasPerm("forms:manage");
+    return nt.hasPerm("forms:submit") || nt.hasPerm("forms:manage");
   }
   function cfPersonOptions(selectedId){
     var rows = (window.NULLTickets && window.NULLTickets.directoryPeople)
@@ -2370,7 +2534,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   function apiTimelineToActivity(tl){
     var entries = ((tl && tl.entries) || []).slice();
-    entries.sort(function(a, b){ return Date.parse(a.created_at || 0) - Date.parse(b.created_at || 0); });
+    entries.sort(function(a, b){
+      var ta = Date.parse(a.created_at || ""), tb = Date.parse(b.created_at || "");
+      if (isNaN(ta) && isNaN(tb)) return 0;
+      if (isNaN(ta)) return 1;
+      if (isNaN(tb)) return -1;
+      return ta - tb;
+    });
     return entries.map(function(e){
       var text = apiTimelineText(e);
       var kind = e.kind === "comment" ? "note" : inferKind(text);
@@ -2587,6 +2757,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         enabled: function(){ return noteMode === "note"; }
       });
     }
+    applyDetailGating();
   }
   function apiLoadTechList(wrap, groupId){
     var list = wrap.querySelector("#asgList");
@@ -2695,7 +2866,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   };
   function apiAuditToActivity(rows){
     var entries = (rows || []).slice();
-    entries.sort(function(a, b){ return Date.parse(a.created_at || 0) - Date.parse(b.created_at || 0); });
+    entries.sort(function(a, b){
+      var ta = Date.parse(a.created_at || ""), tb = Date.parse(b.created_at || "");
+      if (isNaN(ta) && isNaN(tb)) return 0;
+      if (isNaN(ta)) return 1;
+      if (isNaN(tb)) return -1;
+      return ta - tb;
+    });
     return entries.map(function(e){
       var text = API_AUDIT_TEXT[e.action] || String(e.action || "Update").replace(/\./g, " ").replace(/_/g, " ") + ".";
       var meta = e.metadata || {};
@@ -2715,7 +2892,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(e.action === "change.rolled_back" && meta.reason){
         text = text.replace(/\.$/, "") + ". Reason: " + String(meta.reason);
       }
-      return [text, window.NULLTickets.displayName(e.actor_id), window.NULLTickets.relTime(e.created_at), inferKind(text), Date.parse(e.created_at || 0)];
+      return [text, window.NULLTickets.displayName(e.actor_id), window.NULLTickets.relTime(e.created_at), inferKind(text), (e.created_at ? Date.parse(e.created_at) : NaN)];
     });
   }
   function apiBuildProblemRec(p, auditRows, knownErrors, extras){
@@ -2809,12 +2986,18 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     return (notes || []).map(function(n){
       var label = n.is_internal ? "Internal note: " : "Public reply: ";
       return [label + n.body, n.author_name || window.NULLTickets.displayName(n.author_id),
-        window.NULLTickets.relTime(n.created_at), "note", Date.parse(n.created_at || 0)];
+        window.NULLTickets.relTime(n.created_at), "note", (n.created_at ? Date.parse(n.created_at) : NaN)];
     });
   }
   function apiMergeActivity(auditRows, notes){
     var entries = apiAuditToActivity(auditRows).concat(apiNotesToActivity(notes));
-    entries.sort(function(a, b){ return (a[4] || 0) - (b[4] || 0); });
+    entries.sort(function(a, b){
+      var ta = a[4], tb = b[4];
+      if (isNaN(ta) && isNaN(tb)) return 0;
+      if (isNaN(ta)) return 1;
+      if (isNaN(tb)) return -1;
+      return ta - tb;
+    });
     return entries;
   }
   function apiAttachmentsMap(rows){
@@ -3024,6 +3207,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       });
     }
     apiPopulateLinkSelect(kind, uuid, graph);
+    applyDetailGating();
   }
   function subKeep(failures, label, promise, fallback){
     return promise.catch(function(err){
@@ -3214,6 +3398,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var rb = $("btnResolve");
       if(rb){ rb.disabled = true; rb.textContent = "Closed"; }
     }
+    applyDetailGating();
   }
   function apiMyPendingApproval(){
     return (apiChangeApprovals || []).filter(function(a){
@@ -3399,6 +3584,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
     apiRenderChangeApprovals();
     apiRenderChangeTasks();
+    applyDetailGating();
   }
   function apiSetNotFound(title, text, href, linkText){
     var nf = $("notFound");
@@ -3414,6 +3600,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
     apiMode = true;
+    loadDetailPerms();
     apiSetNotFound("Problem not found", "No problem with that number exists in this organization, or you do not have permission to view it.", "null-itsm-problem-management.html", "Back to Problems");
     apiLoadProblem().catch(function(err){
       render();
@@ -3424,6 +3611,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
     apiMode = true;
+    loadDetailPerms();
     apiSetNotFound("Change not found", "No change with that number exists in this organization, or you do not have permission to view it.", "null-itsm-changes.html", "Back to Changes");
     apiLoadChange().catch(function(err){
       render();
@@ -3434,6 +3622,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
     apiMode = true;
+    loadDetailPerms();
     var nf = $("notFound") ? $("notFound").querySelector("p") : null;
     if(nf) nf.textContent = "No ticket with that number exists in this organization, or you don't have permission to view it.";
     apiLoadFull().catch(function(err){
@@ -3494,7 +3683,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       searchPlaceholder: 'Search tickets…'
     });
     document.addEventListener('null-shell:search', function (ev) {
-      var q = (ev.detail && ev.detail.query) ? String(ev.detail.query) : '';
+      var q = (ev.detail && ev.detail.query) ? String(ev.detail.query).trim() : '';
+      if (!q) return; /* empty Enter must not navigate away */
       try { sessionStorage.setItem('null-itsm-ticket-search', q); } catch (e) {}
       window.location.href = 'null-itsm-tickets.html'
     });

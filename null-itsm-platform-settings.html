@@ -628,6 +628,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
      Connect buttons open the backend's Gmail OAuth authorize URL; the
      grant is completed in Google, never by pasting a secret. */
   var ROLE_LABELS = {support: "Support", notifications: "Notifications", tickets: "Ticket Intake"};
+  var permsKnown = false, canManageEmail = false, canReadEmail = false;
   function apiRenderMailboxes(){
     var body = document.getElementById('mailboxBody');
     var note = document.getElementById('mailboxNote');
@@ -644,10 +645,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       body.innerHTML = roles.map(function(r){
         var label = ROLE_LABELS[r.role] || (r.role ? r.role.charAt(0).toUpperCase() + r.role.slice(1) : "—");
         var st = r.connected ? '<span class="tag ok">Connected</span>' : '<span class="tag p2">Not connected</span>';
-        var btn = r.connected ? "" : '<button type="button" class="btn-ghost" data-connect="' + escPs(r.role) + '">Connect</button>';
+        var btn = r.connected ? "" : (permsKnown && canManageEmail
+          ? '<button type="button" class="btn-ghost" data-connect="' + escPs(r.role) + '">Connect</button>'
+          : '<button type="button" class="btn-ghost" disabled title="Connecting a Gmail mailbox needs email manage access, which your role does not have.">Connect</button>');
         return '<tr><td><b>' + escPs(label) + '</b></td><td class="mono">' + escPs(r.address || "—") + '</td><td>' + escPs(r.provider || "Gmail") + '</td><td>' + st + '</td><td>' + btn + '</td></tr>';
       }).join("");
-      if(note) note.textContent = "A role that is not connected falls back to the organization's global email provider where the backend reports one. Live Gmail verification is still pending — the OAuth grants and the third mailbox account are not complete yet.";
+      if(note) note.textContent = "A role that is not connected falls back to the organization's global email provider where the backend reports one. Live Gmail verification is still pending: the OAuth grants and the third mailbox account are not complete yet."
+        + (permsKnown && !canManageEmail
+          ? (canReadEmail
+            ? " Your role can view mailbox status but not connect a mailbox. Connecting needs email manage access."
+            : " Your role cannot connect a mailbox. Connecting needs email manage access.")
+          : "");
       Array.prototype.forEach.call(body.querySelectorAll('[data-connect]'), function(b){
         b.addEventListener('click', function(){
           var role = b.getAttribute('data-connect');
@@ -671,7 +679,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         if(st === 'api'){
           if(window.NULLTickets.applyNavGating()) return;
           window.NULLTickets.initBell();
-          apiRenderMailboxes();
+          window.NULLTickets.me().then(function(){
+            permsKnown = true;
+            canManageEmail = window.NULLTickets.hasPerm('email:manage');
+            canReadEmail = window.NULLTickets.hasPerm('email:read') || canManageEmail;
+          }).catch(function(){
+            permsKnown = false;
+          }).then(function(){ apiRenderMailboxes(); });
         } else {
           var body = document.getElementById('mailboxBody');
           var mn2 = document.getElementById('mailboxNote');
@@ -711,7 +725,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       orgName: 'NULL Release Test',
       userName: userName,
       userRole: 'Service Desk Technician',
-      searchPlaceholder: 'Search setting areas…'
+      searchPlaceholder: 'Search setting areas…',
+      searchFilterChip: true
     });
   })();
 </script>

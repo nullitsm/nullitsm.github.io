@@ -384,6 +384,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </div>
       </div>
 
+      <p class="screen-note" id="chPermNote" role="status" aria-live="polite" hidden></p>
       <div class="tabs" role="tablist" aria-label="Change views" id="tabs"></div>
 
       <div id="table-region" role="tabpanel"></div>
@@ -606,16 +607,53 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
      transition map allows (draft, pending, pending_approval, approved,
      scheduled; the demo "pending" state is the pending_approval
      equivalent). */
+  /* Permission gates (API mode only; demo stays usable). Until
+     permissions load, permsKnown is false and no mutating row
+     action is offered, so nothing flash-enables. */
+  function isFallbackRequester(c){
+    if(!apiMyId) return false;
+    if(c.requesterId && String(c.requesterId) !== String(apiMyId)) return false;
+    if(c.myAssignmentSource) return c.myAssignmentSource === "fallback_requester";
+    var rows = c.pendingApprovalRows || [];
+    for(var i=0;i<rows.length;i++){
+      if(String(rows[i].approver_id) === String(apiMyId)){
+        return rows[i].assignment_source === "fallback_requester";
+      }
+    }
+    return false;
+  }
+  function canDecide(c){
+    if(!apiMode) return canReject(c);
+    if(c.status !== "pending_approval") return false;
+    if(!permsKnown || !apiMyId) return false;
+    if((c.pendingApproverIds || []).indexOf(apiMyId) === -1 &&
+       !(c.pendingApprovalRows || []).some(function(r){ return String(r.approver_id) === String(apiMyId); })) return false;
+    /* Backend: assigned approver plus changes:approve, unless the
+       pending row is the fallback-requester row. When the payload
+       carries no assignment_source, require changes:approve. */
+    return canApprove || isFallbackRequester(c);
+  }
   function canReject(c){
-    if(c.status === "pending_approval") return !!apiMyId && (c.pendingApproverIds || []).indexOf(apiMyId) !== -1;
+    if(c.status === "pending_approval") return canDecide(c);
     return c.status === "pending" && !!c.cab;
   }
   function canAdvance(c){
-    if(c.status === "pending_approval") return canReject(c);
-    return !!NEXT[c.status];
+    if(!NEXT[c.status]) return false;
+    if(!apiMode) return c.status === "pending" ? canReject(c) || !c.cab : true;
+    if(!permsKnown) return false;
+    if(c.status === "pending_approval") return canDecide(c);
+    if(c.status === "scheduled") return canExecute;
+    return canCreate;
   }
-  function canRollback(c){ return ["implementing","implemented","failed","in_progress","completed"].indexOf(c.status) !== -1; }
-  function canCancel(c){ return ["draft","pending","pending_approval","approved","scheduled"].indexOf(c.status) !== -1; }
+  function canRollback(c){
+    if(["in_progress","completed"].indexOf(c.status) !== -1) return !apiMode;
+    if(["implementing","implemented","failed"].indexOf(c.status) === -1) return false;
+    return !apiMode || (permsKnown && canExecute);
+  }
+  function canCancel(c){
+    if(["draft","pending","pending_approval","approved","scheduled"].indexOf(c.status) === -1) return false;
+    return !apiMode || (permsKnown && canCreate);
+  }
   function meName(){ try{ var raw = sessionStorage.getItem("null-itsm-session"); if(raw){ var s = JSON.parse(raw); return s.user || s.username || s.name || "Jamiah McQuiller"; } }catch(e){} return "Jamiah McQuiller"; }
   function demoApprovalRound(c){ return c.approvalRound || 1; }
   function demoApprovalsReceived(c){
@@ -635,6 +673,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var activeTab = "all";
   var searchTerm = "";
   var apiMode = false;       /* true once the live backend takes over the list */
+  var permsKnown = false, canCreate = false, canExecute = false, canApprove = false;
   var apiChangesRaw = [];    /* ChangeOut[] in API mode, for id lookup by number */
   var apiMyId = null;        /* signed-in user id, for pending-approval row actions */
 
@@ -680,7 +719,19 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var rows = allRows.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE);
     var region = document.getElementById("table-region");
     if(!rows.length){
-      region.innerHTML = '<div class="empty">No changes in this view. Propose one with New Change.</div>';
+      /* Split no-data from no-match: a search or tab that excludes
+         every change is not an empty register. */
+      var emptyMsg;
+      if (searchTerm.trim()) {
+        emptyMsg = 'No changes match "' + searchTerm.trim() + '". Clear the search to see every change.';
+      } else if (changes.length && activeTab !== "all") {
+        emptyMsg = "No changes in this view. Other tabs hold the remaining changes.";
+      } else if (apiMode && permsKnown && !canCreate) {
+        emptyMsg = "No changes yet. Your role cannot create changes, so new changes will appear here once someone with change create access proposes one.";
+      } else {
+        emptyMsg = "No changes yet. Propose one with New Change.";
+      }
+      region.innerHTML = '<div class="empty">' + esc(emptyMsg) + '</div>';
     } else {
       region.innerHTML =
         '<div class="tablewrap"><table class="itsm"><thead><tr>'+
@@ -957,7 +1008,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(!v) return "TBD";
     var d = new Date(v);
     if(isNaN(d.getTime())) return "TBD";
-    return d.toLocaleDateString("en-US",{month:"short", day:"2-digit"}) + ", " +
+    return d.toLocaleDateString("en-US",{month:"short", day:"2-digit", year:"numeric"}) + ", " +
            d.toLocaleTimeString("en-US",{hour:"numeric", minute:"2-digit"});
   }
   function openModal(){
@@ -1141,7 +1192,29 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
     apiMode = true;
-    window.NULLTickets.me().then(function(me){ apiMyId = me.user_id; render(); }).catch(function(err){ toast("Your identity could not be loaded: " + window.NULLTickets.errMessage(err) + " Approval actions that depend on it may be missing."); });
+    var ncBtn = document.getElementById("new-change");
+    if(ncBtn) ncBtn.hidden = true;
+    render();
+    window.NULLTickets.me().then(function(me){
+      apiMyId = me.user_id;
+      permsKnown = true;
+      canCreate = window.NULLTickets.hasPerm("changes:create");
+      canExecute = window.NULLTickets.hasPerm("changes:execute");
+      canApprove = window.NULLTickets.hasPerm("changes:approve");
+      if(ncBtn) ncBtn.hidden = !canCreate;
+      if(!canCreate || !canExecute || !canApprove){
+        var pn = document.getElementById("chPermNote");
+        if(pn){
+          var bits = [];
+          if(!canCreate) bits.push("creating, submitting, scheduling, completing, and cancelling changes need change create access");
+          if(!canApprove) bits.push("approving or rejecting needs change approve access, unless you are the fallback requester on a pending approval");
+          if(!canExecute) bits.push("executing and rolling back need change execute access");
+          pn.hidden = false;
+          pn.textContent = "Your role: " + bits.join("; ") + ".";
+        }
+      }
+      render();
+    }).catch(function(err){ toast("Your identity could not be loaded: " + window.NULLTickets.errMessage(err) + " Approval actions that depend on it may be missing."); });
     /* The live-storage note is set only after the first successful
        load; before that the demo rows on screen must not sit under a
        live label. */
@@ -1191,7 +1264,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       orgName: 'NULL Release Test',
       userName: userName,
       userRole: 'Service Desk Technician',
-      searchPlaceholder: 'Search changes…'
+      searchPlaceholder: 'Search changes…',
+      searchFilterChip: true
     });
   })();
 </script>

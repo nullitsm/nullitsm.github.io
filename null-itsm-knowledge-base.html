@@ -479,6 +479,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <div class="eyebrow">Service Desk</div>
         <h1 class="title">Knowledge Base</h1>
         <p class="subtitle">Find answers, how-to guides, and solutions for common IT issues.</p>
+        <p class="subtitle" id="kbPermNote" role="status" aria-live="polite" hidden></p>
         <div class="head-meta">
           <span class="pill"><span class="live" id="kbModeDot" aria-hidden="true" style="background:var(--muted,#8a8a8a)"></span> <span id="kbCountPill">…</span> articles in this workspace</span>
           <span class="pill">NULL ITSM · V1.0</span>
@@ -490,12 +491,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       </section>
 
       <div class="kb-searchrow">
-        <label class="kb-search"><span aria-hidden="true">⌕</span><input id="kbSearch" type="search" placeholder="Search knowledge articles, solutions, or error codes..." aria-label="Search knowledge articles" /></label>
+        <label class="kb-search"><span aria-hidden="true">⌕</span><input id="kbSearch" type="search" maxlength="200" placeholder="Search knowledge articles, solutions, or error codes..." aria-label="Search knowledge articles" /></label>
         <select class="kb-cat-select" id="kbCatSelect" aria-label="Filter by category">
           <option value="">All Categories</option>
 <option value="Accounts &amp; Access">Accounts &amp; Access</option><option value="Hardware">Hardware</option><option value="Software">Software</option><option value="Network &amp; Connectivity">Network &amp; Connectivity</option><option value="Security &amp; Compliance">Security &amp; Compliance</option><option value="Printing &amp; Peripherals">Printing &amp; Peripherals</option>
         </select>
-        <input class="kb-cat-select" id="kbTag" type="search" placeholder="Tag" aria-label="Filter by tag" />
+        <input class="kb-cat-select" id="kbTag" type="search" maxlength="100" placeholder="Tag" aria-label="Filter by tag" />
         <button class="btn-primary" id="kbSearchBtn" type="button">Search</button>
       </div>
 
@@ -567,6 +568,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var ALL_ARTICLES = []; /* unfiltered set; figures are computed from this */
   var byId = {};
   var apiMode = false;
+  var permsKnown = false, canCreateArticle = false, canPublishArticle = false;
+  function applyPermGating(){
+    var cb = document.getElementById('createArticleBtn');
+    if(cb) cb.hidden = apiMode && !(permsKnown && canCreateArticle);
+  }
   var kbState = 'loading', kbLoaded = false, kbLoadError = null;
   var statusFilter = ""; /* "" all, "draft" drafts/review queue */
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
@@ -582,7 +588,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       statusKey: a.status, views: a.view_count || 0, helpful: 0,
       summary: String(a.body || "").replace(/\s+/g, " ").slice(0, 160),
       body: String(a.body || "").split(/\n{2,}/).filter(Boolean),
-      updated: a.updated_at ? new Date(a.updated_at).toLocaleDateString() : "",
+      updated: (function () {
+        if (!a.updated_at) return "";
+        var d = new Date(a.updated_at);
+        return isNaN(d.getTime()) ? "" :
+          d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+      })(),
       tags: a.tags || []
     };
   }
@@ -706,7 +717,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       (ARTICLES.length ? ' hidden' : '') + '>' +
       (kbState === 'loading' ? 'Loading articles…'
        : kbLoadError && !kbLoaded ? 'Articles could not be loaded: ' + esc(kbLoadError) + ' The organization may not be empty; this is a failed load.'
-       : apiMode ? 'No articles yet in this organization. Create the first article to start the knowledge base.'
+       : apiMode ? (permsKnown && !canCreateArticle ? 'No articles yet in this organization. Your role cannot create articles, so the first article will appear here once someone with knowledge create access adds one.' : 'No articles yet in this organization. Create the first article to start the knowledge base.')
                : 'No articles yet &mdash; the knowledge base is empty in this demo.') + '</div>';
     grid.querySelectorAll('.kb-card').forEach(function(c){
       c.addEventListener('click', function(){ openArticle(c.getAttribute('data-id')); });
@@ -828,7 +839,16 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function debouncedSearch(){ clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 300); }
   kbSearch.addEventListener('input', debouncedSearch);
   if(tagInput) tagInput.addEventListener('input', debouncedSearch);
-  document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; kbSearch.value = shellQuery; runSearch(); });
+  document.addEventListener('null-shell:search', function (ev) {
+    shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : '';
+    kbSearch.value = shellQuery.slice(0, 200);
+    shellQuery = kbSearch.value;
+    if (!apiMode && shellQuery.trim()) {
+      show('Knowledge search works when signed in to the live backend. The demo knowledge base is empty.');
+      return;
+    }
+    runSearch();
+  });
   /* Help button lands here; on this page it would be a silent no-op. */
   document.addEventListener('null-shell:help', function () { show('You are in the Knowledge Base. Search above, or pick a category.'); });
   kbSearch.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); runSearch(); scrollToGrid(); } });
@@ -921,7 +941,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     scrollToGrid();
     runSearch().then(function(n){
       if(n === null) return;
-      show(n ? n + ' draft article(s) awaiting review. Open one to publish it.'
+      show(n ? n + ' draft article(s) awaiting review.' + (permsKnown && canPublishArticle ? ' Open one to publish it.' : ' Publishing needs knowledge publish access.')
              : 'Review Queue: no articles are awaiting review.');
     });
   });
@@ -944,7 +964,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
     var rel = document.getElementById('rRelated');
     rel.innerHTML = '';
-    if(apiMode && a.statusKey === 'draft'){
+    if(apiMode && permsKnown && canPublishArticle && a.statusKey === 'draft'){
       var pub = document.createElement('button');
       pub.type = 'button';
       pub.textContent = 'Publish article';
@@ -1052,10 +1072,28 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       kbState = st;
       if(st === 'api'){
         apiMode = true;
+        applyPermGating();
         renderCards();
         if(window.NULLTickets.applyNavGating()) return;
         window.NULLTickets.initBell();
-        window.NULLTickets.me().catch(function(err){ show('Your identity could not be loaded: ' + window.NULLTickets.errMessage(err)); });
+        window.NULLTickets.me().then(function(){
+          permsKnown = true;
+          canCreateArticle = window.NULLTickets.hasPerm('knowledge:create');
+          canPublishArticle = window.NULLTickets.hasPerm('knowledge:publish');
+          applyPermGating();
+          if(!canCreateArticle || !canPublishArticle){
+            var pn = document.getElementById('kbPermNote');
+            if(pn){
+              pn.hidden = false;
+              pn.textContent = !canCreateArticle && !canPublishArticle
+                ? 'Your role can read articles and leave feedback but not create or publish them. Creating needs knowledge create access, and publishing needs knowledge publish access.'
+                : !canCreateArticle
+                  ? 'Your role cannot create articles. Creating needs knowledge create access.'
+                  : 'Your role cannot publish articles. Publishing needs knowledge publish access.';
+            }
+          }
+          renderCards();
+        }).catch(function(err){ show('Your identity could not be loaded: ' + window.NULLTickets.errMessage(err)); });
         loadTopSearches();
         loadArticles().catch(function(err){
           show('Could not load articles: ' + window.NULLTickets.errMessage(err));

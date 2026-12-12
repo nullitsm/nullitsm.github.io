@@ -566,10 +566,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
      This page READS the store and never writes to it, except writing an empty store when it is absent.
      Stored oldest-first; display reverses to newest-first. */
   var KEY = "null-itsm-platform-audit-v2";
-  var _now = new Date();
-  function _pad(n){ return String(n).padStart(2, "0"); }
-  var TODAY = _now.getFullYear() + "-" + _pad(_now.getMonth()+1) + "-" + _pad(_now.getDate());
-  var TODAY_LABEL = _now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  /* "Today" is recomputed at each render, not frozen at page load, so
+     a page left open across midnight counts the new day. */
   /* No seeded entries: the audit log starts empty. */
   var entries = [];
   var storeCorrupt = false;
@@ -602,7 +600,21 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     entries.forEach(function(e){ if(!seen[e[field]]){ seen[e[field]] = true; out.push(e[field]); } });
     return out.sort(function(a,b){ return a.toLowerCase().localeCompare(b.toLowerCase()); });
   }
-  function newestFirst(){ return entries.slice().reverse(); }
+  function newestFirst(){
+    /* Sort by parsed timestamp, newest first. Writers use two shapes
+       (ISO and a local display string); insertion order alone can
+       display out of order after a clock change or store restore.
+       Unparseable timestamps go last, keeping their relative order. */
+    return entries.map(function(e, i){ return { e: e, i: i, t: Date.parse(e.ts) }; })
+      .sort(function(a, b){
+        var aBad = isNaN(a.t), bBad = isNaN(b.t);
+        if (aBad && bBad) return b.i - a.i;
+        if (aBad) return 1;
+        if (bBad) return -1;
+        return (b.t - a.t) || (b.i - a.i);
+      })
+      .map(function(x){ return x.e; });
+  }
   function filtered(){
     var q = state.q.trim().toLowerCase();
     return newestFirst().filter(function(e){
@@ -614,7 +626,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   function fmtTs(ts){
     var d = new Date(ts);
-    if(isNaN(d.getTime())) return ts;
+    if(isNaN(d.getTime())) return "\u2014";
     var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? "PM" : "AM";
     h = h % 12; if(h === 0) h = 12;
@@ -636,7 +648,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       tr.innerHTML = '<td class="mono">' + esc(fmtTs(e.ts)) + '</td><td><b>' + esc(e.actor) + '</b></td><td>' + esc(e.action) + '</td><td>' + esc(e.target) + '</td><td>' + esc(e.details) + '</td>';
       body.insertBefore(tr, noRows);
     });
-    if(noRows) noRows.style.display = rows.length ? "none" : "";
+    if(noRows){
+      noRows.style.display = rows.length ? "none" : "";
+      var cell = noRows.querySelector("td");
+      if(cell) cell.textContent = entries.length === 0
+        ? "No audit entries yet. Privileged actions on the platform pages will write entries here."
+        : "No audit entries match that search or filter. Try a different filter or clear the search.";
+    }
     var end = Math.min(list.length, start + PER_PAGE);
     $("showing").textContent = list.length
       ? "Showing " + (start + 1) + "\u2013" + end + " of " + list.length + (list.length !== entries.length ? " (filtered from " + entries.length + ")" : "")
@@ -665,16 +683,18 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
   }
   function renderKpis(){
+    var now = new Date();
     $("kpiTotal").textContent = entries.length;
     $("kpiToday").textContent = entries.filter(function(e){
-      // Writers use two timestamp shapes (ISO and "Mon D, YYYY h:mm AM"):
-      // parse the date instead of prefix-matching one shape.
-      if(e.ts.indexOf(TODAY) === 0) return true;
+      /* Parse-based local-day check only. Prefix-matching the ISO
+         string counted entries written yesterday evening local time
+         (already tomorrow in UTC) as today. */
       var d = new Date(e.ts);
-      return !isNaN(d.getTime()) && d.getFullYear() === _now.getFullYear() &&
-             d.getMonth() === _now.getMonth() && d.getDate() === _now.getDate();
+      return !isNaN(d.getTime()) && d.getFullYear() === now.getFullYear() &&
+             d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
     }).length;
-    $("kpiTodayLabel").textContent = "Entries Today \u00b7 " + TODAY_LABEL;
+    $("kpiTodayLabel").textContent = "Entries Today \u00b7 " +
+      now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     $("kpiActors").textContent = distinct("actor").length;
     $("kpiActions").textContent = distinct("action").length;
   }

@@ -574,7 +574,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <section class="page-head">
         <div class="eyebrow">Platform Administration</div>
         <h1 class="title">Tenant Management</h1>
-        <p class="subtitle">Customer organizations on the NULL platform — health, subscriptions, and status.</p>
+        <p class="subtitle">Customer organizations on the NULL platform: health, subscriptions, and status.</p>
+        <p class="subtitle" id="tenantPermNote" role="status" aria-live="polite" hidden></p>
         <div class="head-meta">
           <span class="pill"><span class="live"></span> <span id="headTenantCount">0 tenants</span> on the platform</span>
           <span class="pill" id="headDataPill">Stored in this browser only</span>
@@ -808,15 +809,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var H_TAG={"Operational":"ok", "Degraded":"degraded"};
 
   function filtered(){
+    /* One visible term only: the shell search mirrors into this
+       input and replaces it, and the server query uses the same
+       term, so client and server can never disagree. */
     var q=(searchEl?searchEl.value:"").trim().toLowerCase();
-    var q2=((topSearch?topSearch.value:"")||shellQuery).trim().toLowerCase();
     var st=statusEl?statusEl.value:"All";
     var h=healthEl?healthEl.value:"All";
     return tenants.filter(function(x){
       var okStatus=st==="All"||x.status===st;
       var okHealth=h==="All"||x.health===h;
-      var hay=(x.name+" "+x.contact+" "+x.email).toLowerCase();
-      var okText=(!q||hay.indexOf(q)>-1)&&(!q2||hay.indexOf(q2)>-1);
+      var hay=(x.name+" "+x.contact+" "+x.email+" "+(x.slug||"")).toLowerCase();
+      var okText=(!q||hay.indexOf(q)>-1);
       return okStatus&&okHealth&&okText;
     });
   }
@@ -845,7 +848,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }).join("");
     body.innerHTML=html;
     if(noRowsEl) body.appendChild(noRowsEl);
-    if(noRowsEl) noRowsEl.style.display=list.length===0?"":"none";
+    if(noRowsEl){
+      noRowsEl.style.display=list.length===0?"":"none";
+      var cell=noRowsEl.querySelector("td");
+      if(cell) cell.textContent = tenants.length===0 && !(searchEl && searchEl.value.trim())
+        ? "No tenants yet."
+        : "No tenants match that search or filter. Try a different status or clear the search.";
+    }
     if(pageInfo) pageInfo.textContent="Page "+page+" of "+pages+" · "+list.length+" of "+tenants.length+" tenants"+
       (apiDirectoryTruncated ? " loaded (first "+tenants.length+" of "+apiDirectoryTotal+" matching; status and health filters cover the loaded tenants only)" : "")+
       (apiOverview && apiOverview.truncated ? " Usage overview covers the first "+apiOverview.length+" of "+apiOverview.totalCount+" tenants; plan, status, and KPI breakdowns cover the loaded tenants only." : "");
@@ -862,6 +871,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   // Shell search (top bar): the old top-bar #cardSearch is gone with the old top bar; the shell fires null-shell:search on Enter.
   document.addEventListener('null-shell:search', function (ev) {
     shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : '';
+    if (searchEl) searchEl.value = shellQuery;
     if (apiMode) { refreshApiData(); } else { applyFilters(true); }
   });
   if(statusEl) statusEl.addEventListener('change',function(){ applyFilters(true); });
@@ -965,6 +975,63 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var apiOverviewById = {};
   var apiSearchTimer = null;
   var apiMfaToken = null;
+  /* Platform permission gates. platPermsState: 'loading' until the
+     platform me call resolves, 'known' when it returns a permission
+     list, 'absent' when it does not. Absent keeps the previous
+     behaviour (controls shown, backend still enforces) rather than
+     locking every platform admin out on a missing field. */
+  var platPermsState = 'loading';
+  var canTenantsManage = false, canSubsManage = false;
+  function applyTenantGating(){
+    if(!apiMode) return;
+    var known = platPermsState === 'known';
+    var loading = platPermsState === 'loading';
+    var pb = document.getElementById('provisionBtn');
+    if(pb) pb.hidden = loading || (known && !canTenantsManage);
+    [['suspendBtn', canTenantsManage, 'Suspending a tenant needs platform tenant manage access, which your role does not have.'],
+     ['resumeBtn', canTenantsManage, 'Reactivating a tenant needs platform tenant manage access, which your role does not have.'],
+     ['assignPlanBtn', canSubsManage, 'Assigning a plan needs platform subscription manage access, which your role does not have.'],
+     ['cancelPlanBtn', canSubsManage, 'Cancelling a plan needs platform subscription manage access, which your role does not have.'],
+     ['planSelect', canSubsManage, 'Assigning a plan needs platform subscription manage access, which your role does not have.']
+    ].forEach(function(row){
+      var el = document.getElementById(row[0]);
+      if(!el) return;
+      var gated = loading || (known && !row[1]);
+      el.disabled = gated;
+      el.title = gated ? (loading ? 'Your platform permissions are still loading.' : row[2]) : '';
+    });
+    var pn = document.getElementById('tenantPermNote');
+    if(pn){
+      if(platPermsState === 'absent'){
+        pn.hidden = false;
+        pn.textContent = 'Your platform permission list could not be loaded, so tenant controls are shown as before. The backend still enforces platform permissions on every action.';
+      } else if(known && (!canTenantsManage || !canSubsManage)){
+        var bits = [];
+        if(!canTenantsManage) bits.push('provisioning, suspending, and reactivating tenants need platform tenant manage access');
+        if(!canSubsManage) bits.push('assigning and cancelling plans need platform subscription manage access');
+        pn.hidden = false;
+        pn.textContent = 'Your role: ' + bits.join('; ') + '.';
+      } else {
+        pn.hidden = true;
+      }
+    }
+  }
+  function loadPlatformPerms(){
+    if(!T.platformMe){ platPermsState = 'absent'; applyTenantGating(); return; }
+    T.platformMe().then(function(me){
+      if(me && Array.isArray(me.permissions)){
+        platPermsState = 'known';
+        canTenantsManage = me.permissions.indexOf('platform:tenants:manage') !== -1 || me.permissions.indexOf('*') !== -1;
+        canSubsManage = me.permissions.indexOf('platform:subscriptions:manage') !== -1 || me.permissions.indexOf('*') !== -1;
+      } else {
+        platPermsState = 'absent';
+      }
+      applyTenantGating();
+    }).catch(function(){
+      platPermsState = 'absent';
+      applyTenantGating();
+    });
+  }
   var apiPwToken = null;
 
   function planName(slug){
@@ -974,7 +1041,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     return slug;
   }
   function apiFmtDate(iso){
-    if(!T) return iso || '—';
+    if(!iso) return '—';
+    if(!T){
+      var d = new Date(iso);
+      return isNaN(d.getTime()) ? '—' :
+        d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    }
     return T.fmtDate(iso);
   }
   function mapApiTenant(t, u){
@@ -1052,9 +1124,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
   }
   function apiCurrentSearch(){
-    var a = searchEl ? (searchEl.value || '').trim() : '';
-    var b = (topSearch ? (topSearch.value || '').trim() : '') || shellQuery;
-    return a || b;
+    return searchEl ? (searchEl.value || '').trim() : '';
   }
   function refreshApiData(){
     return apiLoadDirectory(apiCurrentSearch());
@@ -1279,6 +1349,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var res = document.getElementById('resumeBtn');
     if(susp) susp.style.display = x.status === 'Suspended' ? 'none' : '';
     if(res) res.style.display = x.status === 'Suspended' ? '' : 'none';
+    applyTenantGating();
     if(modal) modal.hidden = false;
     Promise.all([
       T.getTenantHealth(x.id),
@@ -1298,8 +1369,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function disarmApiModal(){
     var susp = document.getElementById('suspendBtn');
     var cancel = document.getElementById('cancelPlanBtn');
-    if(susp){ susp.textContent = 'Suspend tenant'; susp.dataset.armed = ''; susp.disabled = false; }
-    if(cancel){ cancel.textContent = 'Cancel plan'; cancel.dataset.armed = ''; cancel.disabled = false; }
+    if(susp){ susp.textContent = 'Suspend tenant'; susp.dataset.armed = ''; }
+    if(cancel){ cancel.textContent = 'Cancel plan'; cancel.dataset.armed = ''; }
+    applyTenantGating();
   }
   function wireApiModalActions(){
     var susp = rewireButton('suspendBtn');
@@ -1517,8 +1589,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(thc) thc.textContent = 'Users';
       var thh = document.getElementById('thHealth');
       if(thh) thh.textContent = 'Usage';
-      var pb = document.getElementById('provisionBtn');
-      if(pb) pb.hidden = false;
+      applyTenantGating();
+      loadPlatformPerms();
       wireApiModalActions();
       wireProvisionModal();
       wireSearchServer();

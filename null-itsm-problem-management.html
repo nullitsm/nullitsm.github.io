@@ -448,6 +448,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <div class="eyebrow">IT Operations</div>
         <h1 class="title">Problem Management</h1>
         <p class="subtitle">Identify root causes, track known errors, and prevent repeat incidents.</p>
+        <p class="subtitle" id="probPermNote" role="status" aria-live="polite" hidden></p>
         <div class="head-meta">
           <span class="pill"><span class="live"></span> <span id="openPill">0 open problems</span></span>
           <span class="pill">Stored in this browser only</span>
@@ -584,6 +585,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var PROBLEMS_SEED = [];  /* no seed data — the list starts empty */
   var problems = [];  /* starts empty; loaded from the v2 store below */
   var apiMode = false;       /* true once the live backend takes over the list */
+  var permsKnown = false, canCreateProblem = false, canManageProblems = false;
+  function applyPermGating(){
+    var np = document.getElementById("new-problem");
+    if(np) np.hidden = apiMode && !(permsKnown && canCreateProblem);
+    var nk = document.getElementById("new-ke");
+    if(nk) nk.hidden = apiMode && !(permsKnown && canManageProblems);
+  }
   var apiKnownErrors = [];   /* KnownErrorOut[] in API mode; demo derives KEs from problems */
   var apiProblemsRaw = [];   /* ProblemOut[] in API mode, for KE problem lookup */
   function saveProblems(){ try{ localStorage.setItem(PROBLEMS_KEY, JSON.stringify({v:2, problems:problems})); }catch(e){} }
@@ -629,12 +637,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function updateProblemMetrics(){
     var open = problems.filter(function(p){ return p.status!=="Resolved" && p.status!=="Closed"; });
     var known = apiMode ? apiKnownErrors : demoKnownList();
-    var cutoff = Date.now() - 30*86400000;
+    var nowMs = Date.now();
+    var cutoff = nowMs - 30*86400000;
     var resolved = problems.filter(function(p){
       if(p.status!=="Resolved" && p.status!=="Closed") return false;
       var raw = p._raw || {};
       var ts = Date.parse(raw.resolved_at || raw.updated_at || "");
-      return isNaN(ts) || ts >= cutoff;
+      /* Missing or future timestamps are not inside the window. */
+      return !isNaN(ts) && ts >= cutoff && ts <= nowMs;
     });
     setText('openPill', open.length + (open.length===1 ? ' open problem' : ' open problems'));
     setText('probHead', 'Problems (' + problems.length + ')');
@@ -675,6 +685,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:22px">No known errors recorded yet.</td></tr>';
       }
       ke.querySelectorAll("tr[data-ke]").forEach(function(tr){
+        if(apiMode && !(permsKnown && canManageProblems)){
+          tr.title = "Your role can view known errors but not edit them. Editing needs problem manage access.";
+          return;
+        }
         tr.setAttribute("tabindex", "0");
         tr.addEventListener("click", function(){ openKeDialog(tr.getAttribute("data-ke")); });
         tr.addEventListener("keydown", function(ev){
@@ -723,24 +737,35 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var emptyRow=document.getElementById('noRows');
   function applyFilter(){
     var st=statusSel.value;
+    /* One visible term only: the shell search mirrors into this
+       input and replaces it, never ANDs invisibly with it. */
     var q1=tableSearch.value.trim().toLowerCase();
-    var q2=shellQuery.trim().toLowerCase();
     var visible=0;
+    /* Re-query rows on every filter: the API load re-renders the
+       table, so a captured list points at detached nodes. */
+    rows=[].slice.call(document.querySelectorAll('#probBody tr[data-row]'));
     rows.forEach(function(r){
       var okStatus = st==='All' || r.getAttribute('data-status')===st ||
         (rcaMode && r.getAttribute('data-status')==='Open');
       var text=r.textContent.toLowerCase();
-      var okText = (!q1 || text.indexOf(q1)>-1) && (!q2 || text.indexOf(q2)>-1);
+      var okText = (!q1 || text.indexOf(q1)>-1);
       var show = okStatus && okText;
       r.style.display = show?'':'none';
       if(show) visible++;
     });
-    emptyRow.style.display = visible===0?'':'none';
+    if(emptyRow){
+      emptyRow.style.display = visible===0?'':'none';
+      var cell = emptyRow.querySelector('td');
+      if(cell) cell.textContent = problems.length===0
+        ? 'No problems recorded yet.'
+        : 'No problems match the current search or filter. Clear the search or pick a different status.';
+    }
   }
   statusSel.addEventListener('change',function(){ rcaMode=false; applyFilter(); });
   tableSearch.addEventListener('input',applyFilter);
-  document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; applyFilter(); });
+  document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; tableSearch.value = shellQuery; applyFilter(); });
   function bindRowClicks(){
+    rows=[].slice.call(document.querySelectorAll('#probBody tr[data-row]'));
     rows.forEach(function(r){
       /* Keyboard path: rows are focusable and Enter/Space opens the
          problem, matching the click behavior. */
@@ -992,6 +1017,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
     apiMode = true;
+    applyPermGating();
     /* The backend can return statuses the demo filter has no option for,
        and two demo-only statuses it never returns. */
     var sf = document.getElementById('statusFilter');
@@ -1009,6 +1035,22 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     /* Live labels are applied only after the first successful load;
        demo rows must not sit under a live label on failure. */
     window.NULLTickets.me().then(function(){
+      permsKnown = true;
+      canCreateProblem = window.NULLTickets.hasPerm("problems:create");
+      canManageProblems = window.NULLTickets.hasPerm("problems:manage");
+      applyPermGating();
+      if(!canCreateProblem || !canManageProblems){
+        var pn = document.getElementById("probPermNote");
+        if(pn){
+          pn.hidden = false;
+          pn.textContent = !canCreateProblem && !canManageProblems
+            ? "Your role can view problems and known errors but not change them. Creating problems needs problem create access, and known errors need problem manage access."
+            : !canCreateProblem
+              ? "Your role cannot create problems. Creating needs problem create access."
+              : "Your role cannot create or edit known errors. That needs problem manage access.";
+        }
+      }
+      updateProblemMetrics();
       return window.NULLTickets.ensureDirectory();
     }).then(function(){
       return apiReload();

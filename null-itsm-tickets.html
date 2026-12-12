@@ -389,6 +389,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         
         <div class="head-actions"><button class="btn-primary" id="newTicketBtn">+ New Ticket</button></div>
       </div>
+      <p class="count-note" id="tkPermNote" role="status" aria-live="polite" hidden></p>
 
       <!-- Tabs -->
       <div class="tabs" role="tablist" id="tabs" aria-label="Ticket views"></div>
@@ -480,6 +481,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
      localStorage path below is skipped and save() becomes a no-op.
      Demo mode (no backend) keeps the browser-store behaviour. */
   var apiMode = false;
+  /* Permission gates, resolved once me() loads in API mode. Until
+     then permsKnown stays false and the controls below are not
+     offered in API mode, so nothing flash-enables. Demo mode never
+     sets apiMode, so demo controls stay usable as before. */
+  var permsKnown = false, canCreate = false, canBulkAssign = false;
+  function applyPermGating(){
+    var nb = $("newTicketBtn");
+    if(nb) nb.hidden = apiMode && !(permsKnown && canCreate);
+    renderBulkBar();
+    render();
+  }
   /* Persistence — tickets are stored in this browser (localStorage) so created
      tickets and changes survive a refresh. This static site has no backend, so
      stored tickets live on this device only. Store version 2: any stored payload
@@ -582,7 +594,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var pageRows=rows.slice(start, start+state.perPage);
     $("tbody").innerHTML = pageRows.map(function(t){
       return '<tr data-id="'+esc(t.id)+'" class="'+(state.selected[t.id]?"selected":"")+'">'
-        +'<td class="checkcell" data-label=""><input type="checkbox" class="rowcheck" data-check="'+esc(t.id)+'" aria-label="Select '+esc(t.id)+'"'+(state.selected[t.id]?" checked":"")+'></td>'
+        +'<td class="checkcell" data-label="">'+((!apiMode || (permsKnown && canBulkAssign)) ? '<input type="checkbox" class="rowcheck" data-check="'+esc(t.id)+'" aria-label="Select '+esc(t.id)+'"'+(state.selected[t.id]?" checked":"")+'>' : "")+'</td>'
         +'<td class="id" data-label="#">'+esc(t.id)+'</td>'
         +'<td class="title" data-label="Title">'+esc(t.title)+' '+statusPill(t)+'<span class="req">'+esc(t.req)+'</span></td>'
         +'<td class="cat" data-label="Category">'+esc(t.category)+'</td>'
@@ -600,7 +612,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         if(esSub) esSub.textContent = "Connecting to the backend.";
       } else if(tickets.length===0){
         if(esBig) esBig.textContent = "No tickets yet";
-        if(esSub) esSub.textContent = "Nothing here yet — create your first ticket with New Ticket.";
+        if(esSub) esSub.textContent = (apiMode && permsKnown && !canCreate)
+          ? "Nothing here yet. Your role cannot create tickets, so new tickets will appear here once someone with ticket create access logs one."
+          : "Nothing here yet: create your first ticket with New Ticket.";
       } else {
         if(esBig) esBig.textContent = "No tickets match";
         if(esSub) esSub.textContent = "Try a different tab, or clear the search and filters.";
@@ -658,7 +672,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function renderBulkBar(){
     var bar = $("bulkBar"); if(!bar) return;
     var n = selectedTickets().length;
-    bar.hidden = n === 0;
+    bar.hidden = n === 0 || (apiMode && !(permsKnown && canBulkAssign));
     var c = $("bulkCount");
     if(c) c.textContent = n + (n===1 ? " ticket selected" : " tickets selected");
   }
@@ -925,6 +939,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     window.NULLTickets.initBell();
     apiMode = true;
     apiLoading = true;
+    applyPermGating();
     var note = document.querySelector(".count-note:not(#countNote)");
     /* Live note set only after the first successful load below. */
     var esBig = $("emptyState") ? $("emptyState").querySelector(".big") : null;
@@ -936,6 +951,24 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     render();
     window.NULLTickets.me().then(function(m){
       apiMyId = m.user_id;
+      permsKnown = true;
+      canCreate = window.NULLTickets.hasPerm("tickets:create") ||
+        window.NULLTickets.hasPerm("tickets.create");
+      canBulkAssign = window.NULLTickets.hasPerm("tickets.assign") ||
+        window.NULLTickets.hasPerm("tickets.assign_group") ||
+        window.NULLTickets.hasPerm("tickets:assign");
+      if(!canCreate || !canBulkAssign){
+        var pn = $("tkPermNote");
+        if(pn){
+          pn.hidden = false;
+          pn.textContent = !canCreate && !canBulkAssign
+            ? "Your role can view tickets but not create or assign them. Creating needs ticket create access, and bulk assignment needs ticket assign access."
+            : !canCreate
+              ? "Your role cannot create tickets. Creating needs ticket create access."
+              : "Your role cannot bulk assign tickets. Bulk assignment needs ticket assign access.";
+        }
+      }
+      applyPermGating();
       return window.NULLTickets.groups();
     }).then(function(){
       var gSel = $("filterGroup");

@@ -494,7 +494,17 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function scheduleById(id) { return data.schedules.filter(function (s) { return s.id === id; })[0] || null; }
   function sortedWidgets(d) {
     return (d && Array.isArray(d.widgets) ? d.widgets.slice() : [])
-      .sort(function (a, b) { return (a.position - b.position) || String(a.created_at).localeCompare(String(b.created_at)); });
+      .sort(function (a, b) {
+        var pos = (Number(a.position) || 0) - (Number(b.position) || 0);
+        if (pos) return pos;
+        /* Parse instants instead of string-comparing ISO text, which
+           breaks across offsets; undated widgets go last. */
+        var ta = Date.parse(a.created_at || ""), tb = Date.parse(b.created_at || "");
+        if (isNaN(ta) && isNaN(tb)) return 0;
+        if (isNaN(ta)) return 1;
+        if (isNaN(tb)) return -1;
+        return ta - tb;
+      });
   }
   function registryEntity(entity) {
     if (!data.registry) return null;
@@ -1416,25 +1426,64 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("rpEntityFilter").addEventListener("change", renderReports);
   $("scStateFilter").addEventListener("change", renderSchedules);
   document.addEventListener("null-shell:search", function (ev) {
-    var term = String((ev.detail && ev.detail.query) || "").trim().toLowerCase();
-    if (!term) return;
-    var d = data.dashboards.filter(function (x) { return x.name.toLowerCase().indexOf(term) !== -1; })[0];
-    if (d) {
+    var raw = String((ev.detail && ev.detail.query) || "").trim();
+    var term = raw.toLowerCase();
+    if (!term) {
+      $("dbSearch").value = ""; $("rpSearch").value = ""; $("scSearch").value = "";
+      renderAll(); show("Search cleared."); return;
+    }
+    if (!apiMode) {
+      $("dbSearch").value = raw;
+      show("Reporting search works when signed in to the live backend. The demo dashboards list is empty.");
+      return;
+    }
+    /* Same fields as the per-page searches, descriptions and
+       scheduled reports included. */
+    var dashMatches = data.dashboards.filter(function (x) {
+      return (x.name + " " + (x.description || "")).toLowerCase().indexOf(term) !== -1;
+    });
+    var repMatches = data.reports.filter(function (x) {
+      return (x.name + " " + (x.description || "")).toLowerCase().indexOf(term) !== -1;
+    });
+    var schedMatches = data.schedules.filter(function (s) {
+      var name = s.report_name || (reportById(s.report_id) || {}).name || "";
+      return (name + " " + s.cron_expression + " " + (s.recipients || []).join(" "))
+        .toLowerCase().indexOf(term) !== -1;
+    });
+    var total = dashMatches.length + repMatches.length + schedMatches.length;
+    if (dashMatches.length) {
       activeTab = "dashboards";
       renderAll();
-      selectDashboard(d.id, true);
-      show("Dashboard found: " + d.name + ".");
+      $("dbSearch").value = raw;
+      selectDashboard(dashMatches[0].id, true);
+      show(total > 1
+        ? total + " dashboards, reports, and schedules match, showing first: " + dashMatches[0].name + "."
+        : "Dashboard found: " + dashMatches[0].name + ".");
       return;
     }
-    var r = data.reports.filter(function (x) { return x.name.toLowerCase().indexOf(term) !== -1; })[0];
-    if (r) {
+    if (repMatches.length) {
       activeTab = "reports";
       renderAll();
-      selectReport(r.id, true);
-      show("Report found: " + r.name + ".");
+      $("rpSearch").value = raw;
+      selectReport(repMatches[0].id, true);
+      show(total > 1
+        ? total + " reports and schedules match, showing first: " + repMatches[0].name + "."
+        : "Report found: " + repMatches[0].name + ".");
       return;
     }
-    show("No dashboard or report matches \"" + term + "\" on this page.");
+    if (schedMatches.length) {
+      activeTab = "schedules";
+      $("scSearch").value = raw;
+      renderAll();
+      var sName = schedMatches[0].report_name ||
+        (reportById(schedMatches[0].report_id) || {}).name || "scheduled report";
+      show(total > 1
+        ? total + " scheduled reports match, showing the filtered list. First: " + sName + "."
+        : "Scheduled report found: " + sName + ".");
+      return;
+    }
+    $("dbSearch").value = raw;
+    show("No dashboard, report, or scheduled report matches \"" + raw + "\" on this page.");
   });
 
   document.querySelector("main").addEventListener("click", function (ev) {

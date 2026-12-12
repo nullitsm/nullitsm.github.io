@@ -564,7 +564,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <div>
         <section class="u-panel" aria-label="Platform admins">
           <div class="u-panel-head">
-            <div><h2>Platform Admins (<span id="adminsCount">0</span>)</h2><p class="psub">NULL internal personnel with platform access. MFA is enforced for every account.</p></div>
+            <div><h2>Platform Admins (<span id="adminsCount">0</span>)</h2><p class="psub">NULL internal personnel with platform access. MFA is enforced for every account. This directory is stored in this browser only, and search covers these browser records only.</p></div>
             <div class="u-tools">
               <input type="search" id="adminSearch" placeholder="Search admins&hellip;" aria-label="Search platform admins">
               <select id="roleFilter" aria-label="Filter by platform role"><option value="">All Roles</option></select>
@@ -839,7 +839,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var rows = list.slice(start, start + PER_PAGE);
     var body = $("adminsBody");
     if(!rows.length){
-      body.innerHTML = '<tr><td colspan="10"><p class="d-empty">No platform admins match this search or filter.</p></td></tr>';
+      body.innerHTML = '<tr><td colspan="10"><p class="d-empty">' +
+        (admins.length === 0
+          ? "No platform admins yet in this browser. Add one with the form on this page."
+          : "No platform admins match this search or filter.") + "</p></td></tr>";
     } else {
       body.innerHTML = rows.map(function(a){
         var idx = admins.indexOf(a);

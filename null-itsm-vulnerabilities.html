@@ -827,7 +827,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           { label: 'End-of-Life Software', href: '#eolSection' }
         ] }
       ],
-      searchPlaceholder: 'Search vulnerabilities, CVE IDs, or endpoints\u2026'
+      searchPlaceholder: 'Search vulnerabilities, CVE IDs, or endpoints\u2026',
+      searchFilterChip: true
     });
   })();
 </script>
@@ -880,6 +881,25 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   if (!E) return;
   var endpoints = [], findings = [], scans = [], engines = [], summary = null;
   var perms = {};
+  var permsKnown = false, vulnApiMode = false;
+  /* Engine, scan, and import writes need the colon code exactly;
+     exception approval also accepts the dotted form (canManage). */
+  function canManageColon(){ return !!perms['vulnerabilities:manage']; }
+  function applyVulnGating(){
+    var ok = canManageColon();
+    [['addEngineBtn','Adding a scan engine'],['runScanBtn','Running a vulnerability scan']].forEach(function(pair){
+      var b = document.getElementById(pair[0]);
+      if (!b) return;
+      b.disabled = vulnApiMode && !ok;
+      b.title = (vulnApiMode && !ok)
+        ? pair[1] + ' needs vulnerability manage access, which your role does not have.' : '';
+    });
+    document.querySelectorAll('[data-demo^="Run Vulnerability Scan"]').forEach(function(b){
+      if (!vulnApiMode) return;
+      b.disabled = !ok;
+      b.title = ok ? '' : 'Running a vulnerability scan needs vulnerability manage access, which your role does not have.';
+    });
+  }
   var p2Loaded = false;
   var epById = {};
   var curSev = 'All';
@@ -943,8 +963,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var open = openFindings();
     var trend = document.querySelector('.chart-pad');
     if (trend){
-      var monthAgo = Date.now()-30*24*3600*1000;
-      var recent = findings.filter(function(f){ return f.first_seen_at && new Date(f.first_seen_at).getTime()>=monthAgo; }).length;
+      var nowMs = Date.now();
+      var monthAgo = nowMs-30*24*3600*1000;
+      var recent = findings.filter(function(f){
+        var ts = f.first_seen_at ? Date.parse(f.first_seen_at) : NaN;
+        return !isNaN(ts) && ts>=monthAgo && ts<=nowMs;
+      }).length;
       trend.innerHTML = open.length===0
         ? '<p style="margin:0;padding:18px 4px;font-size:13px;color:var(--muted)">No trend data yet — no findings recorded in the last 30 days.</p>'
         : '<div style="padding:12px 4px"><p style="margin:0 0 8px;font-size:13px">'+recent+' finding'+(recent===1?'':'s')+' first seen in the last 30 days · '+open.length+' open now.</p>'+
@@ -1004,7 +1028,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if (!body) return;
     var open = openFindings();
     if (endpointFilter) open = open.filter(function(f){ return String(f.endpoint_id)===endpointFilter; });
-    open.sort(function(a,b){ return sevRank(a.severity)-sevRank(b.severity) || new Date(a.first_seen_at)-new Date(b.first_seen_at); });
+    open.sort(function(a,b){
+      var d = sevRank(a.severity)-sevRank(b.severity);
+      if (d) return d;
+      var ta = Date.parse(a.first_seen_at || ''), tb = Date.parse(b.first_seen_at || '');
+      if (isNaN(ta) && isNaN(tb)) return 0;
+      if (isNaN(ta)) return 1;
+      if (isNaN(tb)) return -1;
+      return ta - tb;
+    });
     var note = document.getElementById('countNote');
     if (note) note.textContent = 'Showing '+open.length+' of '+openFindings().length+' findings'+(endpointFilter?' (filtered to one endpoint)':'');
     var empty = document.getElementById('emptyState');
@@ -1046,6 +1078,19 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
     var note = document.getElementById('countNote');
     if (note) note.textContent = 'Showing '+visible+' of '+openFindings().length+' findings';
+    /* A search or severity filter that matches nothing must say so,
+       not leave a blank table. No-data keeps its own copy. */
+    var empty = document.getElementById('emptyState');
+    if (empty){
+      if (visible === 0 && total > 0){
+        empty.classList.add('show');
+        empty.textContent = q
+          ? 'No findings match "' + q + '"' + (curSev !== 'All' ? ' at ' + curSev + ' severity' : '') + '. Clear the search to see all open findings.'
+          : 'No open findings at ' + curSev + ' severity.';
+      } else if (visible > 0){
+        empty.classList.remove('show');
+      }
+    }
   }
   function setSev(sev){
     curSev = sev;
@@ -1122,13 +1167,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var host = document.getElementById('engineBody');
     if (!host) return;
     if (engines.length===0){
-      host.innerHTML = '<tr><td colspan="5">No scan engines configured. Add a manual engine to import results, or a Greenbone engine for live scanning.</td></tr>';
+      host.innerHTML = '<tr><td colspan="5">' + (vulnApiMode && permsKnown && !canManageColon() ? 'No scan engines configured. Your role cannot add one; adding engines needs vulnerability manage access.' : 'No scan engines configured. Add a manual engine to import results, or a Greenbone engine for live scanning.') + '</td></tr>';
       return;
     }
     host.innerHTML = engines.map(function(en){
       return '<tr><td>'+esc(en.name)+(en.is_default?' <span class="dim">(default)</span>':'')+'</td><td>'+esc(en.engine_type)+'</td><td>'+esc(en.host? (en.host+':'+(en.port||'')) : '—')+'</td><td>'+esc(en.status||'—')+'</td><td class="nowrap">'+
-      (en.is_default?'':'<button type="button" class="rowaction" data-def="'+esc(en.id)+'">Set default</button> ')+
-      '<button type="button" class="rowaction" data-del="'+esc(en.id)+'" style="color:#B94E32">Delete</button></td></tr>';
+      (canManageColon() ? ((en.is_default?'':'<button type="button" class="rowaction" data-def="'+esc(en.id)+'">Set default</button> ')+
+      '<button type="button" class="rowaction" data-del="'+esc(en.id)+'" style="color:#B94E32">Delete</button>') : '<span class="dim" title="Changing scan engines needs vulnerability manage access.">Read only</span>')+'</td></tr>';
     }).join('');
     host.querySelectorAll('[data-def]').forEach(function(b){
       b.addEventListener('click', function(){
@@ -1153,14 +1198,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function renderScans(){
     var host = document.getElementById('vulnScanBody');
     if (!host) return;
-    var rows = scans.slice().sort(function(a,b){ return new Date(b.created_at)-new Date(a.created_at); });
+    var rows = scans.slice().sort(function(a,b){ return dateDesc(a.created_at, b.created_at); });
     if (rows.length===0){
       host.innerHTML = '<tr><td colspan="6">No vulnerability scans yet.</td></tr>';
       return;
     }
     host.innerHTML = rows.map(function(s){
       var en = engines.filter(function(x){ return String(x.id)===String(s.engine_id); })[0];
-      var importBtn = (en && en.engine_type==='manual' && (s.status==='queued'||s.status==='running'))
+      var importBtn = (canManageColon() && en && en.engine_type==='manual' && (s.status==='queued'||s.status==='running'))
         ? ' <button type="button" class="rowaction" data-import="'+esc(s.id)+'">Import results</button>' : '';
       return '<tr><td>'+esc(s.name)+'</td><td>'+esc(s.target||'—')+'</td><td>'+esc(en?en.name:'—')+'</td><td>'+esc(s.status)+'</td><td>'+esc(String(s.result_count||0))+'</td><td class="nowrap">'+esc(E.fmtDateTime(s.started_at||s.created_at))+' '+importBtn+'</td></tr>';
     }).join('');
@@ -1311,6 +1356,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function canRequestExc(){
     return !!(perms['vulnerabilities:read'] || perms['vulnerabilities.view'] || perms['vulnerabilities:manage'] || perms['vulnerabilities.manage']);
   }
+  function dateDesc(aVal, bVal){
+    var ta = Date.parse(aVal || ''), tb = Date.parse(bVal || '');
+    if (isNaN(ta) && isNaN(tb)) return 0;
+    if (isNaN(ta)) return 1;
+    if (isNaN(tb)) return -1;
+    return tb - ta;
+  }
   function fmtDay(iso){
     if (!iso) return '—';
     var d = new Date(iso);
@@ -1329,9 +1381,21 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     return '<span class="p2-tag ' + cls + '">' + esc(s || '—') + '</span>';
   }
   function daysUntil(iso){
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return null;
-    return Math.ceil((d.getTime() - Date.now()) / 86400000);
+    /* Calendar-date based: viewer-local today vs the due date itself.
+       Ceiling against a UTC-midnight instant flipped to overdue on
+       UTC midnight, hours before or after the local due date ended. */
+    if (!iso) return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso));
+    var due;
+    if (m) due = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    else {
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return null;
+      due = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    }
+    var now = new Date();
+    var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((due - today) / 86400000);
   }
   function kevBucketOf(days){
     if (days === null) return 'nodate';
@@ -1380,8 +1444,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if (!body) return;
     var rows = list.filter(function(f){ return kevBucketOf(daysUntil((f.catalog || {}).kev_due_date)) === kevBucket; });
     rows.sort(function(a, b){
-      var da = new Date((a.catalog || {}).kev_due_date || 0), db = new Date((b.catalog || {}).kev_due_date || 0);
-      return da - db;
+      /* Ascending due date, undated findings last (epoch 0 put them
+         ahead of the most overdue dated ones). */
+      var ta = Date.parse((a.catalog || {}).kev_due_date || '');
+      var tb = Date.parse((b.catalog || {}).kev_due_date || '');
+      if (isNaN(ta) && isNaN(tb)) return 0;
+      if (isNaN(ta)) return 1;
+      if (isNaN(tb)) return -1;
+      return ta - tb;
     });
     if (rows.length === 0){
       body.innerHTML = '<tr><td colspan="8" style="color:var(--muted)">No KEV findings in this bucket.</td></tr>';
@@ -1478,7 +1548,18 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       sel.disabled = !canRequestExc();
     }
     var submit = document.getElementById('excSubmit');
-    if (submit) submit.disabled = !canRequestExc();
+    if (submit){
+      submit.disabled = !canRequestExc();
+      submit.title = canRequestExc() ? '' : 'Requesting an exception needs vulnerability read access, which your role does not have.';
+    }
+    ['excExpires','excReason'].forEach(function(id){
+      var f = document.getElementById(id);
+      if (f){
+        f.disabled = !canRequestExc();
+        f.title = canRequestExc() ? '' : 'Requesting an exception needs vulnerability read access, which your role does not have.';
+      }
+    });
+    if (sel) sel.title = canRequestExc() ? '' : 'Requesting an exception needs vulnerability read access, which your role does not have.';
     var sweep = document.getElementById('excSweep');
     if (sweep){
       sweep.disabled = !canManage();
@@ -1491,7 +1572,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       return;
     }
     var rows = exceptions.filter(function(x){ return !excStatusFilter || x.status === excStatusFilter; });
-    rows.sort(function(a, b){ return new Date(b.created_at) - new Date(a.created_at); });
+    rows.sort(function(a, b){ return dateDesc(a.created_at, b.created_at); });
     if (rows.length === 0){
       body.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">No exceptions' + (excStatusFilter ? ' with status ' + esc(excStatusFilter) : '') + ' yet.</td></tr>';
       return;
@@ -1630,7 +1711,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       } else if (misconfigScans.length === 0){
         scanBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No misconfiguration scans yet.</td></tr>';
       } else {
-        scanBody.innerHTML = misconfigScans.slice().sort(function(a, b){ return new Date(b.created_at) - new Date(a.created_at); }).map(function(s){
+        scanBody.innerHTML = misconfigScans.slice().sort(function(a, b){ return dateDesc(a.created_at, b.created_at); }).map(function(s){
           var ep = s.endpoint_id ? epById[s.endpoint_id] : null;
           return '<tr><td>' + (ep ? esc(apiName(ep)) : esc(s.endpoint_id || '—')) + '</td><td>' + statusTag(s.status) + '</td>' +
             '<td>' + esc(String(s.checks_run != null ? s.checks_run : '—')) + '</td>' +
@@ -1760,6 +1841,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   E.whenReady(function(state){
     var dn=document.getElementById('vulnDemoNote');
     if (state==='api'){
+      vulnApiMode = true;
+      applyVulnGating();
       if (dn){ dn.hidden=false; dn.textContent='Loading vulnerability data from the backend…'; }
     } else if (dn){
       dn.hidden=false;
@@ -1787,6 +1870,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     E.me().then(function(m){
       perms={};
       (m.permissions||[]).forEach(function(p){ perms[p]=true; });
+      permsKnown = true;
+      applyVulnGating();
       refresh();
     }).catch(function(err){
       toast('Your identity and permissions could not be loaded: ' + E.errMessage(err) +
@@ -1868,6 +1953,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       }
     }
     setDefaultExcExpiry();
+    applyVulnGating();
     var addEn = document.getElementById('addEngineBtn');
     if (addEn) addEn.addEventListener('click', openEngineModal);
     var runSc = document.getElementById('runScanBtn');

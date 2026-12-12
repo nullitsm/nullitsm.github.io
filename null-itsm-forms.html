@@ -1048,16 +1048,25 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     searchTimer = setTimeout(renderForms, 200);
   });
   document.addEventListener("null-shell:search", function (ev) {
-    var term = String((ev.detail && ev.detail.query) || "").trim().toLowerCase();
-    if (!term) return;
-    var form = data.forms.filter(function (f) {
-      return f.name.toLowerCase().indexOf(term) !== -1;
-    })[0];
-    if (form) {
-      selectForm(form.id, true);
-      show("Form found: " + form.name + ".");
+    var raw = String((ev.detail && ev.detail.query) || "").trim();
+    var term = raw.toLowerCase();
+    if (!term) { $("fmSearch").value = ""; renderForms(); show("Search cleared."); return; }
+    $("fmSearch").value = raw;
+    if (!apiMode) {
+      show("Form search works when signed in to the live backend. The demo forms list is empty.");
+      return;
+    }
+    /* Same fields as the per-page search: name and description. */
+    var matches = data.forms.filter(function (f) {
+      return (f.name + " " + (f.description || "")).toLowerCase().indexOf(term) !== -1;
+    });
+    if (matches.length) {
+      selectForm(matches[0].id, true);
+      show(matches.length > 1
+        ? matches.length + " forms match, showing first: " + matches[0].name + "."
+        : "Form found: " + matches[0].name + ".");
     } else {
-      show("No form matches \"" + term + "\" on this page.");
+      show("No form matches \"" + raw + "\" on this page.");
     }
   });
 

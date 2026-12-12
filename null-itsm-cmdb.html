@@ -376,6 +376,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
               <p class="eyebrow" style="margin:0">Configuration Management</p>
               <h1>CMDB</h1>
               <p class="sub">A centralized view of your IT assets and dependencies.</p>
+              <p class="sub" id="cmdbPermNote" role="status" aria-live="polite" hidden></p>
             </div>
             <div style="padding-top:4px;display:flex;gap:8px;flex-wrap:wrap">
               <button type="button" class="btn-ghost" id="exportBtn">Export CSV</button>
@@ -499,6 +500,15 @@ function saveCIs(){
 }
 var CIS = loadCIs();
 var apiMode = false;
+var permsKnown = false, canManageCmdb = false;
+function applyPermGating(){
+  var ab = document.getElementById('addBtn');
+  if(ab) ab.hidden = apiMode && !(permsKnown && canManageCmdb);
+  var es = document.getElementById('emptyState');
+  if(es && apiMode && permsKnown && !canManageCmdb){
+    es.innerHTML = 'No configuration items match this view. Clear the search to see the register. Your role cannot add configuration items.';
+  }
+}
 var cmdbState = 'loading', cmdbLoaded = false, cmdbLoadError = null, drawerOpener = null;
 var RELROWS = [];
 function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
@@ -747,11 +757,11 @@ function openDrawer(c){
   var rh = '';
   if(rels.length){ rels.forEach(function(r){
     rh += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><span class="relchip">'+esc(r[0])+'</span><span class="relverb">'+esc(r[1])+'</span><span class="relchip">'+esc(r[2])+'</span>'
-      + (apiMode && r[3] ? '<button type="button" data-del-rel="'+esc(r[3])+'" style="font:inherit;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer">Remove</button>' : '')
+      + (apiMode && permsKnown && canManageCmdb && r[3] ? '<button type="button" data-del-rel="'+esc(r[3])+'" style="font:inherit;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer">Remove</button>' : '')
       + '</div>'; }); }
   else { rh = '<span style="color:var(--dim)">No mapped dependencies for this item yet.' +
     (apiMode ? '' : ' Relationships are managed in the live backend; the demo register has none.') + '</span>'; }
-  if(apiMode && c.id){
+  if(apiMode && permsKnown && canManageCmdb && c.id){
     var others = CIS.filter(function(x){ return x.id && x.id !== c.id; });
     rh += '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
       + '<select id="relType" aria-label="Relationship type" style="font:inherit;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)">'
@@ -996,9 +1006,21 @@ var apiBootTries = 0;
     cmdbState = st;
     if(st === 'api'){
       apiMode = true;
+      applyPermGating();
       if(window.NULLTickets.applyNavGating()) return;
       window.NULLTickets.initBell();
-      window.NULLTickets.me().catch(function(err){ flashNote("Your identity could not be loaded: " + window.NULLTickets.errMessage(err)); });
+      window.NULLTickets.me().then(function(){
+        permsKnown = true;
+        canManageCmdb = window.NULLTickets.hasPerm('cmdb:manage');
+        applyPermGating();
+        if(!canManageCmdb){
+          var pn = document.getElementById('cmdbPermNote');
+          if(pn){
+            pn.hidden = false;
+            pn.textContent = 'Your role can view the CMDB but not change it. Adding or deleting configuration items and relationships needs CMDB manage access.';
+          }
+        }
+      }).catch(function(err){ flashNote("Your identity could not be loaded: " + window.NULLTickets.errMessage(err)); });
       loadApiCis().catch(function(err){
         flashNote('Could not load the CMDB: ' + window.NULLTickets.errMessage(err));
       });

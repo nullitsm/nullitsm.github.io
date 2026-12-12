@@ -354,6 +354,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var detail = null; // full schedule detail incl. overrides, or {error}
   var editingId = null;
   var editingOverrideId = null;
+  /* Prefilled datetime-local values plus the stored instants, so an
+     untouched time is never resent truncated to the minute. */
+  var editingStartInput = "", editingStartIso = null;
+  var editingOvStartsInput = "", editingOvStartsIso = null;
+  var editingOvEndsInput = "", editingOvEndsIso = null;
   var memberDraft = []; // [{id, name}] in rotation order while dialog open
   var pendingConfirm = null;
 
@@ -798,7 +803,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     $("ocName").value = schedule ? schedule.name : "";
     $("ocTimezone").value = schedule ? schedule.timezone : "UTC";
     $("ocInterval").value = schedule ? String(schedule.rotation_interval_days) : "7";
-    $("ocStart").value = schedule ? toLocalInput(schedule.rotation_start_at) : toLocalInput(new Date().toISOString());
+    editingStartInput = schedule ? toLocalInput(schedule.rotation_start_at) : toLocalInput(new Date().toISOString());
+    editingStartIso = schedule ? schedule.rotation_start_at : null;
+    $("ocStart").value = editingStartInput;
     $("ocDescription").value = schedule ? (schedule.description || "") : "";
     $("ocActive").checked = schedule ? !!schedule.is_active : true;
     memberDraft = schedule
@@ -857,10 +864,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       description: $("ocDescription").value,
       timezone: $("ocTimezone").value.trim() || "UTC",
       rotation_interval_days: interval,
-      rotation_start_at: start,
       is_active: $("ocActive").checked,
       member_ids: memberDraft.map(function (m) { return m.id; })
     };
+    /* Only send the rotation start when it actually changed. */
+    if (!editingId || $("ocStart").value !== editingStartInput) body.rotation_start_at = start;
     var NT = window.NULLTickets;
     var call = editingId
       ? NT.updateOnCallSchedule(editingId, body)
@@ -880,10 +888,14 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     $("overrideModalTitle").textContent = override ? "Edit override" : "New override";
     $("ovSave").textContent = override ? "Save override" : "Create override";
     $("ovUser").innerHTML = directoryOptions(override ? override.user_id : "");
-    $("ovStarts").value = override ? toLocalInput(override.starts_at) : toLocalInput(new Date().toISOString());
-    $("ovEnds").value = override
+    editingOvStartsInput = override ? toLocalInput(override.starts_at) : toLocalInput(new Date().toISOString());
+    editingOvEndsInput = override
       ? toLocalInput(override.ends_at)
       : toLocalInput(new Date(Date.now() + 24 * 3600 * 1000).toISOString());
+    editingOvStartsIso = override ? override.starts_at : null;
+    editingOvEndsIso = override ? override.ends_at : null;
+    $("ovStarts").value = editingOvStartsInput;
+    $("ovEnds").value = editingOvEndsInput;
     $("ovReason").value = override ? (override.reason || "") : "";
     openModal("overrideModal");
   }
@@ -892,11 +904,19 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     if (!guardManage()) return;
     var userId = $("ovUser").value;
     if (!userId) { show("Pick the covering person."); return; }
+    var startsChanged = !editingOverrideId || $("ovStarts").value !== editingOvStartsInput;
+    var endsChanged = !editingOverrideId || $("ovEnds").value !== editingOvEndsInput;
     var starts = fromLocalInput($("ovStarts").value);
     var ends = fromLocalInput($("ovEnds").value);
     if (!starts || !ends) { show("Set the override start and end."); return; }
-    if (new Date(ends) <= new Date(starts)) { show("The override end must be after its start."); return; }
-    var body = { user_id: userId, starts_at: starts, ends_at: ends, reason: $("ovReason").value };
+    /* Validate against the effective instants: an unchanged field
+       keeps its stored seconds, so compare with the stored value. */
+    var effStarts = startsChanged ? starts : editingOvStartsIso;
+    var effEnds = endsChanged ? ends : editingOvEndsIso;
+    if (new Date(effEnds) <= new Date(effStarts)) { show("The override end must be after its start."); return; }
+    var body = { user_id: userId, reason: $("ovReason").value };
+    if (startsChanged) body.starts_at = starts;
+    if (endsChanged) body.ends_at = ends;
     var NT = window.NULLTickets;
     var call = editingOverrideId
       ? NT.updateOnCallOverride(selectedId, editingOverrideId, body)
@@ -927,18 +947,30 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("ocStateFilter").addEventListener("change", renderSchedules);
 
   document.addEventListener("null-shell:search", function (ev) {
-    var term = ev.detail && ev.detail.query ? String(ev.detail.query).trim().toLowerCase() : "";
-    if (!term) return;
-    var match = data.schedules.filter(function (s) {
-      return (s.name + " " + (s.description || "")).toLowerCase().indexOf(term) !== -1;
-    })[0];
-    if (!match) { show("No on-call schedule matches that search."); return; }
+    var raw = ev.detail && ev.detail.query ? String(ev.detail.query).trim() : "";
+    var term = raw.toLowerCase();
+    if (!term) { $("ocSearch").value = ""; renderSchedules(); show("Search cleared."); return; }
+    $("ocSearch").value = raw;
+    if (!apiMode) {
+      show("On-call search works when signed in to the live backend. The demo schedules list is empty.");
+      return;
+    }
+    /* Same fields as the per-page search, member names included. */
+    var matches = data.schedules.filter(function (s) {
+      var hay = s.name + " " + (s.description || "") + " " +
+        (s.members || []).map(function (m) { return m.full_name || ""; }).join(" ");
+      return hay.toLowerCase().indexOf(term) !== -1;
+    });
+    if (!matches.length) { show("No on-call schedule matches \"" + raw + "\" on this page."); return; }
     activeTab = "schedules";
-    selectedId = match.id;
+    selectedId = matches[0].id;
     detail = null;
     renderAll();
     loadDetail();
     $("panel-schedule-detail").scrollIntoView({ behavior: "smooth" });
+    show(matches.length > 1
+      ? matches.length + " on-call schedules match, showing first: " + matches[0].name + "."
+      : "On-call schedule found: " + matches[0].name + ".");
   });
 
   document.querySelector("main").addEventListener("click", function (ev) {

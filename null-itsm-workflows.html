@@ -1481,23 +1481,60 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   debounceRender("ruleSearch", renderRules);
   debounceRender("historySearch", renderHistory);
   document.addEventListener("null-shell:search", function (ev) {
-    var term = String((ev.detail && ev.detail.query) || "").trim().toLowerCase();
-    if (!term) return;
-    var w = data.workflows.filter(function (x) { return x.name.toLowerCase().indexOf(term) !== -1; })[0];
-    if (w) {
+    var raw = String((ev.detail && ev.detail.query) || "").trim();
+    var term = raw.toLowerCase();
+    if (!term) {
+      $("wfSearch").value = ""; $("ruleSearch").value = ""; $("historySearch").value = "";
+      renderAll(); show("Search cleared."); return;
+    }
+    if (!apiMode) {
+      $("wfSearch").value = raw;
+      show("Workflow search works when signed in to the live backend. The demo workflows list is empty.");
+      return;
+    }
+    /* Same fields as the per-page searches, descriptions and
+       execution history included. */
+    var wfMatches = data.workflows.filter(function (x) {
+      return (x.name + " " + (x.description || "")).toLowerCase().indexOf(term) !== -1;
+    });
+    var ruleMatches = data.rules.filter(function (x) {
+      return (x.name + " " + (x.description || "")).toLowerCase().indexOf(term) !== -1;
+    });
+    var histMatches = data.automationRuns.filter(function (r) {
+      var rule = ruleById(r.rule_id);
+      var hay = ((rule ? rule.name : "") + " " + entityLabel(r.entity_type, r.entity_id) + " " + r.trigger).toLowerCase();
+      return hay.indexOf(term) !== -1;
+    });
+    var total = wfMatches.length + ruleMatches.length + histMatches.length;
+    if (wfMatches.length) {
       setTab("workflows");
-      selectRecord("workflow", w.id, true);
-      show("Workflow found: " + w.name + ".");
+      $("wfSearch").value = raw;
+      selectRecord("workflow", wfMatches[0].id, true);
+      show(total > 1
+        ? total + " workflows, rules, and history entries match, showing first: " + wfMatches[0].name + "."
+        : "Workflow found: " + wfMatches[0].name + ".");
       return;
     }
-    var r = data.rules.filter(function (x) { return x.name.toLowerCase().indexOf(term) !== -1; })[0];
-    if (r) {
+    if (ruleMatches.length) {
       setTab("rules");
-      selectRecord("rule", r.id, true);
-      show("Automation rule found: " + r.name + ".");
+      $("ruleSearch").value = raw;
+      selectRecord("rule", ruleMatches[0].id, true);
+      show(total > 1
+        ? total + " automation rules and history entries match, showing first: " + ruleMatches[0].name + "."
+        : "Automation rule found: " + ruleMatches[0].name + ".");
       return;
     }
-    show("No workflow or automation rule matches \"" + term + "\" on this page.");
+    if (histMatches.length) {
+      setTab("history");
+      $("historySearch").value = raw;
+      renderHistory();
+      show(histMatches.length > 1
+        ? histMatches.length + " history entries match, showing the filtered list."
+        : "History entry found. Showing the filtered list.");
+      return;
+    }
+    $("wfSearch").value = raw;
+    show("No workflow, automation rule, or history entry matches \"" + raw + "\" on this page.");
   });
   $("evalBtn").addEventListener("click", function () {
     if (!guardManage()) return;
@@ -1609,11 +1646,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         if (window.NULLTickets.applyNavGating()) return;
         window.NULLTickets.initBell();
         window.NULLTickets.me().then(function () {
-          canManage = window.NULLTickets.hasPerm("automation:manage");
+          canManage = window.NULLTickets.hasPerm("automation:manage") ||
+            window.NULLTickets.hasPerm("workflows:manage") ||
+            window.NULLTickets.hasPerm("workflows:execute");
           if (!canManage) {
             var note = $("wfPermNote");
             note.hidden = false;
-            note.textContent = "Your role can view workflows and automation rules but not change them. Creating, editing, publishing, running, evaluating, and deleting need automation manage access.";
+            note.textContent = "Your role can view workflows and automation rules but not change them. Creating, editing, publishing, running, evaluating, and deleting need automation or workflow manage access.";
           }
           renderAll();
         }).catch(function (err) {

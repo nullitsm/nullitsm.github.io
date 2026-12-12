@@ -1637,25 +1637,60 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("rcStateFilter").addEventListener("change", renderRecurring);
   $("svStateFilter").addEventListener("change", renderSurveys);
   document.addEventListener("null-shell:search", function (ev) {
-    var term = String((ev.detail && ev.detail.query) || "").trim().toLowerCase();
-    if (!term) return;
-    var t = data.templates.filter(function (x) { return x.name.toLowerCase().indexOf(term) !== -1; })[0];
-    if (t) {
+    var raw = String((ev.detail && ev.detail.query) || "").trim();
+    var term = raw.toLowerCase();
+    if (!term) {
+      $("tpSearch").value = ""; $("rcSearch").value = ""; $("svSearch").value = "";
+      renderAll(); show("Search cleared."); return;
+    }
+    if (!apiMode) {
+      $("tpSearch").value = raw;
+      show("Template search works when signed in to the live backend. The demo templates list is empty.");
+      return;
+    }
+    /* Same fields as the per-page searches, descriptions, category,
+       and recurring schedules included. */
+    var tplMatches = data.templates.filter(function (x) {
+      return (x.name + " " + (x.description || "") + " " + x.category).toLowerCase().indexOf(term) !== -1;
+    });
+    var recMatches = data.recurring.filter(function (r) {
+      return ((r.template_name || "") + " " + scheduleText(r.schedule)).toLowerCase().indexOf(term) !== -1;
+    });
+    var svMatches = data.surveys.filter(function (x) {
+      return (x.name + " " + (x.description || "")).toLowerCase().indexOf(term) !== -1;
+    });
+    var total = tplMatches.length + recMatches.length + svMatches.length;
+    if (tplMatches.length) {
       activeTab = "templates";
       renderAll();
-      selectTemplate(t.id, true);
-      show("Template found: " + t.name + ".");
+      $("tpSearch").value = raw;
+      selectTemplate(tplMatches[0].id, true);
+      show(total > 1
+        ? total + " templates, recurring schedules, and surveys match, showing first: " + tplMatches[0].name + "."
+        : "Template found: " + tplMatches[0].name + ".");
       return;
     }
-    var s = data.surveys.filter(function (x) { return x.name.toLowerCase().indexOf(term) !== -1; })[0];
-    if (s) {
+    if (recMatches.length) {
+      activeTab = "recurring";
+      $("rcSearch").value = raw;
+      renderAll();
+      show(total > 1
+        ? total + " recurring schedules and surveys match, showing the filtered list. First: " + (recMatches[0].template_name || "recurring schedule") + "."
+        : "Recurring schedule found: " + (recMatches[0].template_name || "recurring schedule") + ".");
+      return;
+    }
+    if (svMatches.length) {
       activeTab = "surveys";
       renderAll();
-      selectSurvey(s.id, true);
-      show("Survey found: " + s.name + ".");
+      $("svSearch").value = raw;
+      selectSurvey(svMatches[0].id, true);
+      show(total > 1
+        ? total + " surveys match, showing first: " + svMatches[0].name + "."
+        : "Survey found: " + svMatches[0].name + ".");
       return;
     }
-    show("No template or survey matches \"" + term + "\" on this page.");
+    $("tpSearch").value = raw;
+    show("No template, recurring schedule, or survey matches \"" + raw + "\" on this page.");
   });
 
   document.querySelector("main").addEventListener("click", function (ev) {
@@ -1821,7 +1856,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
             window.NULLTickets.hasPerm("forms:manage");
           var notes = [];
           if (!perms.tplManage) notes.push("templates and recurring schedules are view-only for your role");
-          if (!perms.svManage) notes.push("surveys are view-only for your role, response detail needs survey manage access");
+          if (!perms.svManage) notes.push("survey setup is view-only for your role and response detail needs survey manage access, but you can still submit a response");
           if (notes.length) {
             var note = $("tpPermNote");
             note.textContent = "Your role: " + notes.join("; ") + ".";

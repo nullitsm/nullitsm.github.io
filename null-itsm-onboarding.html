@@ -367,13 +367,14 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
   ];
   var SKIPPABLE = { departments: 1, invite_technicians: 1, service_desk: 1, business_hours_sla: 1, assets_endpoints: 1 };
 
-  var S = { orgId: null, org: null, ob: null, departments: [], roles: [], invitations: [], active: 'departments', pendingDepts: [], busy: false };
+  var S = { orgId: null, org: null, ob: null, departments: [], roles: [], invitations: [], active: 'departments', pendingDepts: [], busy: false,
+    permsKnown: false, canManage: false, canInvite: false };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function showError(msg) { var e = document.getElementById('step-error'); if (e) { e.textContent = msg; e.classList.add('show'); } }
   function fmtDate(iso) {
     if (!iso) return '\u2014';
-    var d = new Date(iso); if (isNaN(d.getTime())) return esc(String(iso));
+    var d = new Date(iso); if (isNaN(d.getTime())) return '\u2014';
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + ' \u00b7 ' +
       d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   }
@@ -490,8 +491,29 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
         (pending.length ? '<p class="error show" style="margin-top:14px">Still pending: ' + pending.map(function (s) { return esc(s.title); }).join(', ') + '. Complete or skip them first.</p>' : '');
     }
     h += actionsHtml(id);
+    if (S.permsKnown && !S.canManage) {
+      h = '<p class="note" role="status" style="margin:0 0 16px">Your role can view setup but not change it. Saving or skipping steps needs user manage access, so this wizard is read-only for you. Ask an organization administrator to finish setup.</p>' + h;
+    } else if (S.permsKnown && id === 'invite_technicians' && !S.canInvite) {
+      h = '<p class="note" role="status" style="margin:0 0 16px">Your role cannot send invitations. Inviting technicians needs user invite access. You can still save or skip this step.</p>' + h;
+    }
     card.innerHTML = h;
     wireStep(id);
+    /* Read-only gating: the backend needs users:manage to save or
+       skip a step and users:invite to send an invitation. */
+    if (S.permsKnown && !S.canManage) {
+      card.querySelectorAll('input, select, textarea, button').forEach(function (el) {
+        el.disabled = true;
+        el.title = 'Saving setup steps needs user manage access, which your role does not have.';
+      });
+    } else if (S.permsKnown && id === 'invite_technicians' && !S.canInvite) {
+      ['i-name', 'i-email', 'i-dept', 'i-team', 'i-role', 'i-send'].forEach(function (cid) {
+        var el = document.getElementById(cid);
+        if (el) {
+          el.disabled = true;
+          el.title = 'Inviting technicians needs user invite access, which your role does not have.';
+        }
+      });
+    }
   }
 
   function wireStep(id) {
@@ -559,6 +581,10 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
       if (document.getElementById('b-def').checked) { data = undefined; }
       else {
         var start = val('b-start') || '09:00', end = val('b-end') || '17:00';
+        if (end <= start) {
+          showError('Closing time must be after opening time. Overnight business hours are not supported here.');
+          return;
+        }
         var day = [[start, end]];
         data = { business_hours: { timezone: val('b-tz') || 'UTC', schedule: { mon: day, tue: day, wed: day, thu: day, fri: day, sat: [], sun: [] } } };
       }
@@ -643,6 +669,10 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
       var c = api.getClient();
       if (!c.getRefreshToken()) { noApi('Sign in with a real account first. This wizard runs against the local NULL backend, not the demo session.'); return; }
       c.me().then(function (me) {
+        var perms = (me && me.permissions) || [];
+        S.permsKnown = Array.isArray(me && me.permissions);
+        S.canManage = perms.indexOf('users:manage') !== -1 || perms.indexOf('*') !== -1;
+        S.canInvite = perms.indexOf('users:invite') !== -1 || perms.indexOf('*') !== -1;
         S.orgId = me.organization_id || c.getOrgContext();
         if (!S.orgId) throw new Error('no org');
         return c.getOrganization(S.orgId);

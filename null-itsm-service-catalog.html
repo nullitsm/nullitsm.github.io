@@ -602,7 +602,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var store=loadReqStore();
     var ref='REQ-'+nextReqNum(store.rows);
     var now=new Date();
-    var when=now.toLocaleString('en-US',{month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+    var when=now.toLocaleString('en-US',{month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
     store.rows.push({id:ref, title:service, cat:catFor(service), status:'Pending', submitted:when, updated:when, submittedTs:now.getTime(), updatedTs:now.getTime()});
     saveReqStore(store);
     show('Request submitted \u2014 '+ref+'. Stored in this browser only; no live ticket was created.');
@@ -686,7 +686,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       orgName: 'NULL Release Test',
       userName: userName,
       userRole: 'Service Desk Technician',
-      searchPlaceholder: 'Search the service catalog…'
+      searchPlaceholder: 'Search the service catalog…',
+      searchFilterChip: true
     });
   })();
 </script>

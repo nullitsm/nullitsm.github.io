@@ -375,6 +375,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
               <p class="eyebrow" style="margin:0" id="hdrEyebrow">IT Operations</p>
               <h1 id="hdrTitle">Endpoints</h1>
               <p class="sub" id="hdrSub">Manage devices, patching, and security compliance.</p>
+              <p class="sub" id="epPermNote" role="status" aria-live="polite" hidden></p>
             </div>
             <div style="padding-top:4px"><button type="button" class="btn-primary" id="addBtn">+ Add Endpoint</button></div>
           </div>
@@ -583,7 +584,12 @@ var YOUR_DEVICES=[
   {name:"iPhone 17 Pro Max",os:"iOS 27.3",status:"compliant",online:true}
 ];
 var endpoints=[];
-var apiMode=false, apiPerms={}, apiMe=null;
+var apiMode=false, apiPerms={}, apiMe=null, permsKnown=false;
+function epCan(code){ return !apiMode || (permsKnown && !!apiPerms[code]); }
+function applyEpPermGating(){
+  var ab=document.getElementById("addBtn");
+  if(ab) ab.style.display = (mode!=="endpoints" || (apiMode && !(permsKnown && apiPerms["endpoints:manage"]))) ? "none" : "";
+}
 var apiEndpoints=[], apiPatchFindings=[], apiVulnFindings=[], apiDeployments=[], apiJobsByEndpoint={};
 var apiListDenied=false; /* true when GET /endpoints was refused (no endpoints:read) — the static demo cards must not leak device names to such a user */
 var apiByName={}, apiById={};
@@ -738,12 +744,19 @@ function filteredApi(){
     if(sortKey==="os") return apiOs(ep).toLowerCase();
     if(sortKey==="status") return E.liveness(ep).label;
     if(sortKey==="vulns") return E.openVulnCount(ep, apiVulnFindings);
-    if(sortKey==="checkin") return ep.last_seen_at || "";
+    if(sortKey==="checkin"){
+      var ts = ep.last_seen_at ? Date.parse(ep.last_seen_at) : NaN;
+      return isNaN(ts) ? null : ts;
+    }
     if(sortKey==="type") return apiType(ep);
     return (apiName(ep)||"").toLowerCase();
   };
   rows.sort(function(a,b){
     var va=val(a), vb=val(b);
+    /* Missing check-in times sort last in either direction. */
+    if(va===null && vb===null) return 0;
+    if(va===null) return 1;
+    if(vb===null) return -1;
     if(va<vb) return -1*sortDir;
     if(va>vb) return 1*sortDir;
     return 0;
@@ -762,7 +775,18 @@ function renderTable(){
   var rows=filtered();
   var area=document.getElementById("tableArea");
   if(rows.length===0){
-    var msg = mode==="patching" ? "Every endpoint in this view is patch compliant." : mode==="vulnerabilities" ? "No endpoints with open vulnerabilities in this view." : "No endpoints in the fleet table yet. Your enrolled devices are shown above; add more with the Add Endpoint button.";
+    /* A search or filter that excludes everything is not compliance
+       and not an empty fleet: branch on what is actually active. */
+    var filtering = !!(document.getElementById("fSearch").value.trim() ||
+      document.getElementById("fStatus").value || document.getElementById("fOs").value ||
+      document.getElementById("fGroup").value);
+    var msg = filtering
+      ? "No endpoints match the current search or filters. Clear them to see the whole fleet table."
+      : endpoints.length===0
+        ? "No endpoints in the fleet table yet. Your enrolled devices are shown above; add more with the Add Endpoint button."
+        : mode==="patching" ? "Every endpoint in this view is patch compliant."
+        : mode==="vulnerabilities" ? "No endpoints with open vulnerabilities in this view."
+        : "No endpoints match these filters.";
     area.innerHTML='<div class="empty">'+msg+'</div>'; return;
   }
   var actionLabel = mode==="patching" ? "Mark Patched" : mode==="vulnerabilities" ? "Mark Remediated" : "Check In";
@@ -796,10 +820,19 @@ function renderTableApi(){
   var start=(pageNum-1)*pageSize, pageRows=rows.slice(start, start+pageSize);
   var selCount=Object.keys(selectedIds).filter(function(id){ return selectedIds[id]; }).length;
   var bulkBar = selCount>0
-    ? '<div class="bulkbar"><span><b>'+selCount+'</b> selected</span><button type="button" class="btn-ghost" id="bulkScan">Issue Patch Scan</button><button type="button" class="btn-ghost" id="bulkCsv">Export selected (CSV)</button><button type="button" class="btn-ghost" id="bulkClear">Clear</button></div>'
+    ? '<div class="bulkbar"><span><b>'+selCount+'</b> selected</span><button type="button" class="btn-ghost" id="bulkScan"' + (apiPerms["endpoints:scan"] && permsKnown ? '' : ' disabled title="Issuing patch scans needs endpoint scan access."') + '>Issue Patch Scan</button><button type="button" class="btn-ghost" id="bulkCsv">Export selected (CSV)</button><button type="button" class="btn-ghost" id="bulkClear">Clear</button></div>'
     : '';
   if(rows.length===0){
-    var msg = mode==="patching" ? "Every enrolled endpoint is patch compliant — no open missing-patch findings." : mode==="vulnerabilities" ? "No enrolled endpoints with open vulnerability findings." : "No endpoints match these filters.";
+    var filtering = !!(document.getElementById("fSearch").value.trim() ||
+      document.getElementById("fStatus").value || document.getElementById("fOs").value ||
+      document.getElementById("fGroup").value);
+    var msg = filtering
+      ? "No endpoints match the current search or filters. Clear them to see every enrolled endpoint."
+      : apiEndpoints.length===0
+        ? "No endpoints are enrolled yet. Enroll a device to see it here."
+        : mode==="patching" ? "Every enrolled endpoint is patch compliant: no open missing-patch findings."
+        : mode==="vulnerabilities" ? "No enrolled endpoints with open vulnerability findings."
+        : "No endpoints match these filters.";
     area.innerHTML=bulkBar+'<div class="empty">'+msg+'</div>'; return;
   }
   function th(key,label){
@@ -880,7 +913,7 @@ function exportCsv(selectedOnly){
 function bulkPatchScan(btn){
   var ids=Object.keys(selectedIds).filter(function(id){ return selectedIds[id]; });
   if(ids.length===0) return;
-  if(!apiPerms["endpoints:scan"] && !apiPerms["patching:read"]){ showApiToast("You don't have permission to issue patch scans."); return; }
+  if(!permsKnown || !apiPerms["endpoints:scan"]){ showApiToast("Issuing patch scans needs endpoint scan access, which your role does not have."); return; }
   var done=0, failedIds=[];
   var chain=Promise.resolve();
   ids.forEach(function(id){
@@ -905,7 +938,7 @@ function setMode(m){
   document.getElementById("hdrEyebrow").textContent=meta.eyebrow;
   document.getElementById("hdrTitle").textContent=meta.title;
   document.getElementById("hdrSub").textContent=meta.sub;
-  document.getElementById("addBtn").style.display = m==="endpoints" ? "" : "none";
+  applyEpPermGating();
   document.querySelectorAll(".modetab").forEach(function(t){
     var on=t.getAttribute("data-mode")===m;
     t.classList.toggle("active",on); t.setAttribute("aria-selected", on?"true":"false");
@@ -980,7 +1013,8 @@ function openEnrollModal(){
   var root=document.getElementById("modalRoot");
   root.innerHTML='<div class="modalback" role="dialog" aria-modal="true" aria-label="Enroll Endpoint"><div class="modal"><div class="modal-head"><h3>Enroll Endpoint</h3><button type="button" id="mClose" aria-label="Close dialog" style="font-size:20px;padding:4px 8px">×</button></div>'+
   '<div class="modal-body"><p style="margin-top:0">Mint a one-time enrollment token, then install the NULL agent on the device with it. The token is shown <b>once</b> — it is stored only as a hash. A device enrolls into this organization only.</p>'+
-  '<div class="formfoot" style="justify-content:flex-start;padding:0 0 12px"><button type="button" class="btn-primary" id="mintBtn">Mint enrollment token</button></div>'+
+  '<div class="formfoot" style="justify-content:flex-start;padding:0 0 12px"><button type="button" class="btn-primary" id="mintBtn"' + (permsKnown && apiPerms["endpoints:manage"] ? '' : ' disabled title="Minting enrollment tokens needs endpoint manage access."') + '>Mint enrollment token</button></div>'+
+  (permsKnown && apiPerms["endpoints:manage"] ? '' : '<p class="dim">Your role cannot mint or revoke enrollment tokens. That needs endpoint manage access.</p>') +
   '<div id="tokenOut"></div>'+
   '<h4 style="margin:16px 0 6px">Enrollment tokens</h4><div id="tokenList"><p class="dim">Loading…</p></div>'+
   '<h4 style="margin:16px 0 6px">Agent releases</h4><div id="releaseList"><p class="dim">Loading…</p></div>'+
@@ -998,7 +1032,7 @@ function openEnrollModal(){
         rows.map(function(t){
           var state = t.revoked_at ? "Revoked" : (t.used_at ? "Used" : "Unused");
           return '<tr><td class="nowrap dim">'+esc(window.NULLEndpoints.fmtDateTime(t.created_at))+'</td><td class="nowrap dim">'+esc(window.NULLEndpoints.fmtDateTime(t.expires_at))+'</td><td>'+esc(state)+'</td>'+
-          '<td>'+(t.used_at||t.revoked_at?"":'<button type="button" class="rowaction" data-revoke="'+esc(t.id)+'">Revoke</button>')+'</td></tr>';
+          '<td>'+(t.used_at||t.revoked_at||!(permsKnown && apiPerms["endpoints:manage"])?"":'<button type="button" class="rowaction" data-revoke="'+esc(t.id)+'">Revoke</button>')+'</td></tr>';
         }).join("")+'</tbody></table>';
       host.querySelectorAll("[data-revoke]").forEach(function(b){
         b.addEventListener("click",function(){
@@ -1162,11 +1196,22 @@ var epBootTries = 0;
     }
     apiMode=true;
     document.getElementById("addBtn").textContent="+ Enroll Endpoint";
+    applyEpPermGating();
     var fs=document.getElementById("fStatus");
     if(fs){ fs.innerHTML='<option value="">All Status</option><option value="online">Online</option><option value="stale">Stale</option><option value="enrolled">Enrolled</option>'; }
     window.NULLEndpoints.me().then(function(m){
       apiMe=m; apiPerms={};
       (m.permissions||[]).forEach(function(p){ apiPerms[p]=true; });
+      permsKnown=true;
+      applyEpPermGating();
+      var missing=[];
+      if(!apiPerms["endpoints:scan"]) missing.push("patch and asset scans and diagnostics need endpoint scan access");
+      if(!apiPerms["endpoints:deploy"]) missing.push("deploying configuration, shutdown, and restart need endpoint deploy access");
+      if(!apiPerms["endpoints:manage"]) missing.push("enrolling endpoints and enrollment tokens need endpoint manage access");
+      if(missing.length){
+        var pn=document.getElementById("epPermNote");
+        if(pn){ pn.hidden=false; pn.textContent="Your role: " + missing.join("; ") + "."; }
+      }
       refreshApiData();
     }).catch(function(err){
       /* Identity failed: permissions are unknown, not empty. Say so
@@ -1452,6 +1497,21 @@ var epBootTries = 0;
 
   function openMenu(x,y,device){
     currentDevice=device;
+    /* Gate mutating menu items on the exact backend code in API
+       mode. Demo keeps every item, answered by the demo toast. */
+    var scanActs={"Patch Scan":1,"Asset Scan":1,"Run Diagnostics":1};
+    var deployActs={"Deploy Configuration":1,"Shutdown":1,"Restart":1};
+    menu.querySelectorAll("[data-action]").forEach(function(b){
+      var a=b.getAttribute("data-action");
+      var need = scanActs[a] ? "endpoints:scan" : deployActs[a] ? "endpoints:deploy" : null;
+      if(!need || !apiMode){ b.disabled=false; b.removeAttribute("title"); return; }
+      var ok = permsKnown && !!apiPerms[need];
+      b.disabled = !ok;
+      b.title = ok ? "" : (!permsKnown
+        ? "Your permissions are still loading."
+        : a + " needs " + (need==="endpoints:scan" ? "endpoint scan" : "endpoint deploy") + " access, which your role does not have.");
+      b.style.opacity = ok ? "" : ".45";
+    });
     menuOpenedAt=Date.now();
     hideTip();
     menu.querySelector(".ctx-has-sub").classList.remove("open");
