@@ -86,7 +86,7 @@ h1.headline{font-family:var(--serif);font-weight:700;font-size:44px;line-height:
 .okmsg.show{display:block}
 .note{margin:1rem 0 0;padding-top:.9rem;border-top:1px solid var(--line);font-size:.78rem;line-height:1.5;color:var(--ink-soft)}
 .notice{border:1px solid var(--line-dark);background:#efe9dc;border-radius:6px;padding:16px 18px;margin-bottom:18px}
-.notice h3{font-family:var(--serif);font-size:18px;margin:0 0 6px}
+.notice h2,.notice h3{font-family:var(--serif);font-size:18px;margin:0 0 6px}
 .notice p{margin:0 0 8px;font-size:14px;color:var(--ink-soft)}
 .notice p:last-child{margin-bottom:0}
 .kv{display:grid;grid-template-columns:180px 1fr;gap:6px 14px;font-size:14px;margin:0}
@@ -299,7 +299,7 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
     Set a password to join your organization.</p>
 
     <div class="notice" id="api-notice" hidden>
-      <h3>Accepting needs the NULL backend</h3>
+      <h2>Accepting needs the NULL backend</h2>
       <p id="api-notice-text">This page is served from the preview site, which has no
       backend yet, so the invitation cannot be verified here. Open the invitation
       link from the local frontend (<span class="mono">http://127.0.0.1:8124</span>)
@@ -354,11 +354,11 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
           <p style="font-size:14px">Scan the setup key into your authenticator app
           (manual entry &mdash; the secret below), then enter the 6-digit code it shows.</p>
           <div class="field">
-            <label>Setup key (secret &mdash; shown once)</label>
+            <label for="mfa-secret">Setup key (secret &mdash; shown once)</label>
             <input id="mfa-secret" readonly />
           </div>
           <div class="field">
-            <label>Authenticator link</label>
+            <label for="mfa-uri">Authenticator link</label>
             <input id="mfa-uri" readonly />
             <p class="hint">On a phone, open the link above in your authenticator app to add the account automatically.</p>
           </div>
