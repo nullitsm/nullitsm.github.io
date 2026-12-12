@@ -386,7 +386,8 @@
   function downloadCsv(filename, headers, rows) {
     function cell(v) {
       var s = String(v == null ? '' : v);
-      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      if (/^[\t\r\n]/.test(s) || /^ *[=+\-@|%]/.test(s)) s = "'" + s;
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     }
     var lines = [headers.map(cell).join(',')];
     rows.forEach(function (r) { lines.push(r.map(cell).join(',')); });
