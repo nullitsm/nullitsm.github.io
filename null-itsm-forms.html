@@ -758,7 +758,18 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         if (name === "required") field.required = input.checked;
         else field[name] = input.value;
       });
-      field.validation = {};
+      /* Preserve validation keys this editor does not render (for
+         example on select or date fields); only rendered inputs
+         overwrite or clear their own key. */
+      var renderedKeys = {};
+      row.querySelectorAll("[data-ef-validation]").forEach(function (input) {
+        renderedKeys[input.getAttribute("data-ef-validation")] = true;
+      });
+      var kept = {};
+      Object.keys(field.validation || {}).forEach(function (k) {
+        if (!renderedKeys[k]) kept[k] = field.validation[k];
+      });
+      field.validation = kept;
       row.querySelectorAll("[data-ef-validation]").forEach(function (input) {
         var name = input.getAttribute("data-ef-validation");
         if (input.value === "") return;

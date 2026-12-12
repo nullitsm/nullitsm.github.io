@@ -1486,6 +1486,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     } else if(field.field_type === "select"){
       input = '<select id="' + esc(id) + '" data-cf-key="' + esc(field.key) + '"' + dis + ">" +
         '<option value="">Not set</option>' +
+        (value != null && value !== "" && (field.options || []).indexOf(value) === -1
+          ? '<option value="' + esc(value) + '" selected>' + esc(value) + ' (current value)</option>' : "") +
         (field.options || []).map(function(o){
           return '<option value="' + esc(o) + '"' + (o === value ? " selected" : "") + ">" + esc(o) + "</option>";
         }).join("") + "</select>";
@@ -2169,7 +2171,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         if(isEdit){
           done = window.NULLTickets.updateKnownError(existing.id, { code:code, title:title, description:desc, workaround:work, status:status });
         } else {
-          done = window.NULLTickets.createKnownError({ code:code, title:title, description:desc, workaround:work, problem_id: apiRecordUuid })
+          done = window.NULLTickets.createKnownError({ code:code, title:title, description:desc, workaround:work, status:status, problem_id: apiRecordUuid })
             .then(function(created){ return window.NULLTickets.linkKnownError(apiRecordUuid, created.id).then(function(){ return created; }); });
         }
         done.then(function(){

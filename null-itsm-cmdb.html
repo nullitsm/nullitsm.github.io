@@ -843,7 +843,9 @@ document.getElementById('ciForm').addEventListener('submit', function(e){
     window.NULLTickets.createCmdbItem({
       name: name, ci_type: typeMap[typeLabel] || "other",
       status: {"Active":"active","In Use":"active","Retired":"retired"}[statusLabel] || "inactive",
-      attributes: {environment: env, owner_label: owner}
+      attributes: {environment: env, owner_label: owner,
+        type_label: typeLabel, status_label: statusLabel,
+        view: document.getElementById('fTab').value}
     }).then(function(){
       closeModal(); document.getElementById('fName').value=''; document.getElementById('fOwner').value='';
       flashNote('Added ' + name + ' to the CMDB.');
@@ -863,13 +865,16 @@ document.getElementById('ciForm').addEventListener('submit', function(e){
 var CI_TYPE_LABELS = {server:"Server", workstation:"Workstation", network_device:"Network Device",
   application:"Application", service:"Service", database:"Database", other:"Other"};
 function mapCi(a){
-  var label = CI_TYPE_LABELS[a.ci_type] || a.ci_type || "Other";
-  var tab = (a.ci_type==="application"||a.ci_type==="service"||a.ci_type==="database") ? "applications"
-    : (a.ci_type==="workstation"||a.ci_type==="server"||a.ci_type==="network_device") ? "devices" : "assets";
   var attrs = a.attributes || {};
+  var label = attrs.type_label || CI_TYPE_LABELS[a.ci_type] || a.ci_type || "Other";
+  var derivedTab = (a.ci_type==="application"||a.ci_type==="service"||a.ci_type==="database") ? "applications"
+    : (a.ci_type==="workstation"||a.ci_type==="server"||a.ci_type==="network_device") ? "devices" : "assets";
+  /* The chosen view is stored; it only decides the tab when the CI
+     type itself does not (for example Depends On or Facility). */
+  var tab = derivedTab !== "assets" ? derivedTab : (attrs.view || derivedTab);
   return { id:a.id, name:a.name, type:label, tab:tab,
     env: attrs.environment || "\u2014", owner: attrs.owner_label || "",
-    status: String(a.status||"active").replace(/_/g," ").replace(/\b\w/g, function(ch){ return ch.toUpperCase(); }) };
+    status: attrs.status_label || String(a.status||"active").replace(/_/g," ").replace(/\b\w/g, function(ch){ return ch.toUpperCase(); }) };
 }
 function loadApiCis(){
   return window.NULLTickets.listCmdbItems().then(function(rows){

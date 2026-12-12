@@ -507,8 +507,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           </div>
         </section>
         <section class="panel" aria-label="Popular articles">
-          <div class="panel-head"><div><h3>Popular Articles</h3><p>No articles have been read yet.</p></div><button class="view-all" id="popViewAll" type="button">View All →</button></div>
-          <div>
+          <div class="panel-head"><div><h3>Popular Articles</h3><p id="popSub">No articles have been read yet.</p></div><button class="view-all" id="popViewAll" type="button">View All →</button></div>
+          <div id="popList">
 <p class="pop-empty">No popular articles yet.</p>
           </div>
         </section>
@@ -605,6 +605,21 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(dBtn){ var dn=dBtn.querySelector('.n'); if(dn) dn.textContent=drafts; }
     var rBtn=document.getElementById('reviewQueueBtn');
     if(rBtn){ var rn=rBtn.querySelector('.n'); if(rn) rn.textContent=drafts; }
+    var pop=document.getElementById('popList');
+    if(pop){
+      var top=ALL_ARTICLES.filter(function(a){ return (a.views||0)>0; })
+        .slice().sort(function(x,y){ return (y.views||0)-(x.views||0); }).slice(0,5);
+      var sub=document.getElementById('popSub');
+      if(sub) sub.textContent = top.length ? 'Most read in this organization.' : 'No articles have been read yet.';
+      pop.innerHTML = top.length ? top.map(function(a){
+        return '<button type="button" class="cat-row-item" data-pop-id="' + esc(a.id) + '">' +
+          '<span class="c-name">' + esc(a.title) + '</span>' +
+          '<span class="c-count">' + (a.views||0).toLocaleString() + ' views</span></button>';
+      }).join('') : '<p class="pop-empty">No popular articles yet.</p>';
+      pop.querySelectorAll('[data-pop-id]').forEach(function(b){
+        b.addEventListener('click', function(){ openArticle(b.getAttribute('data-pop-id')); });
+      });
+    }
   }
   function renderCards(){
     byId = {};
@@ -716,7 +731,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   document.getElementById('catViewAll').addEventListener('click', function(){
     setCat(''); kbSearch.value = ''; shellQuery = ''; statusFilter=''; if(tagInput) tagInput.value=''; runSearch(); scrollToGrid();
   });
-  document.getElementById('popViewAll').addEventListener('click', function(){ scrollToGrid(); });
+  document.getElementById('popViewAll').addEventListener('click', function(){ setCat(''); kbSearch.value=''; shellQuery=''; statusFilter=''; if(tagInput) tagInput.value=''; runSearch(); scrollToGrid(); });
   document.querySelectorAll('.top-chip').forEach(function(chip){
     chip.addEventListener('click', function(){
       var q = chip.getAttribute('data-q') || chip.textContent;
