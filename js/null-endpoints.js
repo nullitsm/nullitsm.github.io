@@ -244,7 +244,16 @@
 
   /* ---------------- tickets (for the detail page's Related tab) ---------------- */
   function listTickets(params) {
-    return req(q(API + '/tickets', params || { limit: 100 }));
+    var p = Object.assign({}, params || { limit: 100 }, { include_total: true });
+    return req(q(API + '/tickets', p)).then(function (d) {
+      if (d && !Array.isArray(d) && Array.isArray(d.items)) {
+        var rows = d.items;
+        rows.totalCount = typeof d.total === 'number' ? d.total : rows.length;
+        rows.truncated = rows.totalCount > rows.length;
+        return rows;
+      }
+      return Array.isArray(d) ? d : [];
+    });
   }
 
   /* ---------------- derived values (never invented) ---------------- */

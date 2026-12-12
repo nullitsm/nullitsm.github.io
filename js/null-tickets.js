@@ -142,6 +142,31 @@
   function req(path, opts) {
     return window.NULLApi.getClient().request(path, opts || {});
   }
+  /* Capped list with an honest total. The backend wraps the page as
+     {items, total} when include_total=true; unwrap it back to the
+     array every caller already expects, carrying totalCount and
+     truncated on the array so pages can say "showing X of Y"
+     instead of presenting the page length as the count. A bare
+     array answer (older backend) is passed through untouched. */
+  function listWithTotal(path, params) {
+    var p = Object.assign({}, params || {}, { include_total: true });
+    return req(q(path, p)).then(function (d) {
+      if (d && !Array.isArray(d) && Array.isArray(d.items)) {
+        var rows = d.items;
+        rows.totalCount = typeof d.total === "number" ? d.total : rows.length;
+        rows.truncated = rows.totalCount > rows.length;
+        return rows;
+      }
+      return Array.isArray(d) ? d : [];
+    });
+  }
+  /* Disclosure sentence for a truncated capped list, or "" when the
+     loaded page is the whole set. noun is plural, e.g. "workflows". */
+  function truncationText(rows, noun) {
+    if (!rows || !rows.truncated) return "";
+    return "Showing the first " + rows.length + " of " + rows.totalCount +
+      " " + noun + ". Counts and search on this page cover the loaded records only.";
+  }
 
   /* ---------------- cached identity ---------------- */
   var _me = null; // {user_id, organization_id, permissions:[], modules:[]}
@@ -208,12 +233,27 @@
   }
 
   var _groups = null; // AssignmentGroupOut[]
+  /* Page through every assignment group instead of silently
+     stopping at 200: group selects and name lookups must not lose
+     groups past the first page. Safety cap mirrors tickets; the
+     truncated flag rides on the cached array. */
   function groups(force) {
     if (_groups && !force) return Promise.resolve(_groups);
-    return req(API + "/assignment-groups?limit=200").then(function (d) {
-      _groups = Array.isArray(d) ? d : [];
-      return _groups;
-    });
+    var rows = [];
+    function page(offset) {
+      return listWithTotal(API + "/assignment-groups", { limit: 200, offset: offset })
+        .then(function (batch) {
+          rows = rows.concat(batch);
+          if (batch.length === 200 && rows.length < LIST_ALL_CAP) {
+            return page(offset + 200);
+          }
+          rows.truncated = batch.length === 200 && rows.length >= LIST_ALL_CAP;
+          rows.totalCount = batch.totalCount;
+          _groups = rows;
+          return _groups;
+        });
+    }
+    return page(0);
   }
   function activeGroups() {
     return (_groups || []).filter(function (g) { return g.is_active; });
@@ -308,7 +348,7 @@
     });
   }
   function listAudit(params) {
-    return req(q(API + "/audit", params || {}));
+    return listWithTotal(API + "/audit", params || {});
   }
   function directoryPeople() {
     return Object.keys(_names).map(function (id) {
@@ -731,7 +771,7 @@
 
   /* ---------------- workflows + automation ---------------- */
   function listWorkflows() {
-    return req(q(API + "/workflows", { limit: 500 }));
+    return listWithTotal(API + "/workflows", { limit: 500 });
   }
   function createWorkflow(body) {
     return req(API + "/workflows", { method: "POST", body: body });
@@ -749,7 +789,7 @@
     return req(API + "/workflows/" + encodeURIComponent(id) + "/archive", { method: "POST", body: {} });
   }
   function listWorkflowVersions(id) {
-    return req(q(API + "/workflows/" + encodeURIComponent(id) + "/versions", { limit: 500 }));
+    return listWithTotal(API + "/workflows/" + encodeURIComponent(id) + "/versions", { limit: 500 });
   }
   function runWorkflow(id, entityType, entityId) {
     return req(API + "/workflows/" + encodeURIComponent(id) + "/run", {
@@ -757,13 +797,13 @@
     });
   }
   function listWorkflowRuns(id) {
-    return req(q(API + "/workflows/" + encodeURIComponent(id) + "/runs", { limit: 200 }));
+    return listWithTotal(API + "/workflows/" + encodeURIComponent(id) + "/runs", { limit: 200 });
   }
   function retryWorkflowRun(runId) {
     return req(API + "/workflows/runs/" + encodeURIComponent(runId) + "/retry", { method: "POST", body: {} });
   }
   function listAutomationRules() {
-    return req(q(API + "/workflows/automation-rules", { limit: 500 }));
+    return listWithTotal(API + "/workflows/automation-rules", { limit: 500 });
   }
   function createAutomationRule(body) {
     return req(API + "/workflows/automation-rules", { method: "POST", body: body });
@@ -775,10 +815,10 @@
     return req(API + "/workflows/automation-rules/" + encodeURIComponent(id), { method: "DELETE" });
   }
   function listAutomationRuleRuns(id) {
-    return req(q(API + "/workflows/automation-rules/" + encodeURIComponent(id) + "/runs", { limit: 200 }));
+    return listWithTotal(API + "/workflows/automation-rules/" + encodeURIComponent(id) + "/runs", { limit: 200 });
   }
   function listAutomationRuns() {
-    return req(q(API + "/workflows/automation-runs", { limit: 200 }));
+    return listWithTotal(API + "/workflows/automation-runs", { limit: 200 });
   }
   function evaluateAutomationRules(trigger, entityId) {
     return req(API + "/workflows/automation-rules/evaluate", {
@@ -788,7 +828,7 @@
 
   /* ---------------- custom forms ---------------- */
   function listForms() {
-    return req(q(API + "/forms", { limit: 500 }));
+    return listWithTotal(API + "/forms", { limit: 500 });
   }
   function createForm(body) {
     return req(API + "/forms", { method: "POST", body: body });
@@ -827,7 +867,7 @@
   }
   /* ---------------- reporting: dashboards, reports, schedules ---------------- */
   function listDashboards() {
-    return req(q(API + "/dashboards", { limit: 500 }));
+    return listWithTotal(API + "/dashboards", { limit: 500 });
   }
   function createDashboard(body) {
     return req(API + "/dashboards", { method: "POST", body: body });
@@ -855,7 +895,7 @@
     return req(API + "/dashboards/" + encodeURIComponent(id) + "/data");
   }
   function listReports() {
-    return req(q(API + "/reports", { limit: 500 }));
+    return listWithTotal(API + "/reports", { limit: 500 });
   }
   function reportRegistry() {
     return req(API + "/reports/registry");
@@ -874,7 +914,7 @@
       { method: "POST", body: {} });
   }
   function listSchedules() {
-    return req(q(API + "/reports/schedules", { limit: 500 }));
+    return listWithTotal(API + "/reports/schedules", { limit: 500 });
   }
   function createSchedule(reportId, body) {
     return req(API + "/reports/" + encodeURIComponent(reportId) + "/schedules", {
@@ -901,14 +941,14 @@
       { format: "xlsx", encoding: "base64" }), { method: "POST", body: {} });
   }
   function listScheduleRuns(reportId, scheduleId) {
-    return req(q(API + "/reports/" + encodeURIComponent(reportId) + "/schedules/" +
-      encodeURIComponent(scheduleId) + "/runs", { limit: 50 }));
+    return listWithTotal(API + "/reports/" + encodeURIComponent(reportId) +
+      "/schedules/" + encodeURIComponent(scheduleId) + "/runs", { limit: 50 });
   }
 
 
   /* ---------------- templates, recurring tickets, surveys ---------------- */
   function listTemplates() {
-    return req(q(API + "/tickets/templates", { limit: 500 }));
+    return listWithTotal(API + "/tickets/templates", { limit: 500 });
   }
   function createTemplate(body) {
     return req(API + "/tickets/templates", { method: "POST", body: body });
@@ -924,7 +964,7 @@
       { method: "POST", body: {} });
   }
   function listRecurring() {
-    return req(q(API + "/tickets/recurring", { limit: 500 }));
+    return listWithTotal(API + "/tickets/recurring", { limit: 500 });
   }
   function createRecurring(body) {
     return req(API + "/tickets/recurring", { method: "POST", body: body });
@@ -936,7 +976,7 @@
     return req(API + "/tickets/recurring/" + encodeURIComponent(id), { method: "DELETE" });
   }
   function listSurveys() {
-    return req(q(API + "/tickets/surveys", { limit: 500 }));
+    return listWithTotal(API + "/tickets/surveys", { limit: 500 });
   }
   function createSurvey(body) {
     return req(API + "/tickets/surveys", { method: "POST", body: body });
@@ -948,7 +988,7 @@
     return req(API + "/tickets/surveys/" + encodeURIComponent(id), { method: "DELETE" });
   }
   function listSurveyResponses(surveyId) {
-    return req(q(API + "/tickets/surveys/" + encodeURIComponent(surveyId) + "/responses", { limit: 500 }));
+    return listWithTotal(API + "/tickets/surveys/" + encodeURIComponent(surveyId) + "/responses", { limit: 500 });
   }
   function submitSurveyResponse(surveyId, body) {
     return req(API + "/tickets/surveys/" + encodeURIComponent(surveyId) + "/responses",
@@ -957,7 +997,7 @@
 
   /* ---------------- releases and feature flags (internal) ---------------- */
   function listReleases() {
-    return req(q(API + "/releases", { limit: 500 }));
+    return listWithTotal(API + "/releases", { limit: 500 });
   }
   function createRelease(body) {
     return req(API + "/releases", { method: "POST", body: body });
@@ -969,7 +1009,7 @@
     return req(API + "/releases/" + encodeURIComponent(id), { method: "DELETE" });
   }
   function listFeatureFlags() {
-    return req(q(API + "/feature-flags", { limit: 500 }));
+    return listWithTotal(API + "/feature-flags", { limit: 500 });
   }
   function createFeatureFlag(body) {
     return req(API + "/feature-flags", { method: "POST", body: body });
@@ -986,7 +1026,7 @@
 
   /* ---------------- on-call schedules ---------------- */
   function listOnCallSchedules() {
-    return req(q(API + "/on-call/schedules", { limit: 500 }));
+    return listWithTotal(API + "/on-call/schedules", { limit: 500 });
   }
   function getOnCallSchedule(id) {
     return req(API + "/on-call/schedules/" + encodeURIComponent(id));
@@ -1024,7 +1064,7 @@
     });
   }
   function listNotifications(limit) {
-    return req(q(API + "/notifications", { limit: limit || 20 }));
+    return listWithTotal(API + "/notifications", { limit: limit || 20 });
   }
   function markRead(id) {
     return req(API + "/notifications/" + encodeURIComponent(id) + "/read", { method: "POST", body: {} });
@@ -1366,9 +1406,14 @@
     return "#";
   }
     function populateShellPanel(panel) {
-    listNotifications(20).then(function (rows) {
-      rows = Array.isArray(rows) ? rows : [];
-      var unread = rows.filter(function (n) { return !n.read_at; }).length;
+    Promise.all([listNotifications(20), unreadCount().catch(function () { return null; })])
+    .then(function (parts) {
+      var rows = Array.isArray(parts[0]) ? parts[0] : [];
+      /* The badge and header come from the server unread count,
+         never from this latest-20 page. */
+      var unread = parts[1] === null
+        ? rows.filter(function (n) { return !n.read_at; }).length
+        : parts[1];
       setBadge(unread);
       var head = '<div class="np-head">Notifications<span>' +
         (unread ? unread + " unread" : "Nothing new") + '</span>' +
@@ -1386,7 +1431,11 @@
           '<span class="np-time">' + esc(relTime(n.created_at)) + '</span>' +
           '</span></a></li>';
       }).join("");
-      panel.innerHTML = head + '<ul class="null-notif-list">' + lis + '</ul>';
+      var moreNote = rows.truncated
+        ? '<div class="null-notif-empty">Showing the latest ' + rows.length +
+          ' of ' + rows.totalCount + ' notifications.</div>'
+        : "";
+      panel.innerHTML = head + '<ul class="null-notif-list">' + lis + '</ul>' + moreNote;
       var readAll = panel.querySelector("#null-notif-readall");
       if (readAll) readAll.addEventListener("click", function () {
         markAllRead().then(function () { setBadge(0); populateShellPanel(panel); })
@@ -1478,9 +1527,15 @@
         list.appendChild(item);
       });
       panel.appendChild(list);
-      // Refresh the unread badge from the fresh list.
-      var unread = rows.filter(function (n) { return !n.read_at; }).length;
-      setBadge(unread);
+      if (rows.truncated) {
+        var more = document.createElement("div");
+        more.className = "null-notif-empty";
+        more.textContent = "Showing the latest " + rows.length + " of " +
+          rows.totalCount + " notifications.";
+        panel.appendChild(more);
+      }
+      // Refresh the unread badge from the server count, not the page.
+      refreshBellBadge();
     }).catch(function (err) {
       var old = panel.querySelector(".null-notif-list, .null-notif-empty");
       if (old) old.textContent = "Could not load notifications: " + errMessage(err);
@@ -1743,7 +1798,7 @@
         var empty = $("qEmpty");
         if (empty) empty.hidden = false;
         var sh = $("qShowing");
-        if (sh) sh.textContent = "Showing 0 of 0";
+        if (sh) sh.textContent = "Showing 0 of " + (current.total || 0);
         var pg = $("qPager");
         if (pg) pg.innerHTML = "";
         return;
@@ -2173,7 +2228,11 @@
         body.innerHTML = '<tr><td colspan="5">No assignment groups match "' + esc(searchText) + '".</td></tr>';
         return;
       }
-      body.innerHTML = visible.map(function (g) {
+      var truncRow = list.truncated
+        ? '<tr><td colspan="5">Showing the first ' + list.length + " of " +
+          list.totalCount + ' assignment groups. Search covers the loaded groups only.</td></tr>'
+        : "";
+      body.innerHTML = truncRow + visible.map(function (g) {
         return '<tr data-gid="' + esc(g.id) + '" class="' + (selectedId === g.id ? "selected" : "") + '">' +
           '<td class="title"><b>' + esc(g.name) + '</b><span class="req">' + esc(g.description || "") + "</span></td>" +
           "<td>" + esc(g.manager_id ? displayName(g.manager_id) : "—") + "</td>" +
@@ -2574,6 +2633,7 @@
   NS.hasModule = hasModule;
   NS.intakeContext = intakeContext;
   NS.groups = groups;
+  NS.truncationText = truncationText;
   NS.activeGroups = activeGroups;
   NS.groupName = groupName;
   NS.groupById = groupById;

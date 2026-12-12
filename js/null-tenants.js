@@ -351,7 +351,16 @@
 
   /* ---------------- tenant endpoints (Phase 5) ---------------- */
   function listTenants(params) {
-    return platformRequest("/platform/tenants", { params: params || {} });
+    var p = Object.assign({}, params || {}, { include_total: true });
+    return platformRequest("/platform/tenants", { params: p }).then(function (d) {
+      if (d && !Array.isArray(d) && Array.isArray(d.items)) {
+        var rows = d.items;
+        rows.totalCount = typeof d.total === "number" ? d.total : rows.length;
+        rows.truncated = rows.totalCount > rows.length;
+        return rows;
+      }
+      return Array.isArray(d) ? d : [];
+    });
   }
   function getTenant(orgId) {
     return platformRequest("/platform/tenants/" + encodeURIComponent(orgId));
