@@ -373,7 +373,9 @@
     var userName = cfg.userName || 'Loading user…';
     var userRole = seedRole ? 'Loading role…' : cfg.userRole;
     var orgName = seedOrg ? 'Loading organization…' : (cfg.orgName || '');
-    var searchPlaceholder = cfg.searchPlaceholder || 'Search tickets, assets, users, or knowledge…';
+    /* Page-neutral default: the shell search is page-local, never a
+       global search across tickets, assets, users, and knowledge. */
+    var searchPlaceholder = cfg.searchPlaceholder || 'Search this page…';
     var count = notifCount(cfg);
     var hasCritical = Array.isArray(cfg.notifications) &&
       cfg.notifications.some(function (n) { return n.tone === 'critical'; });
@@ -444,6 +446,11 @@
           '<span class="null-mobile-brand">NULL ITSM</span>' +
           '<div class="null-search"><span aria-hidden="true">&#8981;</span>' +
             '<input id="null-shell-search" type="search" placeholder="' + esc(searchPlaceholder) + '" aria-label="' + esc(searchPlaceholder) + '" /></div>' +
+          /* Visible filtered-by chip for pages with no per-page search
+             input to mirror the shell term into (cfg.searchFilterChip). */
+          '<span id="null-shell-filter-chip" hidden style="display:none;align-items:center;gap:6px;flex:none;max-width:280px;border:1px solid currentColor;border-radius:999px;padding:3px 6px 3px 10px;font-size:12px">' +
+            '<span id="null-shell-filter-chip-text" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>' +
+            '<button type="button" id="null-shell-filter-chip-clear" aria-label="Clear search filter" style="border:0;background:none;color:inherit;cursor:pointer;font:inherit;padding:0 4px">&times;</button></span>' +
           '<div class="null-top-actions">' +
             '<button type="button" class="null-icon-btn" id="null-shell-bell" aria-label="' + (count === 0 ? 'Notifications' : 'Notifications, ' + count + ' unread') + '" aria-haspopup="true" aria-expanded="false">' + BELL_SVG +
               '<span class="null-notif-badge' + (hasCritical ? ' is-critical' : '') + '" id="null-notif-badge"' + (count === 0 ? ' hidden' : '') + '>' + esc(count) + '</span></button>' +
@@ -533,10 +540,34 @@
     /* Search: Enter fires an event, an optional callback, or an optional
        navigation. The shell never invents a search destination. */
     var search = document.getElementById('null-shell-search');
+    /* Named filterChip, not chip: wire() later declares var chip for
+       the user menu, which would overwrite this in function scope. */
+    var filterChip = document.getElementById('null-shell-filter-chip');
+    var filterChipText = document.getElementById('null-shell-filter-chip-text');
+    function updateChip(q) {
+      if (!filterChip || !cfg.searchFilterChip) return;
+      if (q) {
+        filterChipText.textContent = 'Filtered by "' + q + '"';
+        filterChip.hidden = false;
+        filterChip.style.display = 'inline-flex';
+      } else {
+        filterChip.hidden = true;
+        filterChip.style.display = 'none';
+        filterChipText.textContent = '';
+      }
+    }
+    var chipClear = document.getElementById('null-shell-filter-chip-clear');
+    if (chipClear) chipClear.addEventListener('click', function () {
+      if (search) search.value = '';
+      updateChip('');
+      document.dispatchEvent(new CustomEvent('null-shell:search', { detail: { query: '' } }));
+      if (search) search.focus();
+    });
     if (search) {
       search.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Enter') return;
         var q = search.value.trim();
+        updateChip(q);
         document.dispatchEvent(new CustomEvent('null-shell:search', { detail: { query: q } }));
         if (typeof cfg.onSearch === 'function') { cfg.onSearch(q); return; }
         if (cfg.searchHref) {

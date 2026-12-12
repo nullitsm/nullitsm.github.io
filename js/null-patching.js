@@ -113,6 +113,16 @@
 
   function sevOf(f) { return String(f.patch_severity || '').toLowerCase(); }
 
+  /* Newest-first date comparator: missing or invalid dates sort last
+     instead of poisoning the sort with NaN. */
+  function dateDesc(aVal, bVal) {
+    var ta = Date.parse(aVal || ''), tb = Date.parse(bVal || '');
+    if (isNaN(ta) && isNaN(tb)) return 0;
+    if (isNaN(ta)) return 1;
+    if (isNaN(tb)) return -1;
+    return tb - ta;
+  }
+
   /* FIX (audit 6.1): real finding statuses are missing / installed / failed /
      superseded. The old helper filtered on "open" / "detected", which no
      finding ever has, so it always returned empty and compliance always
@@ -183,6 +193,42 @@
     renderView(currentView);
     renderSidebarBadges();
     updateQuickActions();
+    updateAppForms();
+  }
+
+  /* App package and app deployment creation need patching:deploy.
+     In API mode the forms disable without it (and while permissions
+     load); demo keeps them usable so the demo qualification error
+     on submit still explains itself. */
+  function updateAppForms() {
+    ['appPkgForm', 'appDepForm'].forEach(function (id) {
+      var form = $(id);
+      if (!form) return;
+      var gated = mode === 'api' && !(permsLoaded && perms['patching:deploy']);
+      form.querySelectorAll('input, select, button').forEach(function (el) {
+        el.disabled = gated;
+        el.title = gated
+          ? (permsLoaded
+            ? 'Creating approved packages and app deployments needs patch deploy access, which your role does not have.'
+            : 'Your permissions are still loading.')
+          : '';
+      });
+      var noteId = id + 'PermNote';
+      var note = $(noteId);
+      if (gated && permsLoaded) {
+        if (!note) {
+          note = document.createElement('p');
+          note.id = noteId;
+          note.className = 'pw-note';
+          note.setAttribute('role', 'status');
+          form.parentNode.insertBefore(note, form);
+        }
+        note.textContent = 'Your role can view approved packages and app deployments but not create them. Creating needs patch deploy access.';
+        note.hidden = false;
+      } else if (note) {
+        note.hidden = true;
+      }
+    });
   }
 
   /* ------------------------------------------------------------- overview */
@@ -301,10 +347,11 @@
         esc(depStatusLabel(s)) + '</span><b>' + counts[s] + '</b></div>';
     }).join('');
     if (!rows) rows = '<p class="pw-empty">No deployments yet.</p>';
-    var weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+    var nowMs = Date.now();
+    var weekAgo = nowMs - 7 * 24 * 3600 * 1000;
     var failed7 = deployments.filter(function (d) {
-      return d.status === 'failed' && d.updated_at &&
-        new Date(d.updated_at).getTime() >= weekAgo;
+      var ts = d.updated_at ? Date.parse(d.updated_at) : NaN;
+      return d.status === 'failed' && !isNaN(ts) && ts >= weekAgo && ts <= nowMs;
     }).length;
     var ver = { passed: 0, failed: 0, pending: 0 };
     deployments.forEach(function (d) {
@@ -338,7 +385,7 @@
   function filteredScans() {
     var f = filters.scans;
     return scans.slice().sort(function (a, b) {
-      return new Date(b.created_at) - new Date(a.created_at);
+      return dateDesc(a.created_at, b.created_at);
     }).filter(function (s) {
       if (f.status && String(s.status) !== f.status) return false;
       if (f.endpoint && String(s.endpoint_id) !== f.endpoint) return false;
@@ -404,7 +451,7 @@
       var sev = { critical: 0, high: 1, medium: 2, low: 3 };
       var d = (sev[sevOf(a)] === undefined ? 9 : sev[sevOf(a)]) -
         (sev[sevOf(b)] === undefined ? 9 : sev[sevOf(b)]);
-      return d !== 0 ? d : new Date(b.detected_at || b.created_at) - new Date(a.detected_at || a.created_at);
+      return d !== 0 ? d : dateDesc(a.detected_at || a.created_at, b.detected_at || b.created_at);
     }).filter(function (x) {
       if (f.status && x.status !== f.status) return false;
       if (f.severity && sevOf(x) !== f.severity) return false;
@@ -451,7 +498,7 @@
   function filteredPatches() {
     var f = filters.catalog;
     return patches.slice().sort(function (a, b) {
-      return new Date(b.created_at) - new Date(a.created_at);
+      return dateDesc(a.created_at, b.created_at);
     }).filter(function (p) {
       if (f.severity && String(p.severity || '').toLowerCase() !== f.severity) return false;
       if (f.q) {
@@ -523,7 +570,7 @@
   function filteredDeployments() {
     var f = filters.deployments;
     return deployments.slice().sort(function (a, b) {
-      return new Date(b.created_at) - new Date(a.created_at);
+      return dateDesc(a.created_at, b.created_at);
     }).filter(function (d) {
       if (f.status === 'in progress') {
         if (!(d.status === 'deploying' || d.status === 'approved')) return false;
@@ -669,7 +716,7 @@
     if (pkgHead) pkgHead.textContent = 'Approved Packages (' + appPackages.length + ')';
     if (appPackages.length === 0) {
       pkgHost.innerHTML = '<tr class="no-rows"><td colspan="5">' +
-        (mode === 'api' ? 'No approved packages yet. Add one below.' : 'Demo mode: approved packages need the backend.') + '</td></tr>';
+        (mode === 'api' ? (permsLoaded && !perms['patching:deploy'] ? 'No approved packages yet. Your role cannot add one; creating packages needs patch deploy access.' : 'No approved packages yet. Add one below.') : 'Demo mode: approved packages need the backend.') + '</td></tr>';
     } else {
       pkgHost.innerHTML = appPackages.map(function (p) {
         return '<tr><td><b>' + esc(p.name) + '</b></td><td class="mono">' + esc(p.package_name) + '</td>' +
@@ -684,7 +731,7 @@
     if (depCnt) depCnt.textContent = 'Showing ' + appDeployments.length + ' of ' + appDeployments.length + ' deployments';
     if (appDeployments.length === 0) {
       depHost.innerHTML = '<tr class="no-rows"><td colspan="6">' +
-        (mode === 'api' ? 'No app deployments yet. Create one below.' : 'Demo mode: app deployments need the backend. Nothing here is a live deployment list.') + '</td></tr>';
+        (mode === 'api' ? (permsLoaded && !perms['patching:deploy'] ? 'No app deployments yet. Your role cannot create one; creating deployments needs patch deploy access.' : 'No app deployments yet. Create one below.') : 'Demo mode: app deployments need the backend. Nothing here is a live deployment list.') + '</td></tr>';
     } else {
       depHost.innerHTML = appDeployments.map(function (d) {
         return '<tr class="pw-clickable" data-appdep="' + esc(d.id) + '">' +
@@ -923,7 +970,7 @@
   function openApproveModal() {
     var pending = deployments.filter(function (d) {
       return d.status === 'draft' || d.status === 'scheduled';
-    }).sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
+    }).sort(function (a, b) { return dateDesc(a.created_at, b.created_at); });
     var rows = pending.map(function (d) {
       return '<tr><td>' + esc(d.name) + '</td><td>' + esc(depStatusLabel(d.status)) + '</td>' +
         '<td class="nowrap">' + esc(E.fmtDateTime(d.created_at)) + '</td>' +
@@ -1254,6 +1301,10 @@
     var map = { overview: null, scans: 'scans', findings: 'findings',
       catalog: 'catalog', deployments: 'deployments' };
     var key = map[currentView];
+    /* Empty Enter on a view with no search input is a no-op: it must
+       not yank the user to the deployments view. On a searchable view
+       it clears that view's filter, like the other filter pages. */
+    if (!q && !key) return;
     if (!key) { showView('deployments'); key = 'deployments'; }
     filters[key].q = q;
     var inputId = { scans: 'scanSearch', findings: 'findSearch',
@@ -1375,6 +1426,7 @@
   E.whenReady(function (state) {
     mode = state || 'demo';
     showModeBanner();
+    updateAppForms();
     if (state !== 'api') {
       renderAll();
       return;

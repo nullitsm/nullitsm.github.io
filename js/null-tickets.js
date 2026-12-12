@@ -36,6 +36,11 @@
     var t = Date.parse(iso);
     if (isNaN(t)) return "—";
     var diff = Date.now() - t;
+    /* Future timestamps (beyond a 5-minute clock-skew allowance) are
+       not "just now": show the date and say it is ahead. */
+    if (diff < -5 * 60 * 1000) {
+      return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + " (future)";
+    }
     if (diff < 45 * 1000) return "Just now";
     if (diff < 3600 * 1000) return Math.floor(diff / 60000) + "m ago";
     if (diff < 86400 * 1000) return Math.floor(diff / 3600000) + "h ago";
@@ -1125,16 +1130,31 @@
   function statusLabel(s) { return STATUS[String(s || "").toLowerCase()] || "Open"; }
   var SOURCE = { portal: "Portal", email: "Email", api: "API", import: "Import" };
   function sourceLabel(s) { return SOURCE[String(s || "").toLowerCase()] || cap(s || "Portal"); }
+  /* SLA legs still owed: a leg already satisfied (first response
+     recorded, or the ticket resolved/closed) must not read Overdue or
+     Breached just because its due time has passed. */
+  function slaOpenLegDues(t) {
+    var dues = [];
+    var status = String(t.status || "").toLowerCase();
+    /* A resolved or closed ticket owes neither leg, even when no
+       first response was recorded before it was resolved. */
+    if (t.resolved_at || status === "resolved" || status === "closed") return dues;
+    if (!t.first_response_at && t.first_response_due_at) dues.push(t.first_response_due_at);
+    if (t.resolution_due_at) dues.push(t.resolution_due_at);
+    return dues.filter(function (d) { return !isNaN(Date.parse(d)); })
+      .sort(function (a, b) { return Date.parse(a) - Date.parse(b); });
+  }
   function slaText(t) {
+    var dues = slaOpenLegDues(t);
+    if (!dues.length) return "—";
     if (t.sla_breached) return "Breached";
-    var d = dueText(t.resolution_due_at) || dueText(t.first_response_due_at);
-    return d || "—";
+    return dueText(dues[0]) || "—";
   }
   function slaState(t) {
+    var dues = slaOpenLegDues(t);
+    if (!dues.length) return "";
     if (t.sla_breached) return "breached";
-    var due = t.resolution_due_at || t.first_response_due_at;
-    if (!due) return "";
-    var ms = Date.parse(due) - Date.now();
+    var ms = Date.parse(dues[0]) - Date.now();
     if (ms < 0) return "breached";
     if (ms < 4 * 3600 * 1000) return "warn";
     return "";
@@ -1173,7 +1193,12 @@
         " · " + sourceLabel(t.source),
       created: t.created_at,
       updated: relTime(t.updated_at),
-      updatedSort: -Date.parse(t.updated_at || t.created_at || 0),
+      /* Ascending sort key: undated tickets go last, not to year 2000
+         (Date.parse(0)) and not to the top. */
+      updatedSort: (function () {
+        var ts = Date.parse(t.updated_at || t.created_at || "");
+        return isNaN(ts) ? Number.MAX_SAFE_INTEGER : -ts;
+      })(),
       _mine: !!(mineId && t.assignee_id && String(t.assignee_id) === String(mineId)),
       _raw: t,
     };
@@ -1224,6 +1249,19 @@
       approvalQuorum: c.approval_quorum || 1,
       approvalsReceived: c.approvals_received || 0,
       pendingApproverIds: c.pending_approver_ids || [],
+      /* Approval-row detail for the changes:approve gate. The list
+         payload may carry pending approval rows (with
+         assignment_source) now or in a later backend shape; read
+         every plausible field and stay empty when none is sent, in
+         which case the page requires changes:approve. */
+      pendingApprovalRows: (c.pending_approvals || c.pending_approval_rows ||
+        (c.approvals || []).filter(function (a) { return a && a.status === "pending"; }) || [])
+        .map(function (a) {
+          return { approver_id: a.approver_id || a.approverId || null,
+            assignment_source: a.assignment_source || a.assignmentSource || null };
+        }),
+      myAssignmentSource: c.my_assignment_source || c.assignment_source || null,
+      requesterId: c.requester_id || null,
       when: when ? fmtDateTime(when) : "TBD",
       desc: c.description || "",
       created: c.created_at,
@@ -1483,7 +1521,14 @@
     panel.setAttribute("aria-busy", "true");
     panel.innerHTML = bellHead("Loading", true, "Notifications are still loading.") +
       '<div class="null-notif-empty">Loading notifications…</div>';
-    Promise.all([listNotifications(20), unreadCount().catch(function () { return null; })])
+    /* Marking read needs notifications:read on the backend. Load
+       permissions first so a role without that code is not offered
+       mark-read calls that would only fail; if permissions cannot
+       load, keep the previous behaviour rather than guessing. */
+    var canMarkRead = true;
+    Promise.all([listNotifications(20), unreadCount().catch(function () { return null; }),
+      me().then(function () { canMarkRead = hasPerm("notifications:read"); },
+        function () { canMarkRead = true; })])
     .then(function (parts) {
       if (seq !== _bellSeq) return;
       panel.removeAttribute("aria-busy");
@@ -1498,8 +1543,9 @@
       var head = bellHead(
         unread === null ? "Unread count unavailable"
           : unread ? unread + " unread" : "Nothing new",
-        unread === 0 || !rows.length,
-        !rows.length ? "There are no notifications to mark read."
+        unread === 0 || !rows.length || !canMarkRead,
+        !canMarkRead ? "Marking notifications read needs notification read access, which your role does not have."
+          : !rows.length ? "There are no notifications to mark read."
           : "Nothing unread to mark read.");
       if (!rows.length) {
         panel.innerHTML = head + '<div class="null-notif-empty">' +
@@ -1534,7 +1580,7 @@
           var wasUnread = item && item.classList.contains("unread");
           if (href === "#") {
             e.preventDefault();
-            if (!wasUnread) return;
+            if (!wasUnread || !canMarkRead) return;
             markRead(id).then(function () {
               if (item) item.classList.remove("unread");
               refreshBellBadge();
@@ -1543,7 +1589,7 @@
             });
             return;
           }
-          if (!wasUnread) return;
+          if (!wasUnread || !canMarkRead) return;
           // Persist the read before navigating, bounded so a slow
           // backend cannot trap the click; the destination page
           // re-fetches the badge on load either way.
@@ -1641,7 +1687,8 @@
         file === "null-itsm-endpoint-groups.html" ||
         file === "null-itsm-system-manager.html") {
       document.addEventListener("null-shell:search", function (e) {
-        var q = (e.detail && e.detail.query) || "";
+        var q = ((e.detail && e.detail.query) || "").trim();
+        if (!q) return; /* empty Enter must not navigate away */
         try { sessionStorage.setItem("null-itsm-endpoint-search", q); } catch (err) {}
         window.location.href = "null-itsm-endpoints.html";
       });
@@ -1698,9 +1745,12 @@
     function mentionAtCaret() {
       var pos = textarea.selectionStart;
       var before = textarea.value.slice(0, pos);
-      var m = before.match(/@([\w' .-]*)$/);
+      /* Allow email queries (the backend matches email too) and
+         Unicode letters in names. The @ must start a word so an
+         address typed in prose does not open the list mid-email. */
+      var m = before.match(/(^|[\s(])@([\p{L}\p{N}_' .@+-]*)$/u);
       if (!m) return null;
-      return { start: before.length - m[0].length, query: m[1] };
+      return { start: before.length - m[0].length + m[1].length, query: m[2] };
     }
     function openList(anchor) {
       closeList();
@@ -1713,13 +1763,16 @@
       document.body.appendChild(list);
       return list;
     }
+    var listError = "";
     function renderList() {
       if (!list) return;
       list.innerHTML = "";
       if (!items.length) {
         var none = document.createElement("div");
         none.className = "null-notif-empty";
-        none.textContent = query ? "No technicians match “" + query + "”." : "Type a name to mention a technician.";
+        none.textContent = listError
+          ? "Technician search failed: " + listError + " Keep typing to retry."
+          : query ? "No technicians match “" + query + "”." : "Type a name to mention a technician.";
         list.appendChild(none);
         return;
       }
@@ -1763,10 +1816,19 @@
           /* openList() clears the list state (closeList resets items), so
              open it BEFORE assigning the fresh rows. */
           openList();
+          listError = "";
           items = rows || [];
           selIdx = items.length ? 0 : -1;
           renderList();
-        }).catch(function () { closeList(); });
+        }).catch(function (err) {
+          if (mySeq !== seq) return;
+          /* A backend failure is not "no technicians": say so. */
+          openList();
+          items = [];
+          selIdx = -1;
+          listError = errMessage(err);
+          renderList();
+        });
       }, 180);
     });
     textarea.addEventListener("keydown", function (e) {
@@ -1986,6 +2048,10 @@
       if (bd) bd.textContent = (catParts.length ? "By category: " + catParts.join(" · ") : "No tickets in the queue.") +
         (srcParts.length ? "    By source: " + srcParts.join(" · ") : "");
     }
+    function canBulkAssign() {
+      return hasPerm("tickets.assign") || hasPerm("tickets.assign_group") ||
+        hasPerm("tickets:assign");
+    }
     function renderRows() {
       var body = $("qBody");
       if (!body) return;
@@ -1993,14 +2059,23 @@
       var selCount = Object.keys(state.selected).filter(function (k) { return state.selected[k]; }).length;
       var bulk = $("bulkBar");
       if (bulk) {
-        bulk.hidden = selCount === 0;
+        bulk.hidden = selCount === 0 || !canBulkAssign();
         var bc = $("bulkCount");
         if (bc) bc.textContent = selCount + (selCount === 1 ? " ticket selected" : " tickets selected");
       }
       if (!rows.length) {
         body.innerHTML = "";
         var empty = $("qEmpty");
-        if (empty) empty.hidden = false;
+        if (empty) {
+          empty.hidden = false;
+          var filtering = !!(state.status || state.priority || state.category || state.source || state.search);
+          var big = empty.querySelector(".big");
+          var sub = $("qEmptyText");
+          if (big) big.textContent = filtering ? "No matches in this view" : "Queue is clear";
+          if (sub) sub.textContent = filtering
+            ? "No unassigned tickets match the current search or filters. Clear them to see the whole queue."
+            : "No unassigned tickets are waiting in the queue.";
+        }
         var sh = $("qShowing");
         if (sh) sh.textContent = "Showing 0 of " + (current.total || 0);
         var pg = $("qPager");
@@ -2013,7 +2088,9 @@
         var m = mapTicket(t, myId);
         var checked = state.selected[t.id] ? " checked" : "";
         return '<tr data-uuid="' + esc(t.id) + '">' +
-          '<td class="checkcell"><input type="checkbox" class="rowcheck" data-check="' + esc(t.id) + '"' + checked + ' aria-label="Select ' + esc(t.number) + '"></td>' +
+          '<td class="checkcell">' + (canBulkAssign()
+            ? '<input type="checkbox" class="rowcheck" data-check="' + esc(t.id) + '"' + checked + ' aria-label="Select ' + esc(t.number) + '">'
+            : "") + '</td>' +
           '<td class="id">' + esc(t.number) + '</td>' +
           '<td class="title">' + esc(t.title) + '<span class="req">' + esc(m.source) + " · " + esc(relTime(t.created_at)) + "</span></td>" +
           "<td>" + esc(m.category) + "</td>" +
@@ -2071,10 +2148,39 @@
       setText("aImpact", cap(t.impact || "—") + "  ·  Urgency " + cap(t.urgency || "—"));
       setText("aCategory", m.category + (t.subcategory ? " · " + t.subcategory : ""));
       setText("aSource", m.source + " · " + fmtDateTime(t.created_at));
-      setText("aCreated", "SLA: " + m.sla + (t.sla_breached ? " (breached)" : ""));
+      setText("aCreated", "SLA: " + m.sla +
+        (m.slaState === "breached" && m.sla !== "Breached" ? " (breached)" : ""));
       var pri = $("aPriority");
-      if (pri) { pri.value = m.priorityKey; pri.disabled = !(hasPerm("tickets.update") || hasPerm("tickets.update_assigned"));
+      if (pri) { pri.value = m.priorityKey; pri.disabled = !hasPerm("tickets:update");
         pri.title = pri.disabled ? "Changing priority needs ticket update access." : ""; }
+      /* Drawer fields gate on the exact backend code for each step
+         Confirm can take, so a read-only role sees a read-only
+         drawer instead of controls that only fail on save. */
+      var canAssignGroup = hasPerm("tickets.assign_group") || hasPerm("tickets:assign");
+      var canAssignTech = hasPerm("tickets.assign") || hasPerm("tickets:assign");
+      var isReassign = !!(t.assignee_id);
+      if (isReassign && !hasPerm("tickets.reassign") && !hasPerm("tickets:assign")) {
+        canAssignTech = false;
+      }
+      var canNote = hasPerm("tickets:comment");
+      var gEl = $("aGroup");
+      if (gEl) { gEl.disabled = !canAssignGroup;
+        gEl.title = canAssignGroup ? "" : "Assigning a group needs ticket assign access."; }
+      var tEl = $("aTech");
+      if (tEl) { tEl.disabled = !canAssignTech;
+        tEl.title = canAssignTech ? "" : (isReassign
+          ? "Reassigning a ticket needs ticket reassign access."
+          : "Assigning a technician needs ticket assign access."); }
+      var nEl = $("aNote");
+      if (nEl) { nEl.disabled = !canNote;
+        nEl.title = canNote ? "" : "Adding a note needs ticket comment access.";
+        nEl.placeholder = canNote ? nEl.placeholder
+          : "Your role cannot add notes to tickets."; }
+      var confirmEl = $("aConfirm");
+      var anyStep = canAssignGroup || canAssignTech || canNote || hasPerm("tickets:update");
+      if (confirmEl) { confirmEl.disabled = !anyStep;
+        confirmEl.title = anyStep ? ""
+          : "Your role can view this ticket but not change it. Assigning, priority, and notes each need their own ticket access."; }
       var openDetail = $("aOpenDetail");
       if (openDetail) openDetail.href = ticketUrl(t);
       var note = $("aNote");
@@ -2108,7 +2214,9 @@
           o.textContent = p.full_name + " — " + (p.job_title || p.roles.join(", ")) + (p.groups && p.groups.length ? " · " + p.groups.join(", ") : "") + " (" + p.status + ")";
           techSel.appendChild(o);
         });
-        techSel.disabled = false;
+        techSel.disabled = !(hasPerm("tickets.assign") || hasPerm("tickets:assign")) ||
+          (!!(drawerTicket && drawerTicket.assignee_id) &&
+            !hasPerm("tickets.reassign") && !hasPerm("tickets:assign"));
         if (!rows.length) {
           techSel.innerHTML = '<option value="">No verified technicians are available for this assignment group.</option>';
         }
@@ -2128,7 +2236,7 @@
       }).catch(function () {
         if ((drawerTicket ? drawerTicket.id : null) === drawerId) {
           techSel.innerHTML = '<option value="">Unable to load technicians. Please try again.</option>';
-          techSel.disabled = false;
+          techSel.disabled = !(hasPerm("tickets.assign") || hasPerm("tickets:assign"));
         }
         return [];
       });
@@ -2169,7 +2277,7 @@
       var priEl = $("aPriority");
       var newPri = priEl ? priEl.value : "";
       var priChanged = !!(newPri && newPri !== String(t.priority || "").toLowerCase() &&
-        (hasPerm("tickets.update") || hasPerm("tickets.update_assigned")));
+        hasPerm("tickets:update"));
       var groupChanged = !!(groupId && String(groupId) !== String(t.assignment_group_id || ""));
       if (!priChanged && !groupChanged && !techId && !note) {
         toast("Nothing changed: choose a group, technician, priority, or add a note first.");
@@ -2318,7 +2426,7 @@
       if (wrap) wrap.addEventListener("click", function (e) { if (e.target === wrap) closeAssign(); });
       var esc2 = $("aEscalate");
       if (esc2) {
-        esc2.hidden = !hasPerm("tickets.escalate");
+        esc2.hidden = !(hasPerm("tickets.escalate") || hasPerm("tickets:update"));
         esc2.addEventListener("click", function () {
           if (!drawerTicket) return;
           window.NullBusy.run(esc2, escalateTicket(drawerTicket.id).then(function () {
@@ -2332,7 +2440,7 @@
       }
       var rq = $("aReturnQueue");
       if (rq) {
-        rq.hidden = !(hasPerm("tickets.assign") || hasPerm("tickets.reassign"));
+        rq.hidden = !(hasPerm("tickets.assign") || hasPerm("tickets:assign"));
         rq.addEventListener("click", function () {
           if (!drawerTicket) return;
           window.NullBusy.run(rq, returnToQueue(drawerTicket.id, "Returned to the central queue").then(function () {
@@ -2369,7 +2477,12 @@
             if (c) { c.disabled = true; c.title = "Queue filters are unavailable because the queue could not load. Reload the page to retry."; }
           });
           var empty = $("qEmpty");
-          if (empty) { empty.hidden = false; empty.querySelector(".big").textContent = "Could not load the queue"; }
+          if (empty) {
+            empty.hidden = false;
+            empty.querySelector(".big").textContent = "Could not load the queue";
+            var sub = $("qEmptyText");
+            if (sub) sub.textContent = "The queue could not be loaded, so its contents are unknown. Reload the page to retry.";
+          }
         });
       } else {
         if (st === "down") showApiBanner("down");
@@ -2483,7 +2596,11 @@
           })
         : list;
       if (!visible.length) {
-        body.innerHTML = '<tr><td colspan="5">No assignment groups match "' + esc(searchText) + '".</td></tr>';
+        body.innerHTML = '<tr><td colspan="5">No assignment groups match "' + esc(searchText) + '".' +
+          (list.truncated
+            ? " Search covers the first " + list.length + " of " + list.totalCount +
+              " loaded groups only, so a group beyond the loaded set would not appear here."
+            : "") + "</td></tr>";
         return;
       }
       var truncRow = list.truncated

@@ -61,6 +61,9 @@
     var t = Date.parse(iso);
     if (isNaN(t)) return "—";
     var diff = Date.now() - t;
+    if (diff < -5 * 60 * 1000) {
+      return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + " (future)";
+    }
     if (diff < 45 * 1000) return "Just now";
     if (diff < 3600 * 1000) return Math.floor(diff / 60000) + "m ago";
     if (diff < 86400 * 1000) return Math.floor(diff / 3600000) + "h ago";
@@ -375,6 +378,9 @@
       body: { password_change_token: passwordChangeToken, new_password: newPassword },
     });
   }
+  function platformMe() {
+    return platformRequest("/platform/auth/me");
+  }
   function platformLogout() {
     var rt = getRefreshToken();
     var done = function () { clearSession(); };
@@ -471,6 +477,7 @@
   NS.platformMfaChallenge = platformMfaChallenge;
   NS.platformPasswordChange = platformPasswordChange;
   NS.platformLogout = platformLogout;
+  NS.platformMe = platformMe;
   NS.listTenants = listTenants;
   NS.getTenant = getTenant;
   NS.getTenantHealth = getTenantHealth;

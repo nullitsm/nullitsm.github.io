@@ -63,6 +63,11 @@
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '—';
     var s = Math.floor((Date.now() - d.getTime()) / 1000);
+    /* Future check-ins (beyond 5 minutes of clock skew) are not
+       "just now": show the date and flag it. */
+    if (s < -300) {
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + ' (future)';
+    }
     if (s < 5) return 'just now';
     if (s < 60) return s + 's ago';
     var m = Math.floor(s / 60);
@@ -70,7 +75,8 @@
     var h = Math.floor(m / 60);
     if (h < 24) return h + 'h ' + (m % 60) + 'm ago';
     var days = Math.floor(h / 24);
-    return days + (days === 1 ? ' day ago' : ' days ago');
+    if (days < 7) return days + (days === 1 ? ' day ago' : ' days ago');
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   }
 
   function fmtDateTime(iso) {
@@ -340,6 +346,11 @@
     var seen = new Date(ep.last_seen_at).getTime();
     if (isNaN(seen)) return { label: 'Unknown', live: false, stale: false, detail: 'No valid check-in time' };
     var age = Date.now() - seen;
+    /* A check-in stamped in the future (device clock ahead, bad agent
+       report) must not read Online indefinitely. */
+    if (age < -5 * 60 * 1000) {
+      return { label: 'Unknown', live: false, stale: false, detail: 'Check-in time is in the future: ' + relTime(ep.last_seen_at) };
+    }
     if (age <= LIVE_WINDOW_MS) return { label: 'Online', live: true, stale: false, detail: 'Last seen ' + relTime(ep.last_seen_at) };
     return { label: 'Stale', live: false, stale: true, detail: 'Last seen ' + relTime(ep.last_seen_at) };
   }
