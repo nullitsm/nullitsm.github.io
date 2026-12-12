@@ -855,17 +855,19 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function loadWidgetData() {
     widgetData = {};
     widgetDataError = null;
-    if (!apiMode || !selectedDashboardId) { renderDashboardDetail(); return Promise.resolve(); }
+    if (!apiMode || !selectedDashboardId) { renderDashboardDetail(); return Promise.resolve(false); }
     var id = selectedDashboardId;
     renderDashboardDetail();
     return window.NULLTickets.dashboardData(id).then(function (res) {
-      if (selectedDashboardId !== id) return;
+      if (selectedDashboardId !== id) return null;
       (res.widgets || []).forEach(function (w) { widgetData[w.widget_id] = w; });
       renderDashboardDetail();
+      return true;
     }).catch(function (err) {
-      if (selectedDashboardId !== id) return;
+      if (selectedDashboardId !== id) return null;
       widgetDataError = window.NULLTickets.errMessage(err);
       renderDashboardDetail();
+      return false;
     });
   }
   function selectDashboard(id, scroll) {
@@ -891,7 +893,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       NT.ensureDirectory().catch(function () { return null; })
     ];
     return Promise.all(jobs).then(function (res) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       data.dashboards = Array.isArray(res[0]) ? res[0] : [];
       data.reports = Array.isArray(res[1]) ? res[1] : [];
       data.schedules = Array.isArray(res[2]) ? res[2] : [];
@@ -900,15 +902,17 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       if (selectedDashboardId && !dashboardById(selectedDashboardId)) selectedDashboardId = null;
       if (selectedReportId && !reportById(selectedReportId)) selectedReportId = null;
       renderAll();
-      if (selectedDashboardId) return loadWidgetData();
+      if (selectedDashboardId) return loadWidgetData().then(function () { return true; });
+      return true;
     }).catch(function (err) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       setNote("<strong>Live reporting could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { dashboards: [], reports: [], schedules: [], registry: null };
       selectedDashboardId = null;
       selectedReportId = null;
       renderAll();
+      return false;
     });
   }
 
@@ -1362,7 +1366,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("newScheduleBtn").addEventListener("click", function () { openScheduleDialog(null, null); });
   $("rpRefresh").addEventListener("click", function () {
     if (!apiMode) { show("Demo view: nothing live to refresh. Sign in to a live workspace to load reporting."); return; }
-    loadData().then(function () { show("Reporting refreshed."); });
+    loadData().then(function (ok) { if (ok === null) return; show(ok ? "Reporting refreshed." : "Reporting could not be refreshed. The note above has the error."); });
   });
   var searchTimers = {};
   [["dbSearch", renderDashboards], ["rpSearch", renderReports], ["scSearch", renderSchedules]]
@@ -1420,7 +1424,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           }).catch(writeFailed("delete the dashboard"));
         });
     } else if (btn.hasAttribute("data-refresh-widgets")) {
-      loadWidgetData().then(function () { show("Widget data refreshed."); });
+      loadWidgetData().then(function (ok) { if (ok === null) return; show(ok ? "Widget data refreshed." : "Widget data could not be refreshed. The dashboard shows the error."); });
     } else if (btn.hasAttribute("data-add-widget")) {
       openWidgetDialog(selectedDashboardId, null);
     } else if (btn.hasAttribute("data-edit-widget")) {

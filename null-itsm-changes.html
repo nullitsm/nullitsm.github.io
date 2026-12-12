@@ -934,6 +934,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
      Filter the list the same way the old search did. */
   document.addEventListener('null-shell:search', function (ev) {
     searchTerm = (ev.detail && ev.detail.query) ? String(ev.detail.query) : '';
+    activeTab = "all"; page = 1;
     render();
   });
 

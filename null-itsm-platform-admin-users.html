@@ -1182,7 +1182,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         (en.details ? '<div class="ad">' + esc(en.details) + '</div>' : "") + '</div>';
     }).join("");
   }
-  $("btnRefreshAudit").addEventListener("click", renderAudit);
+  $("btnRefreshAudit").addEventListener("click", function(){ renderAudit(); toast("Audit entries refreshed from this browser."); });
 
   /* ---------- filters / search ---------- */
   function buildRoleOptions(){
@@ -1196,6 +1196,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     fr.value = curR;
   }
   $("adminSearch").addEventListener("input", function(){ state.q = this.value; state.page = 1; renderAdmins(); });
+  document.addEventListener("null-shell:search", function(ev){
+    var q = (ev.detail && ev.detail.query) ? String(ev.detail.query) : "";
+    state.q = q; state.page = 1; $("adminSearch").value = q; renderAdmins();
+  });
   $("roleFilter").addEventListener("change", function(){ state.role = this.value; state.page = 1; renderAdmins(); });
   $("statusFilter").addEventListener("change", function(){ state.status = this.value; state.page = 1; renderAdmins(); });
 

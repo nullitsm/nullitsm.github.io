@@ -978,7 +978,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       NT.ensureDirectory().catch(function () { return null; })
     ];
     return Promise.all(jobs).then(function (res) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       data.templates = Array.isArray(res[0]) ? res[0] : [];
       data.recurring = Array.isArray(res[1]) ? res[1] : [];
       data.surveys = Array.isArray(res[2]) ? res[2] : [];
@@ -987,15 +987,17 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       if (selectedTemplateId && !templateById(selectedTemplateId)) selectedTemplateId = null;
       if (selectedSurveyId && !surveyById(selectedSurveyId)) selectedSurveyId = null;
       renderAll();
-      if (selectedSurveyId) return loadSurveyDetailData();
+      if (selectedSurveyId) return loadSurveyDetailData().then(function () { return true; });
+      return true;
     }).catch(function (err) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       setNote("<strong>Live templates could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { templates: [], recurring: [], surveys: [], forms: [] };
       selectedTemplateId = null;
       selectedSurveyId = null;
       renderAll();
+      return false;
     });
   }
 
@@ -1536,7 +1538,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("newSurveyBtn").addEventListener("click", function () { openSurveyDialog(null); });
   $("tpRefresh").addEventListener("click", function () {
     if (!apiMode) { show("Demo view: nothing live to refresh. Sign in to a live workspace to load templates."); return; }
-    loadData().then(function () { show("Templates refreshed."); });
+    loadData().then(function (ok) { if (ok === null) return; show(ok ? "Templates refreshed." : "Templates could not be refreshed. The note above has the error."); });
   });
   var searchTimers = {};
   [["tpSearch", renderTemplates], ["rcSearch", renderRecurring], ["svSearch", renderSurveys]]

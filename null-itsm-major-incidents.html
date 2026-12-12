@@ -646,7 +646,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       NT.listChanges().catch(function () { return []; }),
       NT.ensureDirectory().catch(function () { return null; })
     ]).then(function (res) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       data.incidents = Array.isArray(res[0]) ? res[0] : [];
       data.tickets = (res[1] && res[1].tickets) || [];
       data.truncated = !!(res[1] && res[1].truncated);
@@ -656,14 +656,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       setNote("<strong>Live organization data.</strong> Incidents, source tickets, and commanders load from the backend. Counts cover the incidents listed below.");
       if (selectedId && !byId(selectedId)) selectedId = null;
       renderAll();
-      if (selectedId) return loadDetail(selectedId);
+      if (selectedId) return loadDetail(selectedId).then(function () { return true; });
+      return true;
     }).catch(function (err) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       setNote("<strong>Live major incidents could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { incidents: [], tickets: [], problems: [], changes: [], truncated: false, cap: 10000 };
       selectedId = null;
       renderAll();
+      return false;
     });
   }
 
@@ -792,7 +794,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("declareBtn").addEventListener("click", function () { openIncidentDialog(null); });
   $("miRefresh").addEventListener("click", function () {
     if (!apiMode) { show("Demo view: nothing live to refresh. Sign in to a live workspace to load major incidents."); return; }
-    loadIncidents().then(function () { show("Major incidents refreshed."); });
+    loadIncidents().then(function (ok) { if (ok === null) return; show(ok ? "Major incidents refreshed." : "Major incidents could not be refreshed. The note above has the error."); });
   });
   $("miStatusFilter").addEventListener("change", renderList);
   $("miSeverityFilter").addEventListener("change", renderList);

@@ -903,7 +903,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       NT.listChanges().catch(function () { return []; }),
       NT.ensureDirectory().catch(function () { return null; })
     ]).then(function (res) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       data.workflows = Array.isArray(res[0]) ? res[0] : [];
       data.rules = Array.isArray(res[1]) ? res[1] : [];
       data.automationRuns = Array.isArray(res[2]) ? res[2] : [];
@@ -916,14 +916,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       if (selected && selected.kind === "workflow" && !workflowById(selected.id)) selected = null;
       if (selected && selected.kind === "rule" && !ruleById(selected.id)) selected = null;
       renderAll();
-      if (selected) return loadDetail();
+      if (selected) return loadDetail().then(function () { return true; });
+      return true;
     }).catch(function (err) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       setNote("<strong>Live workflows could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { workflows: [], rules: [], automationRuns: [], tickets: [], requests: [], changes: [], truncated: false, cap: 10000 };
       selected = null;
       renderAll();
+      return false;
     });
   }
 
@@ -1416,7 +1418,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("newRuleBtn").addEventListener("click", function () { openRuleDialog(null); });
   $("wfRefresh").addEventListener("click", function () {
     if (!apiMode) { show("Demo view: nothing live to refresh. Sign in to a live workspace to load workflows."); return; }
-    loadData().then(function () { show("Workflows refreshed."); });
+    loadData().then(function (ok) { if (ok === null) return; show(ok ? "Workflows refreshed." : "Workflows could not be refreshed. The note above has the error."); });
   });
   ["wfStatusFilter", "wfEntityFilter"].forEach(function (id) { $(id).addEventListener("change", renderWorkflows); });
   ["ruleStateFilter", "ruleTriggerFilter"].forEach(function (id) { $(id).addEventListener("change", renderRules); });

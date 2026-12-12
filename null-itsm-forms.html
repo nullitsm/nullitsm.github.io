@@ -618,7 +618,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       NT.listAllTickets({}).catch(function () { return { tickets: [], truncated: false, cap: 10000 }; }),
       NT.ensureDirectory().catch(function () { return null; })
     ]).then(function (res) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       data.forms = Array.isArray(res[0]) ? res[0] : [];
       data.tickets = (res[1] && res[1].tickets) || [];
       data.truncated = !!(res[1] && res[1].truncated);
@@ -630,14 +630,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         detailValuesLoaded = false;
       }
       renderAll();
-      if (selectedId) return loadDetailValues();
+      if (selectedId) return loadDetailValues().then(function () { return true; });
+      return true;
     }).catch(function (err) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       setNote("<strong>Live forms could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { forms: [], tickets: [], truncated: false, cap: 10000 };
       selectedId = null;
       renderAll();
+      return false;
     });
   }
 
@@ -987,7 +989,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("newFormBtn").addEventListener("click", function () { openFormDialog(null); });
   $("fmRefresh").addEventListener("click", function () {
     if (!apiMode) { show("Demo view: nothing live to refresh. Sign in to a live workspace to load forms."); return; }
-    loadData().then(function () { show("Forms refreshed."); });
+    loadData().then(function (ok) { if (ok === null) return; show(ok ? "Forms refreshed." : "Forms could not be refreshed. The note above has the error."); });
   });
   $("fmStateFilter").addEventListener("change", renderForms);
   var searchTimer;

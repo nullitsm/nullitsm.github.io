@@ -656,21 +656,23 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       NT.ensureDirectory ? NT.ensureDirectory().catch(function () { return null; }) : Promise.resolve(null)
     ];
     return Promise.all(jobs).then(function (res) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       data.schedules = Array.isArray(res[0]) ? res[0] : [];
       data.current = Array.isArray(res[1]) ? res[1] : [];
       setNote("<strong>Live organization data.</strong> On-call schedules load from the backend. On-call records who is responsible now; it does not page or notify anyone.");
       if (selectedId && !scheduleById(selectedId)) { selectedId = null; detail = null; }
       renderAll();
-      if (selectedId) return loadDetail();
+      if (selectedId) return loadDetail().then(function () { return true; });
+      return true;
     }).catch(function (err) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       setNote("<strong>Live on-call schedules could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { schedules: [], current: [] };
       selectedId = null;
       detail = null;
       renderAll();
+      return false;
     });
   }
 
@@ -873,8 +875,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
 
   $("ocNew").addEventListener("click", function () { openScheduleDialog(null); });
   $("ocRefresh").addEventListener("click", function () {
-    if (!apiMode) { show("Demo view: there is nothing live to refresh."); return; }
-    loadData();
+    if (!apiMode) { show("Demo view: nothing live to refresh. Sign in to a live workspace to load on-call schedules."); return; }
+    loadData().then(function (ok) { if (ok === null) return; show(ok ? "On-call schedules refreshed." : "On-call schedules could not be refreshed. The note above has the error."); });
   });
   document.querySelectorAll("[data-tab]").forEach(function (btn) {
     btn.addEventListener("click", function () {

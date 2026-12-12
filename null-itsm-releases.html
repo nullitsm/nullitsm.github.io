@@ -674,16 +674,17 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       perms.read ? NT.listFeatureFlags() : Promise.resolve([])
     ];
     return Promise.all(jobs).then(function (res) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       data.releases = Array.isArray(res[0]) ? res[0] : [];
       data.flags = Array.isArray(res[1]) ? res[1] : [];
       setNote("<strong>Live organization data.</strong> Releases and feature flags load from the backend. Nothing on this page is public.");
       if (selectedReleaseId && !releaseById(selectedReleaseId)) selectedReleaseId = null;
       if (selectedFlagKey && !flagByKey(selectedFlagKey)) { selectedFlagKey = null; flagEvaluation = null; }
       renderAll();
-      if (selectedFlagKey) return loadFlagEvaluation();
+      if (selectedFlagKey) return loadFlagEvaluation().then(function () { return true; });
+      return true;
     }).catch(function (err) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       setNote("<strong>Live releases could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { releases: [], flags: [] };
@@ -691,6 +692,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       selectedFlagKey = null;
       flagEvaluation = null;
       renderAll();
+      return false;
     });
   }
 
@@ -843,7 +845,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   });
   $("rlRefresh").addEventListener("click", function () {
     if (!apiMode) { show("Demo view: nothing live to refresh. Sign in to a live workspace to load releases."); return; }
-    loadData();
+    loadData().then(function (ok) { if (ok === null) return; show(ok ? "Releases refreshed." : "Releases could not be refreshed. The note above has the error."); });
   });
   var searchTimers = {};
   [["rlSearch", renderReleases], ["fgSearch", renderFlags]].forEach(function (pair) {

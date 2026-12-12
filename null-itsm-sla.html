@@ -952,7 +952,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       NT.listAllTickets({}),
       NT.ensureDirectory().catch(function () { return null; })
     ]).then(function (res) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       data.breaches = Array.isArray(res[0]) ? res[0] : [];
       data.policies = Array.isArray(res[1]) ? res[1] : [];
       data.hours = Array.isArray(res[2]) ? res[2] : [];
@@ -962,12 +962,14 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.cap = (res[4] && res[4].cap) || 10000;
       setNote("<strong>Live organization data.</strong> Breach records come from the sweep; overdue and at-risk figures are computed from due and outcome timestamps when this page loads.");
       renderAll();
+      return true;
     }).catch(function (err) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) return null;
       setNote("<strong>Live service levels could not be loaded:</strong> " +
         esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
       data = { breaches: [], policies: [], hours: [], rules: [], tickets: [], truncated: false, cap: 10000 };
       renderAll();
+      return false;
     });
   }
 
@@ -1322,8 +1324,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("breachStatus").addEventListener("change", renderBreaches);
   $("slaRefresh").addEventListener("click", function () {
     if (!apiMode) { show("Demo view: nothing live to refresh. Sign in to a live workspace to load service levels."); return; }
-    loadMatrix();
-    loadSla().then(function () { show("Service levels refreshed."); });
+    Promise.all([loadMatrix(), loadSla()]).then(function (res) {
+      if (res[1] === null) return;
+      var ok = res[1] && !matrixState.error;
+      show(ok ? "Service levels refreshed." : "Service levels could not be refreshed. The note above has the error.");
+    });
   });
   $("newPolicyBtn").addEventListener("click", function () { openPolicyDialog(null); });
   $("newHoursBtn").addEventListener("click", function () { openHoursDialog(null); });
@@ -1336,6 +1341,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         String(b.ticket_title || "").toLowerCase().indexOf(term) !== -1;
     })[0];
     if (hit) {
+      var bs = $("breachStatus");
+      if (bs && bs.value) { bs.value = ""; renderAll(); }
       document.querySelector('[data-tab="breaches"]').click();
       show("Breach record found for " + (hit.ticket_number || "that ticket") + ".");
     } else {

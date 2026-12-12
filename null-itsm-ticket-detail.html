@@ -3322,6 +3322,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       }),
       searchPlaceholder: 'Search tickets…'
     });
+    document.addEventListener('null-shell:search', function (ev) {
+      var q = (ev.detail && ev.detail.query) ? String(ev.detail.query) : '';
+      try { sessionStorage.setItem('null-itsm-ticket-search', q); } catch (e) {}
+      window.location.href = 'null-itsm-tickets.html'
+    });
   })();
 </script>
 

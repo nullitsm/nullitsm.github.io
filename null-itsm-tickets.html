@@ -743,6 +743,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   bindFilter("filterCategory","category"); bindFilter("filterGroup","group");
   // Shell search (top bar): the old top-bar #topSearch is gone with the old top bar; the shell fires null-shell:search on Enter. Filter the list the same way the old search did.
   document.addEventListener("null-shell:search", function(ev){ var q=(ev.detail && ev.detail.query) ? String(ev.detail.query) : ""; state.q=q; $("filterSearch").value=q; state.page=1; render(); });
+  try {
+    var storedQ = sessionStorage.getItem("null-itsm-ticket-search");
+    if (storedQ) {
+      sessionStorage.removeItem("null-itsm-ticket-search");
+      state.q = storedQ; $("filterSearch").value = storedQ; state.page = 1; render();
+    }
+  } catch (e) {}
   $("clearFilters").addEventListener("click", function(){
     state.q=""; state.priority=""; state.category=""; state.group=""; state.tab="all"; state.page=1;
     $("filterSearch").value=""; $("filterPriority").value=""; $("filterCategory").value=""; $("filterGroup").value="";

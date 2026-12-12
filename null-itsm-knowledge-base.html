@@ -677,14 +677,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   function applyFilter(){
     if(apiMode){
-      /* Search, category, and tag filtering happen on the server;
-         only the draft status filter is applied here. */
-      var shown = 0;
-      document.querySelectorAll('.kb-card').forEach(function(c){
-        var a = byId[c.getAttribute('data-id')];
-        var hit = !!a && (!statusFilter || a.statusKey === statusFilter);
-        c.hidden = !hit; if(hit) shown++;
-      });
+      /* Search, category, tag, and status filtering all happen on
+         the server over the whole organization, so every card
+         returned is shown. Manage Drafts is not limited to the
+         previous result set. */
+      var shown = ARTICLES.length;
       countEl.textContent = 'Showing ' + shown + ' of ' + ALL_ARTICLES.length + ' articles' +
         (statusFilter === 'draft' ? ' (drafts)' : '');
       noMatch.textContent = ALL_ARTICLES.length === 0
@@ -735,20 +732,23 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     window.NULLTickets.topSearches().then(renderTopSearches).catch(function(){});
   }
   function runSearch(){
-    if(!apiMode){ applyFilter(); return; }
+    if(!apiMode){ applyFilter(); return Promise.resolve(ARTICLES.length); }
     var seq = ++searchSeq;
     var params = {};
     var q = (kbSearch.value || shellQuery || '').trim();
     if(q) params.q = q;
     if(activeCat) params.category = activeCat;
     if(tagValue()) params.tag = tagValue();
-    window.NULLTickets.listArticles(params).then(function(rows){
-      if(seq !== searchSeq) return; /* a newer search superseded this one */
+    if(statusFilter) params.status = statusFilter;
+    return window.NULLTickets.listArticles(params).then(function(rows){
+      if(seq !== searchSeq) return null; /* a newer search superseded this one */
       ARTICLES = (rows || []).map(mapArticle);
       renderCards();
       if(q) loadTopSearches();
+      return ARTICLES.length;
     }).catch(function(err){
       if(seq === searchSeq) show('Could not search articles: ' + window.NULLTickets.errMessage(err));
+      return null;
     });
   }
   function debouncedSearch(){ clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 300); }
@@ -774,7 +774,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(!chip) return;
     var q = chip.getAttribute('data-q') || '';
     kbSearch.value = q; shellQuery = q;
-    setCat(''); runSearch(); scrollToGrid();
+    setCat(''); statusFilter = ''; if(tagInput) tagInput.value = ''; runSearch(); scrollToGrid();
   });
 
   /* --- Contribute actions --- */
@@ -821,17 +821,31 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
   }
   document.getElementById('createArticleBtn').addEventListener('click', openCreateDialog);
+  function clearKbFilters(){
+    kbSearch.value = ''; shellQuery = ''; setCat('');
+    if(tagInput) tagInput.value = '';
+  }
   document.getElementById('manageDraftsBtn').addEventListener('click', function(){
     statusFilter = statusFilter === 'draft' ? '' : 'draft';
-    applyFilter(); scrollToGrid();
-    show(statusFilter ? 'Showing draft articles.' : 'Showing all articles.');
+    /* The draft queue covers the whole organization: an active
+       search or category must not silently narrow it. */
+    clearKbFilters();
+    scrollToGrid();
+    runSearch().then(function(n){
+      if(n === null) return;
+      show(statusFilter ? 'Showing ' + n + ' draft article(s) in this organization.'
+                        : 'Showing all articles.');
+    });
   });
   document.getElementById('reviewQueueBtn').addEventListener('click', function(){
     statusFilter = 'draft';
-    applyFilter(); scrollToGrid();
-    var drafts = ALL_ARTICLES.filter(function(a){ return a.statusKey === 'draft'; }).length;
-    show(drafts ? drafts + ' draft article(s) awaiting review. Open one to publish it.'
-                : 'Review Queue: no articles are awaiting review.');
+    clearKbFilters();
+    scrollToGrid();
+    runSearch().then(function(n){
+      if(n === null) return;
+      show(n ? n + ' draft article(s) awaiting review. Open one to publish it.'
+             : 'Review Queue: no articles are awaiting review.');
+    });
   });
 
   /* --- Article reader drawer --- */
@@ -923,7 +937,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       refreshCategoryOptions();
       ARTICLES = ALL_ARTICLES;
       renderCards();
-      if((kbSearch.value || shellQuery || '').trim() || activeCat || tagValue()) runSearch();
+      if((kbSearch.value || shellQuery || '').trim() || activeCat || tagValue() || statusFilter) runSearch();
     });
   }
   renderCards();
