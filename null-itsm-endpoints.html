@@ -1078,9 +1078,16 @@ function refreshApiData(){
   markStale("tableArea", true);
   apiListDenied=false;
   var failed = 0;
+  var listError = null;
   function keep(p){ return p.catch(function(){ failed++; return null; }); }
   Promise.all([
-    E.listEndpoints().catch(function(){ apiListDenied=true; failed++; return null; }),
+    E.listEndpoints().catch(function(err){
+      /* Only a 403 is a permission denial. A 500 or network failure
+         must not be presented as one. */
+      if (err && err.status === 403) apiListDenied = true;
+      else listError = E.errMessage(err);
+      failed++; return null;
+    }),
     keep(E.listPatchFindings()),
     keep(E.listVulnFindings()),
     keep(E.listPatchDeployments())
@@ -1109,7 +1116,9 @@ function refreshApiData(){
     var note=document.getElementById("apiNote");
     if(note){
       var trunc=[E.truncationText(apiEndpoints,"endpoints"),E.truncationText(apiPatchFindings,"patch findings"),E.truncationText(apiVulnFindings,"vulnerability findings"),E.truncationText(apiDeployments,"patch deployments")].filter(Boolean);
-      note.textContent="Live data from the NULL backend"+(trunc.length?". "+trunc.join(" "):"");
+      note.textContent=(failed
+        ? "Some live data could not be loaded"+(listError?": "+listError:"")+". Figures below may be out of date."
+        : "Live data from the NULL backend")+(trunc.length?" "+trunc.join(" "):"");
       note.hidden=false;
     }
     renderYourDevicesApi();

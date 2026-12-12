@@ -1317,6 +1317,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           return refreshApiData().then(function(){
             var nx = findTenant(currentId);
             if(nx) openApiTenant(nx); else closeTenant();
+          }).catch(function(){
+            show('Saved, but the tenant list could not be refreshed and may be out of date.');
           });
         }).catch(function(err){
           susp.disabled = false;
@@ -1333,6 +1335,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           return refreshApiData().then(function(){
             var nx = findTenant(currentId);
             if(nx) openApiTenant(nx); else closeTenant();
+          }).catch(function(){
+            show('Saved, but the tenant list could not be refreshed and may be out of date.');
           });
         }).catch(function(err){
           res.disabled = false;
@@ -1352,6 +1356,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           return refreshApiData().then(function(){
             var nx = findTenant(currentId);
             if(nx) openApiTenant(nx);
+          }).catch(function(){
+            show('Saved, but the tenant list could not be refreshed and may be out of date.');
           });
         }).catch(function(err){
           show('Plan change failed: ' + T.errMessage(err));
@@ -1375,6 +1381,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           return refreshApiData().then(function(){
             var nx = findTenant(currentId);
             if(nx) openApiTenant(nx);
+          }).catch(function(){
+            show('Saved, but the tenant list could not be refreshed and may be out of date.');
           });
         }).catch(function(err){
           show('Cancel failed: ' + T.errMessage(err));
@@ -1435,7 +1443,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         T.provisionTenant(body).then(function(created){
           show('Organization ' + created.organization.name + ' provisioned — ' + created.admin.email + ' must change their password on first sign-in.');
           closeProvisionModal();
-          return refreshApiData();
+          return refreshApiData().catch(function(){
+            show('Organization provisioned, but the tenant list could not be refreshed and may be out of date.');
+          });
         }).catch(function(err){
           showErr(T.errMessage(err));
         }).then(function(){ submitBtn.disabled = false; });

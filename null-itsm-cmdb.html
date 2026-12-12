@@ -757,7 +757,7 @@ function openDrawer(c){
   document.querySelectorAll('[data-del-rel]').forEach(function(b){
     b.addEventListener('click', function(){
       window.NULLTickets.deleteCmdbRelationship(b.getAttribute('data-del-rel')).then(function(){
-        flashNote('Relationship removed.'); return loadApiCis();
+        flashNote('Relationship removed.'); return loadApiCis().catch(function(){ flashNote('Removed, but the register could not be refreshed and may be out of date.'); });
       }).catch(function(err){ flashNote('Could not remove relationship: ' + window.NULLTickets.errMessage(err)); });
     });
   });
@@ -768,14 +768,14 @@ function openDrawer(c){
     window.NULLTickets.createCmdbRelationship(c.id, {
       target_ci_id: target,
       relationship_type: document.getElementById('relType').value
-    }).then(function(){ flashNote('Relationship added.'); return loadApiCis(); })
+    }).then(function(){ flashNote('Relationship added.'); return loadApiCis().catch(function(){ flashNote('Added, but the register could not be refreshed and may be out of date.'); }); })
       .catch(function(err){ flashNote('Could not add relationship: ' + window.NULLTickets.errMessage(err)); });
   });
   var ciDelete = document.getElementById('ciDelete');
   if(ciDelete) ciDelete.addEventListener('click', function(){
     window.NULLTickets.deleteCmdbItem(c.id).then(function(){
       document.getElementById('drawer').hidden = true; state.selected = null;
-      flashNote('Configuration item deleted.'); return loadApiCis();
+      flashNote('Configuration item deleted.'); return loadApiCis().catch(function(){ flashNote('Deleted, but the register could not be refreshed and may be out of date.'); });
     }).catch(function(err){ flashNote('Could not delete: ' + window.NULLTickets.errMessage(err)); });
   });
   document.getElementById('drawer').hidden = false;
@@ -969,7 +969,7 @@ var apiBootTries = 0;
       apiMode = true;
       if(window.NULLTickets.applyNavGating()) return;
       window.NULLTickets.initBell();
-      window.NULLTickets.me().catch(function(){});
+      window.NULLTickets.me().catch(function(err){ flashNote("Your identity could not be loaded: " + window.NULLTickets.errMessage(err)); });
       loadApiCis().catch(function(err){
         flashNote('Could not load the CMDB: ' + window.NULLTickets.errMessage(err));
       });

@@ -324,7 +324,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   var data = { incidents: [], tickets: [], problems: [], changes: [], truncated: false, cap: 10000 };
   var selectedId = null;
-  var detail = { notes: [], attachments: [], links: null };
+  var detail = { notes: [], attachments: [], links: null, errors: {} };
   var editingId = null;
   var ACTIVE = { declared: 1, investigating: 1, mitigating: 1 };
   var TRANSITIONS = {
@@ -508,7 +508,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       '<p class="eyebrow">Summary</p><p>' + esc(inc.summary || "No summary recorded.") + "</p>";
 
     var notesNote = window.NULLTickets.truncationText(detail.notes, "coordination notes");
-    $("notesBody").innerHTML = (notesNote ? '<p role="status">' + esc(notesNote) + "</p>" : "") +
+    $("notesBody").innerHTML = (detail.errors.notes
+      ? emptyRow("Coordination notes could not be loaded: " + detail.errors.notes + " Empty here does not mean none exist.")
+      : (notesNote ? '<p role="status">' + esc(notesNote) + "</p>" : "") +
       (detail.notes.length
       ? detail.notes.map(function (n) {
           return '<div class="note"><div class="cell-main">' +
@@ -517,11 +519,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
             (n.is_internal ? " · Internal" : " · Public") + "</span></div><p>" +
             esc(n.body) + "</p></div>";
         }).join("")
-      : emptyRow("No coordination notes yet."));
+      : emptyRow("No coordination notes yet.")));
     $("noteComposer").hidden = !canManage;
 
     var attsNote = window.NULLTickets.truncationText(detail.attachments, "attachments");
-    $("attachmentsBody").innerHTML = (attsNote ? '<p role="status">' + esc(attsNote) + "</p>" : "") +
+    $("attachmentsBody").innerHTML = (detail.errors.attachments
+      ? emptyRow("Attachments could not be loaded: " + detail.errors.attachments + " Empty here does not mean none exist.")
+      : (attsNote ? '<p role="status">' + esc(attsNote) + "</p>" : "") +
       (detail.attachments.length
       ? tableHtml(["File", "Size", "Uploaded by", "When", "Actions"], detail.attachments.map(function (a) {
           var canDelete = canManage || (myId && a.uploaded_by_id &&
@@ -539,7 +543,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
             '<td data-label="When">' + esc(fmtTime(a.created_at)) + "</td>" +
             '<td data-label="Actions"><div class="row-actions">' + act + "</div></td></tr>";
         }).join(""))
-      : emptyRow("No attachments on this incident."));
+      : emptyRow("No attachments on this incident.")));
     $("attachmentComposer").hidden = !canManage;
 
     if (!canReadLinks) {
@@ -622,23 +626,27 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   /* ---------- data loading ---------- */
   function loadDetail(id) {
     var NT = window.NULLTickets;
-    var notes = NT.listMajorIncidentNotes(id).catch(function () { return []; });
-    var atts = NT.listMajorIncidentAttachments(id).catch(function () { return []; });
+    var errors = {};
+    function keep(p, key) {
+      return p.catch(function (err) { errors[key] = NT.errMessage(err); return null; });
+    }
+    var notes = keep(NT.listMajorIncidentNotes(id), "notes");
+    var atts = keep(NT.listMajorIncidentAttachments(id), "attachments");
     var links = canReadLinks
-      ? NT.linkGraph("major_incident", id).then(function (g) { return (g && g.links) || []; })
-          .catch(function () { return null; })
+      ? keep(NT.linkGraph("major_incident", id).then(function (g) { return (g && g.links) || []; }), "links")
       : Promise.resolve(null);
     return Promise.all([notes, atts, links]).then(function (res) {
       if (selectedId !== id) return;
       detail.notes = Array.isArray(res[0]) ? res[0] : [];
       detail.attachments = Array.isArray(res[1]) ? res[1] : [];
       detail.links = res[2];
+      detail.errors = errors;
       renderDetail();
     });
   }
   function selectIncident(id, scroll) {
     selectedId = id;
-    detail = { notes: [], attachments: [], links: null };
+    detail = { notes: [], attachments: [], links: null, errors: {} };
     renderDetail();
     if (scroll) $("panel-detail").scrollIntoView({ behavior: "smooth", block: "start" });
     return loadDetail(id);
@@ -647,11 +655,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var seq = ++loadSeq;
     markStale("kpiGrid", true);
     var NT = window.NULLTickets;
+    var partial = [];
     return Promise.all([
       NT.listMajorIncidents(),
       NT.listAllTickets({}),
-      NT.listProblems().catch(function () { return []; }),
-      NT.listChanges().catch(function () { return []; }),
+      NT.listProblems().catch(function () { partial.push("problems"); return []; }),
+      NT.listChanges().catch(function () { partial.push("changes"); return []; }),
       NT.ensureDirectory().catch(function () { return null; })
     ]).then(function (res) {
       if (seq !== loadSeq) return null;
@@ -662,18 +671,24 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.cap = (res[1] && res[1].cap) || 10000;
       data.problems = Array.isArray(res[2]) ? res[2] : [];
       data.changes = Array.isArray(res[3]) ? res[3] : [];
-      setNote("<strong>Live organization data.</strong> Incidents, source tickets, and commanders load from the backend. Counts cover the incidents listed below.");
+      setNote("<strong>Live organization data.</strong> Incidents, source tickets, and commanders load from the backend. Counts cover the incidents listed below." +
+        (partial.length ? " Partial load: " + partial.join(", ") + " could not be loaded, so link pickers may be incomplete." : ""));
       if (selectedId && !byId(selectedId)) selectedId = null;
       renderAll();
       if (selectedId) return loadDetail(selectedId).then(function () { return true; });
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
-      markStale("kpiGrid", false);
+      var hadData = !!(data.incidents.length);
+      markStale("kpiGrid", hadData ? "stale" : false);
       setNote("<strong>Live major incidents could not be loaded:</strong> " +
-        esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
-      data = { incidents: [], tickets: [], problems: [], changes: [], truncated: false, cap: 10000 };
-      selectedId = null;
+        esc(window.NULLTickets.errMessage(err)) + (hadData
+          ? " Showing the previously loaded records, which may be out of date."
+          : " Figures below are empty placeholders, not your organization data."));
+      if (!hadData) {
+        data = { incidents: [], tickets: [], problems: [], changes: [], truncated: false, cap: 10000 };
+        selectedId = null;
+      }
       renderAll();
       return false;
     });
@@ -692,7 +707,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   function afterWrite(msg) {
     show(msg);
-    return loadIncidents();
+    return loadIncidents().then(function (ok) {
+      if (ok === false) show(msg + " The list could not be refreshed and may be out of date.");
+      return ok;
+    }).catch(function () {
+      show(msg + " The list could not be refreshed and may be out of date.");
+      return false;
+    });
   }
   function writeFailed(what) {
     return function (err) { show("Could not " + what + ": " + window.NULLTickets.errMessage(err)); };
@@ -944,7 +965,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           }
           renderAll();
           if (selectedId) loadDetail(selectedId);
-        }).catch(function () {});
+        }).catch(function (err) {
+          var note = $("miPermNote");
+          if (note) {
+            note.hidden = false;
+            note.textContent = "Your permissions could not be loaded: " +
+              window.NULLTickets.errMessage(err) +
+              " This page is read-only until they load. That is a load failure, not a role decision.";
+          }
+          renderAll();
+        });
         var params = new URLSearchParams(window.location.search);
         if (params.get("id")) selectedId = params.get("id");
         loadIncidents();

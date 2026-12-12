@@ -974,10 +974,15 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
-      markStale("kpiGrid", false);
+      var hadData = !!(data.policies.length || data.breaches.length);
+      markStale("kpiGrid", hadData ? "stale" : false);
       setNote("<strong>Live service levels could not be loaded:</strong> " +
-        esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
-      data = { breaches: [], policies: [], hours: [], rules: [], tickets: [], truncated: false, cap: 10000 };
+        esc(window.NULLTickets.errMessage(err)) + (hadData
+          ? " Showing the previously loaded records, which may be out of date."
+          : " Figures below are empty placeholders, not your organization data."));
+      if (!hadData) {
+        data = { breaches: [], policies: [], hours: [], rules: [], tickets: [], truncated: false, cap: 10000 };
+      }
       renderAll();
       return false;
     });
@@ -996,7 +1001,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   function afterWrite(msg) {
     show(msg);
-    return loadSla();
+    return loadSla().then(function (ok) {
+      if (ok === false) show(msg + " The list could not be refreshed and may be out of date.");
+      return ok;
+    }).catch(function () {
+      show(msg + " The list could not be refreshed and may be out of date.");
+      return false;
+    });
   }
   function writeFailed(what) {
     return function (err) { show("Could not " + what + ": " + window.NULLTickets.errMessage(err)); };
@@ -1462,7 +1473,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           }
           renderAll();
           loadMatrix();
-        }).catch(function () {});
+        }).catch(function (err) {
+          var note = $("slaPermNote");
+          if (note) {
+            note.hidden = false;
+            note.textContent = "Your permissions could not be loaded: " +
+              window.NULLTickets.errMessage(err) +
+              " This page is read-only until they load. That is a load failure, not a role decision.";
+          }
+          renderAll();
+        });
         loadSla();
       } else if (st === "down") {
         window.NULLTickets.showApiBanner("down");

@@ -398,7 +398,9 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
   var notice = document.getElementById('api-notice');
   var noticeText = document.getElementById('api-notice-text');
 
-  function showError(msg) { ok.classList.remove('show'); err.innerHTML = msg; err.classList.add('show'); }
+  function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function showError(msg) { ok.classList.remove('show'); err.textContent = msg; err.classList.add('show'); }
+  function showErrorHtml(html) { ok.classList.remove('show'); err.innerHTML = html; err.classList.add('show'); }
   function showOk(msg) { err.classList.remove('show'); ok.textContent = msg; ok.classList.add('show'); }
   function setLoading(loading) {
     btn.disabled = loading;
@@ -451,9 +453,9 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
       setLoading(false);
       if (!e) { showError('Registration failed. Try again.'); return; }
       if (e.status === 409) {
-        showError('An account with this email already exists. <a href="null-itsm-sign-in.html">Sign in</a> instead &mdash; you can create another organization from inside the app.');
+        showErrorHtml('An account with this email already exists. <a href="null-itsm-sign-in.html">Sign in</a> instead &mdash; you can create another organization from inside the app.');
       } else if (e.status === 429) {
-        showError('Too many registration attempts &mdash; wait a minute and try again.');
+        showError('Too many registration attempts. Wait a minute and try again.');
         btn.disabled = true;
         setTimeout(function () { btn.disabled = false; }, 60000);
       } else if (e.status === 0) {

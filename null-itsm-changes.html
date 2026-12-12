@@ -497,9 +497,19 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   });
 
   var toastRoot = document.getElementById("toast-root");
+  var pendingRefreshError = false;
   function toast(msg){
-    toastRoot.innerHTML = '<div class="toast" role="status">'+msg+'</div>';
-    setTimeout(function(){ toastRoot.innerHTML=""; }, 3400);
+    if (pendingRefreshError) {
+      msg = msg + " The change list could not be refreshed and may be out of date.";
+      pendingRefreshError = false;
+    }
+    toastRoot.innerHTML = "";
+    var div = document.createElement("div");
+    div.className = "toast";
+    div.setAttribute("role", "status");
+    div.textContent = msg;
+    toastRoot.appendChild(div);
+    setTimeout(function(){ toastRoot.innerHTML=""; }, 4200);
   }
   document.addEventListener("click", function(e){
     var b = e.target.closest("[data-nav]");
@@ -793,7 +803,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     else if(c.status==="scheduled") p = T.executeChange(raw.id);
     else if(c.status==="implementing") p = T.updateChange(raw.id, {status:"implemented"});
     else return;
-    p.then(function(){ return apiLoad(); }).then(function(){
+    p.then(function(){ return apiLoad().catch(function(){ pendingRefreshError = true; }); }).then(function(){
       var now = changes.filter(function(x){ return x.ref===c.ref; })[0];
       if(now && now.status === "pending_approval" && c.status === "pending_approval"){
         toast(c.ref + " approval recorded. It is still pending approval: " + (now.approvalsReceived || 0) + " of " + (now.approvalQuorum || 1) + ".");
@@ -828,7 +838,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         var T = window.NULLTickets;
         var raw = findRaw(ref);
         if(!raw){ toast("Could not find " + ref + " on the backend."); return; }
-        T.rejectChange(raw.id, comment).then(function(){ return apiLoad(); }).then(function(){
+        T.rejectChange(raw.id, comment).then(function(){ return apiLoad().catch(function(){ pendingRefreshError = true; }); }).then(function(){
           closeModal(); render();
           toast(ref + " rejected. It is back to draft.");
         }).catch(function(err){ toast("Could not reject " + ref + ": " + T.errMessage(err)); });
@@ -873,7 +883,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         if(!raw){ toast("Could not find " + ref + " on the backend."); return; }
         var saveBtn = document.getElementById("rbSave");
         saveBtn.disabled = true;
-        T.rollbackChange(raw.id, reason).then(function(){ return apiLoad(); }).then(function(){
+        T.rollbackChange(raw.id, reason).then(function(){ return apiLoad().catch(function(){ pendingRefreshError = true; }); }).then(function(){
           closeModal(); render();
           toast(ref + " rolled back.");
         }).catch(function(err){ toast("Could not roll back " + ref + ": " + T.errMessage(err)); saveBtn.disabled = false; });
@@ -900,7 +910,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var T = window.NULLTickets;
       var raw = findRaw(ref);
       if(!raw){ toast("Could not find " + ref + " on the backend."); return; }
-      T.updateChange(raw.id, {status:"cancelled"}).then(function(){ return apiLoad(); }).then(function(){
+      T.updateChange(raw.id, {status:"cancelled"}).then(function(){ return apiLoad().catch(function(){ pendingRefreshError = true; }); }).then(function(){
         toast(ref + " cancelled.");
       }).catch(function(err){ toast("Could not cancel " + ref + ": " + T.errMessage(err)); });
       return;
@@ -1129,7 +1139,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if(window.NULLTickets.applyNavGating()) return;
     window.NULLTickets.initBell();
     apiMode = true;
-    window.NULLTickets.me().then(function(me){ apiMyId = me.user_id; render(); }).catch(function(){});
+    window.NULLTickets.me().then(function(me){ apiMyId = me.user_id; render(); }).catch(function(err){ toast("Your identity could not be loaded: " + window.NULLTickets.errMessage(err) + " Approval actions that depend on it may be missing."); });
     var notes = document.querySelectorAll(".screen-note p");
     if(notes.length > 1) notes[1].textContent = "Changes you add or advance here are stored in PostgreSQL.";
     apiLoad().catch(function(err){ toast("Could not load live changes: " + window.NULLTickets.errMessage(err)); });

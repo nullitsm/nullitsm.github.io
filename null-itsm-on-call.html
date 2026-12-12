@@ -673,12 +673,17 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
-      markStale("kpiGrid", false);
+      var hadData = !!(data.schedules.length);
+      markStale("kpiGrid", hadData ? "stale" : false);
       setNote("<strong>Live on-call schedules could not be loaded:</strong> " +
-        esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
-      data = { schedules: [], current: [] };
-      selectedId = null;
-      detail = null;
+        esc(window.NULLTickets.errMessage(err)) + (hadData
+          ? " Showing the previously loaded records, which may be out of date."
+          : " Figures below are empty placeholders, not your organization data."));
+      if (!hadData) {
+        data = { schedules: [], current: [] };
+        selectedId = null;
+        detail = null;
+      }
       renderAll();
       return false;
     });
@@ -695,7 +700,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     }
     return true;
   }
-  function afterWrite(msg) { show(msg); return loadData(); }
+  function afterWrite(msg) {
+    show(msg);
+    return loadData().then(function (ok) {
+      if (ok === false) show(msg + " The list could not be refreshed and may be out of date.");
+      return ok;
+    }).catch(function () {
+      show(msg + " The list could not be refreshed and may be out of date.");
+      return false;
+    });
+  }
   function writeFailed(what) {
     return function (err) { show("Could not " + what + ": " + window.NULLTickets.errMessage(err)); };
   }

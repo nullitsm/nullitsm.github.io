@@ -652,7 +652,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     apiMode = true;
     var dn=document.querySelector('.demo-note');
     if(dn) dn.textContent='Live service requests from your organization. Catalog orders appear here once catalog ordering is connected.';
-    window.NULLTickets.me().catch(function(){});
+    window.NULLTickets.me().catch(function(err){ show("Your identity could not be loaded: " + window.NULLTickets.errMessage(err)); });
     var seq = ++requestsSeq;
     markStale('reqBody', true);
     window.NULLTickets.listAllTickets({request_type: "service_request"}).then(function(res){

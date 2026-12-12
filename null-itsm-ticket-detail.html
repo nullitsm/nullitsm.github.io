@@ -635,7 +635,25 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   "use strict";
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>\"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-  function toast(msg){ var el=$("toast"); if(!el) return; el.textContent=msg; el.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(function(){ el.classList.remove("show"); },3000); }
+  var pendingReloadError = null;
+  function noteReloadError(err){
+    noteReloadError(err);
+    var mine = pendingReloadError;
+    /* If no success toast follows to combine with, show it alone. */
+    setTimeout(function(){
+      if (pendingReloadError === mine) {
+        pendingReloadError = null;
+        toast("Could not reload: " + mine + " Anything shown may be out of date.");
+      }
+    }, 400);
+  }
+  function toast(msg){
+    var el=$("toast"); if(!el) return;
+    /* A reload failure right before a success toast must not be
+       overwritten by it: combine both into one message. */
+    if (pendingReloadError) { msg = msg + " The detail could not be refreshed (" + pendingReloadError + ") and may be out of date."; pendingReloadError = null; }
+    el.textContent=msg; el.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(function(){ el.classList.remove("show"); },4200);
+  }
   function me(){ try{ var raw=sessionStorage.getItem("null-itsm-session"); if(raw){ var s=JSON.parse(raw); return s.user||s.username||s.name||"J. McQuiller"; } }catch(e){} return "J. McQuiller"; }
   function fmtSize(b){ if(b<1024) return b+" B"; if(b<1048576) return (b/1024).toFixed(1)+" KB"; return (b/1048576).toFixed(1)+" MB"; }
   function canDeleteAttachment(a){
@@ -2377,7 +2395,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       rec.relatedLinks = g.links;
       render();
       apiPopulateLinkSelect("ticket", apiUuid, graph);
-    }).catch(function(){ /* related links stay empty on failure */ });
+    }).catch(function(err){ toast("Related records could not be loaded: " + window.NULLTickets.errMessage(err) + " Empty here does not mean none exist."); });
     window.NULLTickets.listTicketAttachments(apiUuid).then(function(rows){
       rec.attachmentsTotal = rows && typeof rows.totalCount === "number" ? rows.totalCount : (rows || []).length;
       rec.attachmentsTruncated = !!(rows && rows.truncated);
@@ -2389,7 +2407,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           at: window.NULLTickets.relTime(a.created_at)};
       });
       render();
-    }).catch(function(){ /* attachments stay empty on failure */ });
+    }).catch(function(err){ toast("Attachments could not be loaded: " + window.NULLTickets.errMessage(err) + " Empty here does not mean none exist."); });
     loadTicketForms();
   }
   function apiLoadFull(){
@@ -2398,14 +2416,20 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       apiUuid = uuid;
       return Promise.all([
         window.NULLTickets.getTicket(uuid),
-        window.NULLTickets.getTimeline(uuid).catch(function(){ return {entries: []}; }),
+        window.NULLTickets.getTimeline(uuid).catch(function(err){
+          toast("Activity could not be loaded: " + window.NULLTickets.errMessage(err) + " Empty here does not mean no activity exists.");
+          return {entries: []};
+        }),
         window.NULLTickets.me()
       ]);
     }).then(function(parts){
       apiTicket = parts[0];
       tl = parts[1];
       apiMyId = parts[2].user_id;
-      return window.NULLTickets.eligibleTechnicians(apiUuid, null).catch(function(){ return []; });
+      return window.NULLTickets.eligibleTechnicians(apiUuid, null).catch(function(err){
+        toast("Eligible technicians could not be loaded: " + window.NULLTickets.errMessage(err));
+        return [];
+      });
     }).then(function(){
       return window.NULLTickets.ensureDirectory();
     }).then(function(){
@@ -2429,7 +2453,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(seq === detailSeq) markStale("dDesc", false);
     }).catch(function(err){
       if(seq === detailSeq) markStale("dDesc", "stale");
-      toast("Could not reload the ticket: " + window.NULLTickets.errMessage(err));
+      noteReloadError(err);
     });
   }
   function apiCloneReplace(id2, handler){
@@ -2519,6 +2543,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             .catch(function(err){ toast("Could not attach the file: " + window.NULLTickets.errMessage(err)); });
           input.value = "";
         };
+        reader.onerror = function(){ toast("That file could not be read. Nothing was attached."); input.value = ""; };
         reader.readAsDataURL(f);
       });
     }
@@ -2903,7 +2928,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
               .catch(function(err){ toast("Could not attach the file: " + window.NULLTickets.errMessage(err)); });
             input.value = "";
           };
-          reader.readAsDataURL(f);
+          reader.onerror = function(){ toast("That file could not be read. Nothing was attached."); input.value = ""; };
+        reader.readAsDataURL(f);
         });
       }
     }
@@ -3026,7 +3052,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(seq === detailSeq) markStale("dDesc", false);
     }).catch(function(err){
       if(seq === detailSeq) markStale("dDesc", "stale");
-      toast("Could not reload the problem: " + window.NULLTickets.errMessage(err));
+      noteReloadError(err);
     });
   }
   function apiReloadChange(){
@@ -3036,7 +3062,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(seq === detailSeq) markStale("dDesc", false);
     }).catch(function(err){
       if(seq === detailSeq) markStale("dDesc", "stale");
-      toast("Could not reload the change: " + window.NULLTickets.errMessage(err));
+      noteReloadError(err);
     });
   }
   function apiOpenRecordAssign(){

@@ -927,6 +927,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     if (!apiMode || !s) { renderSurveyDetail(); return Promise.resolve(); }
     renderSurveyDetail();
     var NT = window.NULLTickets;
+    var partial = [];
     var jobs = [];
     if (perms.svManage) {
       jobs.push(NT.listSurveyResponses(s.id).then(function (rows) {
@@ -976,6 +977,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
 
   function loadData() {
     var seq = ++loadSeq;
+    var partial = [];
     markStale("kpiGrid", true);
     var NT = window.NULLTickets;
     var jobs = [
@@ -983,7 +985,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       perms.tplRead ? NT.listRecurring() : Promise.resolve([]),
       perms.svRead ? NT.listSurveys() : Promise.resolve([]),
       perms.formsRead && NT.listForms
-        ? NT.listForms().catch(function () { return []; })
+        ? NT.listForms().catch(function () { partial.push("forms"); return []; })
         : Promise.resolve([]),
       NT.ensureDirectory().catch(function () { return null; })
     ];
@@ -995,7 +997,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.surveys = Array.isArray(res[2]) ? res[2] : [];
       data.forms = Array.isArray(res[3]) ? res[3] : [];
       setNote("<strong>Live organization data.</strong> Templates, recurring schedules, and surveys load from the backend. Recurring tickets generate on schedule in UTC." +
-        [NT.truncationText(data.templates, "templates"), NT.truncationText(data.recurring, "recurring schedules"), NT.truncationText(data.surveys, "surveys"), NT.truncationText(data.forms, "forms in the custom-values picker")].filter(Boolean).map(function (t) { return " " + t; }).join(""));
+        [NT.truncationText(data.templates, "templates"), NT.truncationText(data.recurring, "recurring schedules"), NT.truncationText(data.surveys, "surveys"), NT.truncationText(data.forms, "forms in the custom-values picker")].filter(Boolean).map(function (t) { return " " + t; }).join("") +
+        (partial.length ? " Partial load: forms could not be loaded, so the custom-values picker may be incomplete." : ""));
       if (selectedTemplateId && !templateById(selectedTemplateId)) selectedTemplateId = null;
       if (selectedSurveyId && !surveyById(selectedSurveyId)) selectedSurveyId = null;
       renderAll();
@@ -1003,12 +1006,17 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
-      markStale("kpiGrid", false);
+      var hadData = !!(data.templates.length || data.surveys.length);
+      markStale("kpiGrid", hadData ? "stale" : false);
       setNote("<strong>Live templates could not be loaded:</strong> " +
-        esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
-      data = { templates: [], recurring: [], surveys: [], forms: [] };
-      selectedTemplateId = null;
-      selectedSurveyId = null;
+        esc(window.NULLTickets.errMessage(err)) + (hadData
+          ? " Showing the previously loaded records, which may be out of date."
+          : " Figures below are empty placeholders, not your organization data."));
+      if (!hadData) {
+        data = { templates: [], recurring: [], surveys: [], forms: [] };
+        selectedTemplateId = null;
+        selectedSurveyId = null;
+      }
       renderAll();
       return false;
     });
@@ -1038,7 +1046,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   function afterWrite(msg) {
     show(msg);
-    return loadData();
+    return loadData().then(function (ok) {
+      if (ok === false) show(msg + " The list could not be refreshed and may be out of date.");
+      return ok;
+    }).catch(function () {
+      show(msg + " The list could not be refreshed and may be out of date.");
+      return false;
+    });
   }
   function writeFailed(what) {
     return function (err) { show("Could not " + what + ": " + window.NULLTickets.errMessage(err)); };
@@ -1765,7 +1779,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           }
           renderAll();
           loadData();
-        }).catch(function () { loadData(); });
+        }).catch(function (err) {
+          var note = $("tpPermNote");
+          if (note) {
+            note.hidden = false;
+            note.textContent = "Your permissions could not be loaded: " +
+              window.NULLTickets.errMessage(err) +
+              " This page is read-only until they load. That is a load failure, not a role decision.";
+          }
+          loadData();
+        });
       } else if (st === "down") {
         window.NULLTickets.showApiBanner("down");
         setNote("<strong>The backend is unreachable, so live templates cannot load.</strong> Figures below are empty placeholders, not your organization data.");

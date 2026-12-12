@@ -370,7 +370,7 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
   var S = { orgId: null, org: null, ob: null, departments: [], roles: [], invitations: [], active: 'departments', pendingDepts: [], busy: false };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function showError(msg) { var e = document.getElementById('step-error'); if (e) { e.innerHTML = msg; e.classList.add('show'); } }
+  function showError(msg) { var e = document.getElementById('step-error'); if (e) { e.textContent = msg; e.classList.add('show'); } }
   function fmtDate(iso) {
     if (!iso) return '\u2014';
     var d = new Date(iso); if (isNaN(d.getTime())) return esc(String(iso));

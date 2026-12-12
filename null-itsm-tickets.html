@@ -719,12 +719,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var btn = $("bulkAssignBtn"); btn.disabled = true;
     window.NULLTickets.bulkAssign(uuids, gid || null, tid || null, "Bulk assignment from the tickets list")
       .then(function(res){
-        var ok=0, failed=0;
-        (res && res.results ? res.results : []).forEach(function(r){ if(r.success || r.status==="assigned") ok++; else failed++; });
-        toast("Bulk assignment: " + ok + " assigned" + (failed ? ", " + failed + " failed" : "") + ".");
-        state.selected = {};
+        var ok=0, failed=0, firstError=null;
+        (res && res.results ? res.results : []).forEach(function(r){
+          if(r.success || r.status==="assigned"){ ok++; delete state.selected[r.ticket_id]; }
+          else { failed++; if(!firstError && r.error) firstError = r.error; }
+        });
+        toast("Bulk assignment: " + ok + " assigned" +
+          (failed ? ", " + failed + " failed" + (firstError ? " (" + firstError + ")" : "") + ". Failed tickets stay selected." : "") + ".");
         btn.disabled = false;
-        return apiReloadTickets();
+        return apiReloadTickets().catch(function(){
+          toast("Bulk assignment saved, but the list could not be refreshed and may be out of date.");
+        });
       }).catch(function(err){
         btn.disabled = false;
         toast("Bulk assignment failed: " + window.NULLTickets.errMessage(err));

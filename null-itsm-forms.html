@@ -281,6 +281,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var detailTicketId = "";
   var detailValues = {}; // field_key -> stored value row
   var detailValuesLoaded = false;
+  var detailValuesError = null;
   var detailValuesTruncated = false;
   var detailValuesTotal = null;
   var editingFormId = null;
@@ -520,6 +521,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var valuesHtml;
     if (!data.tickets.length) {
       valuesHtml = emptyRow("No visible tickets to fill this form in on.");
+    } else if (detailValuesError) {
+      /* Load failed: never render blank editable inputs, saving them
+         would clear stored values. Unavailable panel with retry. */
+      valuesHtml = '<div class="panel-note" role="alert">Ticket values could not be loaded: ' +
+        esc(detailValuesError) + ' Stored values are unchanged. ' +
+        '<button type="button" class="btn" data-retry-values="1">Retry</button></div>';
     } else if (!detailValuesLoaded) {
       valuesHtml = emptyRow("Choose a ticket to load its saved values.");
     } else if (!fields.length) {
@@ -595,6 +602,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function loadDetailValues() {
     detailValues = {};
     detailValuesLoaded = false;
+    detailValuesError = null;
     if (!apiMode || !selectedId || !detailTicketId) { renderDetail(); return Promise.resolve(); }
     var formId = selectedId, ticketId = detailTicketId;
     return window.NULLTickets.listFormTicketValues(formId, ticketId).then(function (rows) {
@@ -606,9 +614,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       renderDetail();
     }).catch(function (err) {
       if (selectedId !== formId || detailTicketId !== ticketId) return;
-      detailValuesLoaded = true;
+      detailValuesLoaded = false;
+      detailValuesError = window.NULLTickets.errMessage(err);
       renderDetail();
-      show("Could not load ticket values: " + window.NULLTickets.errMessage(err));
+      show("Could not load ticket values: " + detailValuesError);
     });
   }
   function selectForm(id, scroll) {
@@ -625,9 +634,10 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var seq = ++loadSeq;
     markStale("kpiGrid", true);
     var NT = window.NULLTickets;
+    var partial = [];
     return Promise.all([
       NT.listForms(),
-      NT.listAllTickets({}).catch(function () { return { tickets: [], truncated: false, cap: 10000 }; }),
+      NT.listAllTickets({}).catch(function () { partial.push("tickets"); return { tickets: [], truncated: false, cap: 10000 }; }),
       NT.ensureDirectory().catch(function () { return null; })
     ]).then(function (res) {
       if (seq !== loadSeq) return null;
@@ -637,7 +647,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.truncated = !!(res[1] && res[1].truncated);
       data.cap = (res[1] && res[1].cap) || 10000;
       setNote("<strong>Live organization data.</strong> Forms, fields, and ticket values load from the backend. Counts cover the forms listed below." +
-        (NT.truncationText(data.forms, "forms") ? " " + NT.truncationText(data.forms, "forms") : ""));
+        (NT.truncationText(data.forms, "forms") ? " " + NT.truncationText(data.forms, "forms") : "") +
+        (partial.length ? " Partial load: tickets could not be loaded, so the ticket picker may be incomplete." : ""));
       if (selectedId && !formById(selectedId)) selectedId = null;
       if (detailTicketId && !data.tickets.some(function (t) { return t.id === detailTicketId; })) {
         detailTicketId = data.tickets.length ? data.tickets[0].id : "";
@@ -648,11 +659,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
-      markStale("kpiGrid", false);
+      var hadData = !!(data.forms.length);
+      markStale("kpiGrid", hadData ? "stale" : false);
       setNote("<strong>Live forms could not be loaded:</strong> " +
-        esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
-      data = { forms: [], tickets: [], truncated: false, cap: 10000 };
-      selectedId = null;
+        esc(window.NULLTickets.errMessage(err)) + (hadData
+          ? " Showing the previously loaded records, which may be out of date."
+          : " Figures below are empty placeholders, not your organization data."));
+      if (!hadData) {
+        data = { forms: [], tickets: [], truncated: false, cap: 10000 };
+        selectedId = null;
+      }
       renderAll();
       return false;
     });
@@ -682,7 +698,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   function afterWrite(msg) {
     show(msg);
-    return loadData();
+    return loadData().then(function (ok) {
+      if (ok === false) show(msg + " The list could not be refreshed and may be out of date.");
+      return ok;
+    }).catch(function () {
+      show(msg + " The list could not be refreshed and may be out of date.");
+      return false;
+    });
   }
   function writeFailed(what) {
     return function (err) { show("Could not " + what + ": " + window.NULLTickets.errMessage(err)); };
@@ -1073,6 +1095,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         });
     } else if (btn.hasAttribute("data-save-values")) {
       saveValues();
+    } else if (btn.hasAttribute("data-retry-values")) {
+      loadDetailValues();
     }
   });
 
@@ -1099,7 +1123,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
               : "Your role can view forms and ticket values but not change them. Designing forms needs form manage access, and saving values needs form submit access.";
           }
           renderAll();
-        }).catch(function () {});
+        }).catch(function (err) {
+          var note = $("fmPermNote");
+          if (note) {
+            note.hidden = false;
+            note.textContent = "Your permissions could not be loaded: " +
+              window.NULLTickets.errMessage(err) +
+              " This page is read-only until they load. That is a load failure, not a role decision.";
+          }
+          renderAll();
+        });
         loadData();
       } else if (st === "down") {
         window.NULLTickets.showApiBanner("down");

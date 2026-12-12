@@ -823,25 +823,35 @@ function loadDetailApi(){
   E.getEndpoint(DETAIL_ID).then(function(ep){
     detailEp=ep;
     detailInv=ep.latest_inventory||null;
+    var failedSources = [];
+    function keep(p, label){ return p.catch(function(){ failedSources.push(label); return null; }); }
     return Promise.all([
-      E.listEndpointJobs(DETAIL_ID).catch(function(){ return []; }),
-      E.listPatchFindings().catch(function(){ return []; }),
-      E.listVulnFindings().catch(function(){ return []; }),
-      E.listPatchScans().catch(function(){ return []; }),
-      E.listTickets({search: ep.hostname, limit: 50}).catch(function(){ return []; }),
-      E.listDevicePolicies(DETAIL_ID).catch(function(){ return []; })
-    ]);
+      keep(E.listEndpointJobs(DETAIL_ID), "jobs"),
+      keep(E.listPatchFindings(), "patch findings"),
+      keep(E.listVulnFindings(), "vulnerability findings"),
+      keep(E.listPatchScans(), "patch scans"),
+      keep(E.listTickets({search: ep.hostname, limit: 50}), "related tickets"),
+      keep(E.listDevicePolicies(DETAIL_ID), "device policies")
+    ]).then(function(res){ res.failedSources = failedSources; return res; });
   }).then(function(res){
     if(seq !== detailSeq) return;
-    markStale("detailBody", false);
-    detailJobs=res[0]||[];
-    detailPatch=res[1]||[];
-    detailVuln=res[2]||[];
-    detailScans=res[3]||[];
-    detailPolicies=res[5]||[];
-    detailTicketsTotal=(res[4] && res[4].totalCount) || (res[4]||[]).length;
-    detailTicketsTruncated=!!(res[4] && res[4].truncated);
-    detailTickets=(res[4]||[]).filter(function(t){
+    var failedSources = res.failedSources || [];
+    markStale("detailBody", failedSources.length ? "stale" : false);
+    if (failedSources.length) {
+      showDetailToast("Some sections could not be loaded (" + failedSources.join(", ") +
+        "). Anything shown for them may be out of date, and empty does not mean none exist.");
+    }
+    /* Failed sources keep previous records instead of becoming empty. */
+    if (res[0]) detailJobs=res[0];
+    if (res[1]) detailPatch=res[1];
+    if (res[2]) detailVuln=res[2];
+    if (res[3]) detailScans=res[3];
+    if (res[5]) detailPolicies=res[5];
+    if (res[4]) {
+      detailTicketsTotal=res[4].totalCount || res[4].length;
+      detailTicketsTruncated=!!res[4].truncated;
+    }
+    detailTickets=(res[4] || detailTickets).filter(function(t){
       var hay=((t.title||"")+" "+(t.description||"")).toLowerCase();
       return hay.indexOf(detailEp.hostname.toLowerCase())>-1;
     });

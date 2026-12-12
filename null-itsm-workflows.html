@@ -420,7 +420,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   var activeTab = "workflows";
   var data = { workflows: [], rules: [], automationRuns: [], tickets: [], requests: [], changes: [], truncated: false, cap: 10000 };
   var selected = null; // {kind: "workflow"|"rule", id: string}
-  var detail = { versions: [], runs: [] };
+  var detail = { versions: [], runs: [], errors: {} };
   var editingWorkflowId = null;
   var editingRuleId = null;
   var runningWorkflowId = null;
@@ -772,14 +772,15 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         '<p class="eyebrow">Description</p><p>' + esc(w.description || "No description recorded.") + "</p>" +
         '<h3 class="detail-h">Current steps</h3>' + stepsSummary(w.steps) +
         '<h3 class="detail-h">Versions</h3>' + detailTruncationNote(detail.versions, "versions", false) +
-        (detail.versions.length ? tableHtml(["Version", "Steps", "Created by", "Created"], detail.versions.map(function (v) {
+        (detail.errors.versions ? emptyRow("Versions could not be loaded: " + detail.errors.versions + " Empty here does not mean none exist.")
+        : detail.versions.length ? tableHtml(["Version", "Steps", "Created by", "Created"], detail.versions.map(function (v) {
           return "<tr><td data-label=\"Version\">v" + esc(v.version_number) + "</td>" +
             '<td data-label="Steps">' + stepsSummary(v.steps) + "</td>" +
             '<td data-label="Created by">' + esc(personName(v.created_by_id)) + "</td>" +
             '<td data-label="Created">' + esc(fmtTime(v.created_at)) + "</td></tr>";
         }).join("")) : emptyRow("No version snapshots loaded."));
       $("detailHistoryTitle").textContent = "Workflow run history";
-      $("detailHistoryBody").innerHTML = detailTruncationNote(detail.runs, "runs", true) + (detail.runs.length
+      $("detailHistoryBody").innerHTML = detail.errors.runs ? emptyRow("Run history could not be loaded: " + detail.errors.runs + " Empty here does not mean no runs exist.") : detailTruncationNote(detail.runs, "runs", true) + (detail.runs.length
         ? tableHtml(["Record", "Version", "Status", "Steps", "Started", "Actions"], detail.runs.map(function (run) {
             var retry = canManage && run.status === "failed"
               ? '<button type="button" class="btn btn-small" data-retry-run="' + esc(run.id) + '">Retry failed steps</button>' : "";
@@ -822,7 +823,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       '<h3 class="detail-h">Conditions</h3>' + conditionsSummary(r.conditions) +
       '<h3 class="detail-h">Actions</h3>' + stepsSummary(r.actions);
     $("detailHistoryTitle").textContent = "Rule run history";
-    $("detailHistoryBody").innerHTML = detailTruncationNote(detail.runs, "runs", true) + (detail.runs.length
+    $("detailHistoryBody").innerHTML = detail.errors.runs ? emptyRow("Run history could not be loaded: " + detail.errors.runs + " Empty here does not mean no runs exist.") : detailTruncationNote(detail.runs, "runs", true) + (detail.runs.length
       ? tableHtml(["Ticket", "Trigger", "Status", "Actions applied", "When"], detail.runs.map(function (run) {
           return "<tr>" +
             '<td data-label="Ticket">' + esc(entityLabel(run.entity_type, run.entity_id)) + "</td>" +
@@ -881,20 +882,25 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     if (!selected || !apiMode) return Promise.resolve();
     var NT = window.NULLTickets;
     var kind = selected.kind, id = selected.id;
+    var errors = {};
+    function keep(p, key) {
+      return p.catch(function (err) { errors[key] = NT.errMessage(err); return null; });
+    }
     var calls = kind === "workflow"
-      ? [NT.listWorkflowVersions(id).catch(function () { return []; }),
-         NT.listWorkflowRuns(id).catch(function () { return []; })]
-      : [Promise.resolve([]), NT.listAutomationRuleRuns(id).catch(function () { return []; })];
+      ? [keep(NT.listWorkflowVersions(id), "versions"),
+         keep(NT.listWorkflowRuns(id), "runs")]
+      : [Promise.resolve([]), keep(NT.listAutomationRuleRuns(id), "runs")];
     return Promise.all(calls).then(function (res) {
       if (!selected || selected.kind !== kind || selected.id !== id) return;
       detail.versions = Array.isArray(res[0]) ? res[0] : [];
       detail.runs = Array.isArray(res[1]) ? res[1] : [];
+      detail.errors = errors;
       renderDetail();
     });
   }
   function selectRecord(kind, id, scroll) {
     selected = { kind: kind, id: id };
-    detail = { versions: [], runs: [] };
+    detail = { versions: [], runs: [], errors: {} };
     renderDetail();
     if (scroll) $("panel-detail").scrollIntoView({ behavior: "smooth", block: "start" });
     return loadDetail();
@@ -903,13 +909,17 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var seq = ++loadSeq;
     markStale("kpiGrid", true);
     var NT = window.NULLTickets;
+    var partial = [];
+    function keep(p, label, fallback) {
+      return p.catch(function () { partial.push(label); return fallback; });
+    }
     return Promise.all([
       NT.listWorkflows(),
       NT.listAutomationRules(),
       NT.listAutomationRuns(),
-      NT.listAllTickets({}).catch(function () { return { tickets: [], truncated: false, cap: 10000 }; }),
-      NT.listServiceRequests().catch(function () { return []; }),
-      NT.listChanges().catch(function () { return []; }),
+      keep(NT.listAllTickets({}), "tickets", { tickets: [], truncated: false, cap: 10000 }),
+      keep(NT.listServiceRequests(), "service requests", []),
+      keep(NT.listChanges(), "changes", []),
       NT.ensureDirectory().catch(function () { return null; })
     ]).then(function (res) {
       if (seq !== loadSeq) return null;
@@ -923,7 +933,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.requests = Array.isArray(res[4]) ? res[4] : [];
       data.changes = Array.isArray(res[5]) ? res[5] : [];
       setNote("<strong>Live organization data.</strong> Workflows, automation rules, run history, and record pickers load from the backend. Counts cover the records listed below." +
-        [NT.truncationText(data.workflows, "workflows"), NT.truncationText(data.rules, "automation rules"), NT.truncationText(data.automationRuns, "automation runs"), NT.truncationText(data.requests, "service requests")].filter(Boolean).map(function (t) { return " " + t; }).join(""));
+        [NT.truncationText(data.workflows, "workflows"), NT.truncationText(data.rules, "automation rules"), NT.truncationText(data.automationRuns, "automation runs"), NT.truncationText(data.requests, "service requests")].filter(Boolean).map(function (t) { return " " + t; }).join("") +
+        (partial.length ? " Partial load: " + partial.join(", ") + " could not be loaded, so record pickers may be incomplete." : ""));
       if (selected && selected.kind === "workflow" && !workflowById(selected.id)) selected = null;
       if (selected && selected.kind === "rule" && !ruleById(selected.id)) selected = null;
       renderAll();
@@ -931,11 +942,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
-      markStale("kpiGrid", false);
+      var hadData = !!(data.workflows.length || data.rules.length);
+      markStale("kpiGrid", hadData ? "stale" : false);
       setNote("<strong>Live workflows could not be loaded:</strong> " +
-        esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
-      data = { workflows: [], rules: [], automationRuns: [], tickets: [], requests: [], changes: [], truncated: false, cap: 10000 };
-      selected = null;
+        esc(window.NULLTickets.errMessage(err)) + (hadData
+          ? " Showing the previously loaded records, which may be out of date."
+          : " Figures below are empty placeholders, not your organization data."));
+      if (!hadData) {
+        data = { workflows: [], rules: [], automationRuns: [], tickets: [], requests: [], changes: [], truncated: false, cap: 10000 };
+        selected = null;
+      }
       renderAll();
       return false;
     });
@@ -954,7 +970,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   function afterWrite(msg) {
     show(msg);
-    return loadData();
+    return loadData().then(function (ok) {
+      if (ok === false) show(msg + " The list could not be refreshed and may be out of date.");
+      return ok;
+    }).catch(function () {
+      show(msg + " The list could not be refreshed and may be out of date.");
+      return false;
+    });
   }
   function writeFailed(what) {
     return function (err) { show("Could not " + what + ": " + window.NULLTickets.errMessage(err)); };
@@ -1581,7 +1603,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
             note.textContent = "Your role can view workflows and automation rules but not change them. Creating, editing, publishing, running, evaluating, and deleting need automation manage access.";
           }
           renderAll();
-        }).catch(function () {});
+        }).catch(function (err) {
+          var note = $("wfPermNote");
+          if (note) {
+            note.hidden = false;
+            note.textContent = "Your permissions could not be loaded: " +
+              window.NULLTickets.errMessage(err) +
+              " This page is read-only until they load. That is a load failure, not a role decision.";
+          }
+          renderAll();
+        });
         loadData();
       } else if (st === "down") {
         window.NULLTickets.showApiBanner("down");

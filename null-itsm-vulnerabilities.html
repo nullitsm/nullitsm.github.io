@@ -430,7 +430,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </div>
       </section>
 
-      <div class="demo-note">No vulnerability findings recorded yet. No live scanner is connected, so nothing is shown here — findings will appear once a scan source is connected.</div>
+      <div class="demo-note" id="vulnDemoNote">No vulnerability findings recorded yet. No live scanner is connected, so nothing is shown here. Findings will appear once a scan source is connected.</div>
 
       <section class="kpi-grid" aria-label="Vulnerability totals">
         <button type="button" class="kpi-card" data-sev="All" aria-label="Filter findings by Total Vulnerabilities"><span class="kpi-lbl">Total Vulnerabilities</span><span class="kpi-row"><span class="kpi-num" id="kpiTotal">0</span></span></button><button type="button" class="kpi-card" data-sev="Critical" aria-label="Filter findings by Critical"><span class="kpi-lbl">Critical</span><span class="kpi-row"><span class="kpi-num" id="kpiCrit">0</span></span></button><button type="button" class="kpi-card" data-sev="High" aria-label="Filter findings by High"><span class="kpi-lbl">High</span><span class="kpi-row"><span class="kpi-num" id="kpiHigh">0</span></span></button><button type="button" class="kpi-card" data-sev="Medium" aria-label="Filter findings by Medium"><span class="kpi-lbl">Medium</span><span class="kpi-row"><span class="kpi-num" id="kpiMed">0</span></span></button><button type="button" class="kpi-card" data-sev="Low" aria-label="Filter findings by Low"><span class="kpi-lbl">Low</span><span class="kpi-row"><span class="kpi-num" id="kpiLow">0</span></span></button><div class="kpi-card static"><span class="kpi-lbl">Remediation Rate</span><span class="kpi-row"><span class="kpi-num" id="kpiRemediation">—</span></span></div>
@@ -1733,6 +1733,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
 
   E.whenReady(function(state){
+    if (state==='api'){
+      var dn=document.getElementById('vulnDemoNote');
+      if (dn) dn.hidden=true;
+    }
     if (state!=='api'){
       // Demo mode: no backend, so the Phase 2 sections would otherwise
       // keep their "Loading…" placeholders forever (refresh() only runs

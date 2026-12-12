@@ -1269,10 +1269,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             render();
           }).catch(function (err) {
             if (seq !== loadSeq) return;
-            markStale("kpiGrid", false);
-            liveData = null;
+            var hadData = !!liveData;
+            markStale("kpiGrid", hadData ? "stale" : false);
+            if (!hadData) liveData = null;
             setNote("Live analytics could not be loaded: " + window.NULLTickets.errMessage(err) +
-              " Figures below are empty placeholders, not your organization data.");
+              (hadData
+                ? " Showing the previously loaded figures, which may be out of date."
+                : " Figures below are empty placeholders, not your organization data."));
             render();
           });
         }
@@ -1353,7 +1356,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
               apiMode = true;
               if (window.NULLTickets.applyNavGating()) return;
               window.NULLTickets.initBell();
-              window.NULLTickets.me().catch(function () {});
+              window.NULLTickets.me().catch(function (err) { setNote("Your identity could not be loaded: " + window.NULLTickets.errMessage(err)); });
               loadAnalytics();
             } else if (st === "down") {
               window.NULLTickets.showApiBanner("down");

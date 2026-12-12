@@ -805,10 +805,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if(apiMode){
         var T = window.NULLTickets;
         T.createProblem({ title:title, description:desc, priority:priLabel.toLowerCase(), root_cause:cause || null, workaround:work || null }).then(function(created){
-          return apiReload().then(function(){ return created; });
-        }).then(function(created){
+          return apiReload().then(function(){ return { created: created, refreshed: true }; },
+            function(){ return { created: created, refreshed: false }; });
+        }).then(function(res){
           closeModal();
-          show(created.number + " created: Open.");
+          show(res.created.number + " created: Open." +
+            (res.refreshed ? "" : " The list could not be refreshed and may be out of date."));
         }).catch(function(err){ show("Could not create the problem: " + T.errMessage(err)); });
         return;
       }
@@ -900,10 +902,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
               return created;
             });
         }
-        done.then(function(saved){ return apiReload().then(function(){ return saved; }); })
-          .then(function(saved){
+        done.then(function(saved){
+            return apiReload().then(function(){ return { saved: saved, refreshed: true }; },
+              function(){ return { saved: saved, refreshed: false }; });
+          })
+          .then(function(res){
             closeModal();
-            show(isEdit ? saved.code + " updated." : saved.code + (probVal ? " recorded and linked." : " recorded."));
+            show((isEdit ? res.saved.code + " updated." : res.saved.code + (probVal ? " recorded and linked." : " recorded.")) +
+              (res.refreshed ? "" : " The list could not be refreshed and may be out of date."));
           })
           .catch(function(err){ show("Could not save the known error: " + T.errMessage(err)); });
         return;

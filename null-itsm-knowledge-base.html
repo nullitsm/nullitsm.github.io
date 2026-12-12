@@ -859,7 +859,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       }).then(function(){
         close();
         show('Draft article created.');
-        return loadArticles();
+        return loadArticles().catch(function(){
+          show('Draft created, but the article list could not be refreshed and may be out of date.');
+        });
       }).catch(function(err){
         btn.disabled = false;
         show('Could not create the article: ' + window.NULLTickets.errMessage(err));
@@ -922,7 +924,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         window.NULLTickets.publishArticle(a.id).then(function(){
           show('Article published.');
           closeReader();
-          return loadArticles();
+          return loadArticles().catch(function(){
+            show('Published, but the article list could not be refreshed and may be out of date.');
+          });
         }).catch(function(err){
           pub.disabled = false;
           show('Could not publish: ' + window.NULLTickets.errMessage(err));
@@ -948,15 +952,20 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeReader(); });
   function sendFeedback(helpful){
     if (!current) return;
-    document.getElementById(helpful ? 'helpYes' : 'helpNo').classList.add('picked');
-    document.getElementById(helpful ? 'helpNo' : 'helpYes').classList.remove('picked');
+    var yes=document.getElementById('helpYes'), no=document.getElementById('helpNo');
+    var prevYes=yes.classList.contains('picked'), prevNo=no.classList.contains('picked');
+    yes.classList.toggle('picked', helpful);
+    no.classList.toggle('picked', !helpful);
+    function restore(){ yes.classList.toggle('picked', prevYes); no.classList.toggle('picked', prevNo); }
     if(!apiMode){
+      restore();
       show('Thanks. Feedback is recorded when you are signed in to the live knowledge base.');
       return;
     }
     window.NULLTickets.articleFeedback(current.id, helpful, '').then(function(){
       show('Thanks: your feedback was recorded for this article.');
     }).catch(function(err){
+      restore();
       show('Could not record feedback: ' + window.NULLTickets.errMessage(err));
     });
   }
@@ -998,7 +1007,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         apiMode = true;
         if(window.NULLTickets.applyNavGating()) return;
         window.NULLTickets.initBell();
-        window.NULLTickets.me().catch(function(){});
+        window.NULLTickets.me().catch(function(err){ show('Your identity could not be loaded: ' + window.NULLTickets.errMessage(err)); });
         loadTopSearches();
         loadArticles().catch(function(err){
           show('Could not load articles: ' + window.NULLTickets.errMessage(err));

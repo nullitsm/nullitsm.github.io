@@ -889,11 +889,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     var seq = ++loadSeq;
     markStale("kpiGrid", true);
     var NT = window.NULLTickets;
+    var partial = [];
     var jobs = [
       perms.dashRead ? NT.listDashboards() : Promise.resolve([]),
       perms.repRead ? NT.listReports() : Promise.resolve([]),
       perms.repRead ? NT.listSchedules() : Promise.resolve([]),
-      (perms.repRead || perms.dashRead) ? NT.reportRegistry().catch(function () { return null; }) : Promise.resolve(null),
+      (perms.repRead || perms.dashRead) ? NT.reportRegistry().catch(function () { partial.push("report registry"); return null; }) : Promise.resolve(null),
       NT.ensureDirectory().catch(function () { return null; })
     ];
     return Promise.all(jobs).then(function (res) {
@@ -904,7 +905,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       data.schedules = Array.isArray(res[2]) ? res[2] : [];
       data.registry = res[3];
       setNote("<strong>Live organization data.</strong> Dashboards, reports, and schedules load from the backend. Widget numbers and generated rows come from live records." +
-        [NT.truncationText(data.dashboards, "dashboards"), NT.truncationText(data.reports, "reports"), NT.truncationText(data.schedules, "schedules")].filter(Boolean).map(function (t) { return " " + t; }).join(""));
+        [NT.truncationText(data.dashboards, "dashboards"), NT.truncationText(data.reports, "reports"), NT.truncationText(data.schedules, "schedules")].filter(Boolean).map(function (t) { return " " + t; }).join("") +
+        (partial.length ? " Partial load: the report registry could not be loaded, so report types may be incomplete." : ""));
       if (selectedDashboardId && !dashboardById(selectedDashboardId)) selectedDashboardId = null;
       if (selectedReportId && !reportById(selectedReportId)) selectedReportId = null;
       renderAll();
@@ -912,12 +914,17 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       return true;
     }).catch(function (err) {
       if (seq !== loadSeq) return null;
-      markStale("kpiGrid", false);
+      var hadData = !!(data.dashboards.length || data.reports.length);
+      markStale("kpiGrid", hadData ? "stale" : false);
       setNote("<strong>Live reporting could not be loaded:</strong> " +
-        esc(window.NULLTickets.errMessage(err)) + " Figures below are empty placeholders, not your organization data.");
-      data = { dashboards: [], reports: [], schedules: [], registry: null };
-      selectedDashboardId = null;
-      selectedReportId = null;
+        esc(window.NULLTickets.errMessage(err)) + (hadData
+          ? " Showing the previously loaded records, which may be out of date."
+          : " Figures below are empty placeholders, not your organization data."));
+      if (!hadData) {
+        data = { dashboards: [], reports: [], schedules: [], registry: null };
+        selectedDashboardId = null;
+        selectedReportId = null;
+      }
       renderAll();
       return false;
     });
@@ -947,7 +954,13 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   function afterWrite(msg) {
     show(msg);
-    return loadData();
+    return loadData().then(function (ok) {
+      if (ok === false) show(msg + " The list could not be refreshed and may be out of date.");
+      return ok;
+    }).catch(function () {
+      show(msg + " The list could not be refreshed and may be out of date.");
+      return false;
+    });
   }
   function writeFailed(what) {
     return function (err) { show("Could not " + what + ": " + window.NULLTickets.errMessage(err)); };
@@ -1590,7 +1603,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           }
           renderAll();
           loadData();
-        }).catch(function () { loadData(); });
+        }).catch(function (err) {
+          var note = $("rpPermNote");
+          if (note) {
+            note.hidden = false;
+            note.textContent = "Your permissions could not be loaded: " +
+              window.NULLTickets.errMessage(err) +
+              " This page is read-only until they load. That is a load failure, not a role decision.";
+          }
+          loadData();
+        });
       } else if (st === "down") {
         window.NULLTickets.showApiBanner("down");
         setNote("<strong>The backend is unreachable, so live reporting cannot load.</strong> Figures below are empty placeholders, not your organization data.");
