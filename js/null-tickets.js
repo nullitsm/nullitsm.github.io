@@ -1555,8 +1555,11 @@
       });
     });
   }
+  var _badgeSeq = 0;
   function refreshBellBadge() {
+    var seq = ++_badgeSeq;
     return unreadCount().then(function (n) {
+      if (seq !== _badgeSeq) return true; /* a newer count owns the badge */
       setBadge(n);
       return true;
     }).catch(function () { return false; });
@@ -1813,6 +1816,44 @@
     }).catch(function () { /* not permitted or unavailable — names stay unknown */ });
   }
 
+
+  /* Stale-data marker shared by list pages. state=true while a reload
+     is in flight (old records stay visible but dimmed and labeled
+     Updating), state="stale" after a failed reload (old records stay
+     but are labeled as possibly out of date), state=false clears.
+     Silently-current old data under new filter values is the bug this
+     prevents. */
+  function markStale(region, state) {
+    if (typeof region === "string") region = document.getElementById(region);
+    if (!region) return;
+    var el = region._nullStaleEl;
+    if (!state) {
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+      region._nullStaleEl = null;
+      region.removeAttribute("aria-busy");
+      region.removeAttribute("data-stale");
+      region.style.opacity = "";
+      return;
+    }
+    if (!el) {
+      el = document.createElement("p");
+      el.className = "null-stale-note";
+      el.setAttribute("role", "status");
+      el.style.cssText = "margin:8px 0;font-size:12.5px;font-weight:700;color:var(--muted,#667085)";
+      region._nullStaleEl = el;
+    }
+    var anchor = (region.closest && region.closest("table")) || region;
+    if (anchor.parentNode && el.parentNode !== anchor.parentNode) {
+      anchor.parentNode.insertBefore(el, anchor);
+    }
+    el.textContent = state === "stale"
+      ? "The latest load failed. Anything below may be out of date."
+      : "Updating\u2026";
+    region.setAttribute("aria-busy", state === true ? "true" : "false");
+    region.setAttribute("data-stale", state === "stale" ? "true" : "updating");
+    region.style.opacity = "0.55";
+  }
+
   /* ---------------- Ticket Queue page (spec 2) ---------------- */
   function initQueuePage() {
     var $ = function (id) { return document.getElementById(id); };
@@ -1832,6 +1873,7 @@
     var queueSeq = 0;
     function loadQueue() {
       var seq = ++queueSeq;
+      markStale($("qBody"), true);
       var params = { limit: state.limit, offset: state.offset, sort: state.sort };
       if (state.status) params.status = state.status;
       if (state.priority) params.priority = state.priority;
@@ -1840,9 +1882,13 @@
       if (state.search) params.search = state.search;
       return getQueue(params).then(function (d) {
         if (seq !== queueSeq) return; /* a newer load superseded this one */
+        markStale($("qBody"), false);
         current = d || { total: 0, unassigned: 0, counts: {}, tickets: [] };
         renderCounts();
         renderRows();
+      }).catch(function (err) {
+        if (seq === queueSeq) markStale($("qBody"), "stale");
+        throw err;
       });
     }
     function renderCounts() {
@@ -1853,6 +1899,28 @@
       function set(id, v) { var el = $(id); if (el) el.textContent = v; }
       set("qUnassigned", current.unassigned);
       set("qTotal", current.total);
+      /* total is the filtered count; the chips beside it are
+         queue-wide. Label it for what it is. */
+      var qt = $("qTotal");
+      var qtLabel = qt && qt.parentNode ? qt.parentNode.querySelector("span") : null;
+      if (qtLabel) qtLabel.textContent =
+        (state.status || state.priority || state.category || state.source || state.search)
+          ? "Matching filters" : "In queue";
+      /* Category options come from the queue itself, so a category
+         outside the static list can still be selected. */
+      var catSel = $("qCategory");
+      if (catSel) {
+        var have = {};
+        Array.prototype.forEach.call(catSel.options, function (o) { have[o.value || o.textContent] = true; });
+        Object.keys(byCat).sort().forEach(function (k) {
+          if (k && !have[k]) {
+            var o = document.createElement("option");
+            o.value = k; o.textContent = k;
+            catSel.appendChild(o);
+          }
+        });
+        if (state.category) catSel.value = state.category;
+      }
       set("qHigh", (byPri.high || 0) + (byPri.critical || 0));
       set("qCritical", byPri.critical || 0);
       set("qOverdue", c.overdue || 0);
@@ -1973,7 +2041,10 @@
       techSel.disabled = true;
       if (wl) wl.textContent = "";
       var groupId = g ? g.value : "";
-      return eligibleTechnicians(drawerTicket ? drawerTicket.id : null, groupId || null).then(function (rows) {
+      var drawerId = drawerTicket ? drawerTicket.id : null;
+      return eligibleTechnicians(drawerId, groupId || null).then(function (rows) {
+        if ((drawerTicket ? drawerTicket.id : null) !== drawerId ||
+            (g ? g.value : "") !== groupId) return rows; /* drawer moved on */
         techSel.innerHTML = '<option value="">Select a technician…</option>';
         (rows || []).forEach(function (p) {
           var o = document.createElement("option");
@@ -1999,7 +2070,9 @@
         }
         return rows;
       }).catch(function () {
-        techSel.innerHTML = '<option value="">Unable to load technicians. Please try again.</option>';
+        if ((drawerTicket ? drawerTicket.id : null) === drawerId) {
+          techSel.innerHTML = '<option value="">Unable to load technicians. Please try again.</option>';
+        }
         return [];
       });
     }
@@ -2008,6 +2081,7 @@
       if (!box) return;
       box.textContent = "Loading history…";
       getAssignmentHistory(uuid).then(function (d) {
+        if (!drawerTicket || String(drawerTicket.id) !== String(uuid)) return;
         var h = (d && d.history) || [];
         if (!h.length) { box.textContent = "No assignment changes yet — this ticket is unassigned."; return; }
         box.innerHTML = h.map(function (e) {
@@ -2020,7 +2094,9 @@
           if (e.note) label += ": " + e.note;
           return "<div>• " + esc(label) + " — " + esc(relTime(e.created_at)) + "</div>";
         }).join("");
-      }).catch(function () { box.textContent = "History unavailable."; });
+      }).catch(function () {
+        if (drawerTicket && String(drawerTicket.id) === String(uuid)) box.textContent = "History unavailable.";
+      });
     }
     function closeAssign() {
       var wrap = $("assignWrap");
@@ -2276,15 +2352,24 @@
       saveDemoGroups();
     })();
 
+    var groupsSeq = 0;
     function loadGroups() {
       if (demoMode) {
         list = demoGroups.slice();
         renderTable();
         return Promise.resolve(list);
       }
+      var seq = ++groupsSeq;
+      markStale($("gBody"), true);
       return groups(true).then(function (rows) {
+        if (seq !== groupsSeq) return list;
+        markStale($("gBody"), false);
         list = rows || [];
         renderTable();
+        return list;
+      }).catch(function (err) {
+        if (seq === groupsSeq) markStale($("gBody"), "stale");
+        throw err;
       });
     }
     function renderTable() {
@@ -2370,6 +2455,7 @@
       }
       box.textContent = "Loading members…";
       groupMembers(id).then(function (data) {
+        if (String(selectedId) !== String(id)) return;
         var rows = (data && data.members) || [];
         rememberPeople(rows.map(function (m) { return { user_id: m.user_id, full_name: m.full_name }; }));
         if (!rows.length) { box.textContent = "No members yet."; return; }
@@ -2386,11 +2472,14 @@
             }).catch(function (err) { toast("Could not remove member: " + errMessage(err)); });
           });
         });
-      }).catch(function () { box.textContent = "Members unavailable."; });
+      }).catch(function () {
+        if (String(selectedId) === String(id)) box.textContent = "Members unavailable.";
+      });
       var addSel = $("gdAddMember");
       if (addSel) {
         addSel.innerHTML = '<option value="">Loading technicians…</option>';
         eligibleTechnicians(null, id).then(function (rows) {
+          if (String(selectedId) !== String(id)) return;
           addSel.innerHTML = '<option value="">Add a technician…</option>';
           (rows || []).forEach(function (p) {
             var o = document.createElement("option");
@@ -2416,6 +2505,7 @@
       if (demoMode) { box.textContent = "Workload is not available in demo."; return; }
       box.textContent = "Loading workload…";
       groupWorkload(id).then(function (w) {
+        if (String(selectedId) !== String(id)) return;
         var parts = [];
         if (w && typeof w.open === "number") parts.push(w.open + " open tickets");
         if (w && typeof w.unassigned_in_group === "number") parts.push(w.unassigned_in_group + " unassigned in group");
@@ -2423,7 +2513,9 @@
         if (w && typeof w.overdue === "number") parts.push(w.overdue + " overdue");
         if (w && typeof w.member_count === "number") parts.push(w.member_count + " members");
         box.textContent = parts.length ? parts.join(" · ") : "No open tickets.";
-      }).catch(function () { box.textContent = "Workload unavailable."; });
+      }).catch(function () {
+        if (String(selectedId) === String(id)) box.textContent = "Workload unavailable.";
+      });
     }
     function openForm(mode, g) {
       editingId = mode === "edit" ? g.id : null;
@@ -2705,6 +2797,7 @@
   NS.fmtDateTime = fmtDateTime;
   NS.dueText = dueText;
   NS.errMessage = errMessage;
+  NS.markStale = markStale;
   NS.whenReady = whenReady;
   NS.isApi = isApi;
   NS.req = req;

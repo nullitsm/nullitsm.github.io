@@ -1218,10 +1218,16 @@
   }
 
   /* ------------------------------------------------------------- data loading */
+  var refreshSeq = 0;
+  function markStale(id, state) {
+    if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale(id, state);
+  }
   function refresh() {
+    var seq = ++refreshSeq;
+    markStale('findBody', true);
     var failed = false;
     function guard(p) {
-      return p.catch(function () { failed = true; return []; });
+      return p.catch(function () { failed = true; return null; });
     }
     return Promise.all([
       guard(E.listEndpoints()),
@@ -1232,9 +1238,17 @@
       guard(E.listAppPackages()),
       guard(E.listAppDeployments())
     ]).then(function (res) {
-      endpoints = res[0] || []; findings = res[1] || []; scans = res[2] || [];
-      deployments = res[3] || []; patches = res[4] || [];
-      appPackages = res[5] || []; appDeployments = res[6] || [];
+      if (seq !== refreshSeq) return false;
+      /* Failed lists keep previous records, labeled stale, instead
+         of silently becoming empty. */
+      if (res[0]) endpoints = res[0];
+      if (res[1]) findings = res[1];
+      if (res[2]) scans = res[2];
+      if (res[3]) deployments = res[3];
+      if (res[4]) patches = res[4];
+      if (res[5]) appPackages = res[5];
+      if (res[6]) appDeployments = res[6];
+      markStale('findBody', failed ? 'stale' : false);
       epById = {}; patchById = {}; appPkgById = {};
       endpoints.forEach(function (ep) { epById[ep.id] = ep; });
       patches.forEach(function (p) { patchById[p.id] = p; });
@@ -1243,7 +1257,10 @@
       bindAppForms();
       renderAll();
       return !failed;
-    }).catch(function (err) { toast(E.errMessage(err)); return false; });
+    }).catch(function (err) {
+      if (seq === refreshSeq) markStale('findBody', 'stale');
+      toast(E.errMessage(err)); return false;
+    });
   }
 
   /* ------------------------------------------------------------- init */
