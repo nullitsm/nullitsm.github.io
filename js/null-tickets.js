@@ -453,7 +453,7 @@
     return req(API + "/changes");
   }
   function listServiceRequests() {
-    return req(API + "/requests");
+    return listWithTotal(API + "/requests", { limit: 500 });
   }
   function listChangeApprovers() {
     return req(API + "/changes/approvers").then(function (rows) {
@@ -509,7 +509,7 @@
      Problems and changes share the generic record endpoints; tickets
      keep their dedicated comment/attachment endpoints above. */
   function listRecordNotes(kind, id) {
-    return req(API + "/" + kind + "s/" + encodeURIComponent(id) + "/notes");
+    return listWithTotal(API + "/" + kind + "s/" + encodeURIComponent(id) + "/notes", { limit: 500 });
   }
   function createRecordNote(kind, id, body, isInternal) {
     return req(API + "/" + kind + "s/" + encodeURIComponent(id) + "/notes", {
@@ -517,7 +517,7 @@
     });
   }
   function listRecordAttachments(kind, id) {
-    return req(API + "/" + kind + "s/" + encodeURIComponent(id) + "/attachments");
+    return listWithTotal(API + "/" + kind + "s/" + encodeURIComponent(id) + "/attachments", { limit: 500 });
   }
   function createRecordAttachment(kind, id, body) {
     return req(API + "/" + kind + "s/" + encodeURIComponent(id) + "/attachments", {
@@ -537,7 +537,7 @@
       "/attachments/" + encodeURIComponent(attachmentId), { method: "DELETE" });
   }
   function listTicketAttachments(id) {
-    return req(API + "/tickets/" + encodeURIComponent(id) + "/attachments");
+    return listWithTotal(API + "/tickets/" + encodeURIComponent(id) + "/attachments", { limit: 500 });
   }
   function createTicketAttachment(id, body) {
     return req(API + "/tickets/" + encodeURIComponent(id) + "/attachments", {
@@ -610,7 +610,7 @@
 
   /* ---------------- CMDB ---------------- */
   function listCmdbItems() {
-    return req(API + "/cmdb/items");
+    return listWithTotal(API + "/cmdb/items", { limit: 500 });
   }
   function createCmdbItem(body) {
     return req(API + "/cmdb/items", { method: "POST", body: body });
@@ -622,7 +622,7 @@
     return req(API + "/cmdb/items/" + encodeURIComponent(id), { method: "DELETE" });
   }
   function cmdbRelationships(id) {
-    return req(API + "/cmdb/items/" + encodeURIComponent(id) + "/relationships");
+    return listWithTotal(API + "/cmdb/items/" + encodeURIComponent(id) + "/relationships", { limit: 500 });
   }
   function createCmdbRelationship(id, body) {
     return req(API + "/cmdb/items/" + encodeURIComponent(id) + "/relationships", { method: "POST", body: body });
@@ -745,7 +745,7 @@
     return req(API + "/problems/incidents/" + encodeURIComponent(id), { method: "PATCH", body: body });
   }
   function listMajorIncidentNotes(id) {
-    return req(API + "/problems/incidents/" + encodeURIComponent(id) + "/notes");
+    return listWithTotal(API + "/problems/incidents/" + encodeURIComponent(id) + "/notes", { limit: 500 });
   }
   function createMajorIncidentNote(id, body, isInternal) {
     return req(API + "/problems/incidents/" + encodeURIComponent(id) + "/notes", {
@@ -753,7 +753,7 @@
     });
   }
   function listMajorIncidentAttachments(id) {
-    return req(API + "/problems/incidents/" + encodeURIComponent(id) + "/attachments");
+    return listWithTotal(API + "/problems/incidents/" + encodeURIComponent(id) + "/attachments", { limit: 500 });
   }
   function createMajorIncidentAttachment(id, body) {
     return req(API + "/problems/incidents/" + encodeURIComponent(id) + "/attachments", {
@@ -853,8 +853,8 @@
       encodeURIComponent(fieldId), { method: "DELETE" });
   }
   function listFormTicketValues(formId, ticketId) {
-    return req(API + "/forms/" + encodeURIComponent(formId) + "/tickets/" +
-      encodeURIComponent(ticketId) + "/values");
+    return listWithTotal(API + "/forms/" + encodeURIComponent(formId) + "/tickets/" +
+      encodeURIComponent(ticketId) + "/values", { limit: 500 });
   }
   function submitFormTicketValues(formId, ticketId, values) {
     return req(API + "/forms/" + encodeURIComponent(formId) + "/tickets/" +
@@ -863,7 +863,7 @@
     });
   }
   function listTicketForms(ticketId) {
-    return req(API + "/forms/tickets/" + encodeURIComponent(ticketId) + "/values");
+    return listWithTotal(API + "/forms/tickets/" + encodeURIComponent(ticketId) + "/values", { limit: 500 });
   }
   /* ---------------- reporting: dashboards, reports, schedules ---------------- */
   function listDashboards() {
@@ -1041,7 +1041,7 @@
     return req(API + "/on-call/schedules/" + encodeURIComponent(id), { method: "DELETE" });
   }
   function currentOnCall() {
-    return req(API + "/on-call/current");
+    return listWithTotal(API + "/on-call/current", { limit: 500 });
   }
   function createOnCallOverride(scheduleId, body) {
     return req(API + "/on-call/schedules/" + encodeURIComponent(scheduleId) + "/overrides",
@@ -1809,11 +1809,22 @@
   function ensureDirectory() {
     if (_directoryTried) return Promise.resolve();
     _directoryTried = true;
-    return req(API + "/users/directory").then(function (rows) {
-      rememberPeople((rows || []).map(function (u) {
-        return { user_id: u.id, full_name: u.full_name, initials: initialsOf(u.full_name) };
-      }));
-    }).catch(function () { /* not permitted or unavailable — names stay unknown */ });
+    /* Page through the whole directory instead of silently losing
+       people past the first page; same safety cap as groups. */
+    var rows = [];
+    function page(offset) {
+      return listWithTotal(API + "/users/directory", { limit: 500, offset: offset })
+        .then(function (batch) {
+          rows = rows.concat(batch);
+          if (batch.length === 500 && rows.length < LIST_ALL_CAP) {
+            return page(offset + 500);
+          }
+          rememberPeople(rows.map(function (u) {
+            return { user_id: u.id, full_name: u.full_name, initials: initialsOf(u.full_name) };
+          }));
+        });
+    }
+    return page(0).catch(function () { /* not permitted or unavailable, names stay unknown */ });
   }
 
 
