@@ -392,7 +392,7 @@
         ' · Missing count ' + esc(String(s.missing_count == null ? '—' : s.missing_count)) + '</p>' +
         ((s.findings || []).length === 0
           ? '<p class="dim">This scan reported no findings. A scan that reports an empty missing list marks everything installed for that endpoint.</p>'
-          : '<div class="table-wrap"><table class="pw-table"><thead><tr><th>Patch</th><th>KB</th><th>Severity</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
+          : '<div class="table-wrap"><table class="pw-table"><thead><tr><th scope="col">Patch</th><th scope="col">KB</th><th scope="col">Severity</th><th scope="col">Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
         '<p class="dim">A scan stays pending until the enrolled agent picks up the patch_scan job and reports a result. A long pending scan means the agent has not reported, or its report could not be read. The backend records no failure state for a scan.</p>');
     }).catch(function (err) { toast(E.errMessage(err)); });
   }
@@ -611,7 +611,7 @@
         (d.approved_by_id ? ' · approved by <span class="mono">' + esc(d.approved_by_id) + '</span>' : '') +
         (d.scheduled_at ? ' · scheduled ' + esc(E.fmtDateTime(d.scheduled_at)) : '') + '</p>' +
         '<p>' + verLine + '</p>' +
-        '<div class="table-wrap"><table class="pw-table"><thead><tr><th>Endpoint</th><th>Patch</th><th>Item status</th><th>Result</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table class="pw-table"><thead><tr><th scope="col">Endpoint</th><th scope="col">Patch</th><th scope="col">Item status</th><th scope="col">Result</th></tr></thead><tbody>' +
         (items || '<tr><td colspan="4">No items.</td></tr>') + '</tbody></table></div>' +
         '<p class="dim">Executing issues a <span class="mono">patch_deploy</span> agent job per item. Jobs stay pending until an agent reports a result. The console never claims a patch installed on its own.</p>' +
         notes +
@@ -741,7 +741,7 @@
         (d.approved_at ? ' · approved ' + esc(E.fmtDateTime(d.approved_at)) : '') +
         (d.scheduled_at ? ' · scheduled ' + esc(E.fmtDateTime(d.scheduled_at)) : '') + '</p>' +
         '<p>' + verLine + '</p>' +
-        '<div class="table-wrap"><table class="pw-table"><thead><tr><th>Endpoint</th><th>Package</th><th>Item status</th><th>Result</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table class="pw-table"><thead><tr><th scope="col">Endpoint</th><th scope="col">Package</th><th scope="col">Item status</th><th scope="col">Result</th></tr></thead><tbody>' +
         (items || '<tr><td colspan="4">No items.</td></tr>') + '</tbody></table></div>' +
         '<p class="dim">Executing issues an <span class="mono">app_deploy</span> agent job per item. Jobs stay pending until an agent reports a result. The console never claims a package installed on its own.</p>' +
         notes +
@@ -935,7 +935,7 @@
       (pending.length === 0
         ? '<p class="dim">No deployments are waiting for approval. Create a deployment first, then approve it here.</p>'
         : '<p class="dim">Only draft or scheduled deployments can be approved. Approving a deployment lets it execute. No patches are installed until it runs.</p>' +
-          '<div class="table-wrap"><table class="pw-table"><thead><tr><th>Deployment</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
+          '<div class="table-wrap"><table class="pw-table"><thead><tr><th scope="col">Deployment</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col"></th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
       '<p class="err" id="approveErr" role="alert" hidden></p>' +
       '<div class="formfoot"><button type="button" class="null-btn-ghost" id="approveClose">Close</button></div>');
     modal.querySelector('#approveClose').addEventListener('click', function () { closeModal(modal); });

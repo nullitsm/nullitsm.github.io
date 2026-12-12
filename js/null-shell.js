@@ -849,18 +849,30 @@
         /* Panel semantics where the page's panel is findable by the
            usual id shapes. Unfindable panels stay page-owned and are
            inventoried rather than guessed. */
-        var key = t.getAttribute('data-tab') || t.getAttribute('data-view') || '';
+        var key = t.getAttribute('data-tab') || t.getAttribute('data-view') ||
+          t.getAttribute('data-mode') || '';
         if (!key) return;
         var panel = document.getElementById('tab-' + key) ||
           document.getElementById('panel-' + key) ||
           document.getElementById(key + '-panel') ||
           document.getElementById(key + 'Panel') ||
           document.querySelector('[data-panel="' + key + '"]');
+        /* Shared re-rendered host: the page points every tab at one
+           host with aria-controls. The host is one tabpanel whose
+           label follows the selected tab. */
+        var shared = false;
+        if (!panel && t.getAttribute('aria-controls')) {
+          panel = document.getElementById(t.getAttribute('aria-controls'));
+          shared = !!panel;
+        }
         if (!panel) return;
         if (!t.id) t.id = 'null-tab-' + key;
         if (!panel.id) panel.id = 'tab-' + key;
         if (!panel.getAttribute('role')) panel.setAttribute('role', 'tabpanel');
-        panel.setAttribute('aria-labelledby', t.id);
+        if (!shared || t.getAttribute('aria-selected') === 'true' ||
+            (!selected && !panel.getAttribute('aria-labelledby'))) {
+          panel.setAttribute('aria-labelledby', t.id);
+        }
         t.setAttribute('aria-controls', panel.id);
       });
     });
@@ -872,7 +884,9 @@
       if (!ae || ae === document.body ||
           !(ae.closest && ae.closest('[role="tab"]'))) {
         var again = document.querySelector(
-          '[role="tab"][data-tab="' + pendingTabKey + '"]');
+          '[role="tab"][data-tab="' + pendingTabKey + '"],' +
+          '[role="tab"][data-view="' + pendingTabKey + '"],' +
+          '[role="tab"][data-mode="' + pendingTabKey + '"]');
         if (again && !again.disabled) again.focus();
       }
       pendingTabKey = null;
@@ -900,7 +914,8 @@
       if (!next) return;
       ev.preventDefault();
       pendingTabKey = next.getAttribute('data-tab') ||
-        next.getAttribute('data-view') || null;
+        next.getAttribute('data-view') ||
+        next.getAttribute('data-mode') || null;
       next.focus();
       next.click();
       setTimeout(syncTabStops, 0);
