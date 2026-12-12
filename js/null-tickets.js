@@ -1814,7 +1814,8 @@
       setText("aSource", m.source + " · " + fmtDateTime(t.created_at));
       setText("aCreated", "SLA: " + m.sla + (t.sla_breached ? " (breached)" : ""));
       var pri = $("aPriority");
-      if (pri) { pri.value = m.priorityKey; pri.disabled = !(hasPerm("tickets.update") || hasPerm("tickets.update_assigned")); }
+      if (pri) { pri.value = m.priorityKey; pri.disabled = !(hasPerm("tickets.update") || hasPerm("tickets.update_assigned"));
+        pri.title = pri.disabled ? "Changing priority needs ticket update access." : ""; }
       var openDetail = $("aOpenDetail");
       if (openDetail) openDetail.href = ticketUrl(t);
       var note = $("aNote");
@@ -2059,6 +2060,12 @@
           return loadQueue();
         }).catch(function (err) {
           toast("Could not load the queue: " + errMessage(err));
+          /* Filters were never bound because loading failed; disable
+             them with an explanation instead of leaving dead controls. */
+          ["qSearch", "qPriority", "qCategory", "qSource", "qSort", "qClear"].forEach(function (cid) {
+            var c = $(cid);
+            if (c) { c.disabled = true; c.title = "Queue filters are unavailable because the queue could not load. Reload the page to retry."; }
+          });
           var empty = $("qEmpty");
           if (empty) { empty.hidden = false; empty.querySelector(".big").textContent = "Could not load the queue"; }
         });
@@ -2082,6 +2089,11 @@
         ["qSearch", "qPriority", "qCategory", "qSource", "qSort", "qClear"].forEach(function (cid) {
           var c = $(cid);
           if (c) { c.disabled = true; c.title = "Queue filters work when signed in to the live backend. The demo queue is empty."; }
+        });
+        /* The shell top search is wired only in API mode; answer it
+           honestly in demo instead of silently doing nothing. */
+        document.addEventListener("null-shell:search", function () {
+          toast("Queue search works when signed in to the live backend. The demo queue is empty.");
         });
         /* The summary chips stay visible in demo: the central queue is
            empty by design (demo tickets live in this browser only, on
@@ -2287,6 +2299,10 @@
       var mgr = $("gManager");
       var mgrHint = $("gManagerHint");
       if (mgrHint) mgrHint.hidden = !demoMode;
+      var escHint = $("gEscHint");
+      if (escHint && demoMode && escHint.textContent.indexOf("Demo groups never escalate") === -1) {
+        escHint.textContent += " Demo groups never escalate; there is no backend sweep in demo, so this setting is stored in this browser only.";
+      }
       if (mgr) {
         mgr.disabled = demoMode;
         mgr.innerHTML = '<option value="">No manager</option>';
