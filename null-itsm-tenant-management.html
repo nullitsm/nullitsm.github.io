@@ -748,7 +748,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }catch(e){}
     if(!store) store={v:2, entries:[]};
     store.entries.push({ts:new Date().toISOString(), actor:currentUser(), action:action, target:target, details:details});
-    if(store.entries.length>500) store.entries.length=500;
+    if(store.entries.length>500) store.entries=store.entries.slice(store.entries.length-500);
     try{ localStorage.setItem(AUDIT_KEY, JSON.stringify(store)); }catch(e){}
   }
 
@@ -1264,7 +1264,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     usageEl.hidden = true; usageEl.innerHTML = '';
     document.getElementById('modalEventsHead').textContent = 'Audit history';
     document.getElementById('modalEvents').innerHTML = '<li>Loading audit history…</li>';
-    document.getElementById('modalDemoNote').textContent = 'Audit history is read from the platform audit log. This read is itself audited.';
+    document.getElementById('modalDemoNote').textContent = 'Audit history is this tenant\'s own audit log, read through the platform API. This read is itself audited.';
     document.getElementById('modalPlan').hidden = false;
     var sel = document.getElementById('planSelect');
     sel.innerHTML = T.PLANS.map(function(p){

@@ -497,22 +497,18 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <article class="kpi">
           <div class="k-label">Total Entries</div>
           <div class="k-row"><span class="k-val" id="kpiTotal">0</span></div>
-          <svg width="96" height="36" viewBox="0 0 96 36" aria-hidden="true"><polyline points="2,28 16,24 30,26 44,18 58,20 72,12 94,6" fill="none" stroke="#b9d4bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </article>
         <article class="kpi">
           <div class="k-label" id="kpiTodayLabel">Entries Today</div>
           <div class="k-row"><span class="k-val" id="kpiToday">0</span></div>
-          <svg width="96" height="36" viewBox="0 0 96 36" aria-hidden="true"><polyline points="2,26 16,28 30,20 44,22 58,14 72,16 94,8" fill="none" stroke="#b9d4bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </article>
         <article class="kpi">
           <div class="k-label">Actors</div>
           <div class="k-row"><span class="k-val" id="kpiActors">0</span></div>
-          <svg width="96" height="36" viewBox="0 0 96 36" aria-hidden="true"><polyline points="2,8 16,12 30,10 44,18 58,16 72,24 94,30" fill="none" stroke="#b9d4bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </article>
         <article class="kpi">
           <div class="k-label">Actions</div>
           <div class="k-row"><span class="k-val" id="kpiActions">0</span></div>
-          <svg width="96" height="36" viewBox="0 0 96 36" aria-hidden="true"><polyline points="2,30 16,26 30,28 44,20 58,22 72,12 94,5" fill="none" stroke="#b9d4bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </article>
       </section>
 
@@ -531,7 +527,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             <button class="view-all" type="button" id="btnExport">Export CSV &darr;</button>
           </div>
         </div>
-        <div class="append-note"><b>Append-only</b> &mdash; entries cannot be edited or deleted from this UI. Every privileged action taken on the platform pages writes an entry here automatically.</div>
+        <div class="append-note"><b>Append-only in this UI</b> &mdash; entries cannot be edited or deleted here. This browser store keeps the newest 500 entries; older entries are dropped when the cap is reached, so this is not a complete server audit history. Every privileged action taken on the platform pages writes an entry here automatically.</div>
         <div class="table-wrap">
         <table aria-label="Platform audit logs">
           <thead><tr><th scope="col">Timestamp</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Details</th></tr></thead>
@@ -544,7 +540,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <div class="audit-showing" id="showing" role="status" aria-live="polite">No audit entries to show</div>
           <div class="audit-pager" id="pager"></div>
         </div>
-        <p class="demo-note">Platform audit entries are stored in this browser only. There is no server behind this static site.</p>
+        <p class="demo-note" id="storeNote">Platform audit entries are stored in this browser only (newest 500 kept). There is no server behind this static site.</p>
       </section>
 
       <footer class="foot">
@@ -576,18 +572,24 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var TODAY_LABEL = _now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   /* No seeded entries: the audit log starts empty. */
   var entries = [];
+  var storeCorrupt = false;
   function load(){
-    try{
-      var raw = localStorage.getItem(KEY);
-      if(raw){
+    var raw = null;
+    try{ raw = localStorage.getItem(KEY); }catch(e){}
+    if(raw){
+      try{
         var d = JSON.parse(raw);
         if(d && d.v === 2 && Array.isArray(d.entries) && d.entries.every(function(e){
           return e && typeof e.ts === "string" && typeof e.actor === "string" &&
                  typeof e.action === "string" && typeof e.target === "string" &&
                  typeof e.details === "string";
         })){ entries = d.entries; return; }
-      }
-    }catch(e){}
+      }catch(e){}
+      // Corrupt or unrecognized store: preserve the raw value under a
+      // backup key instead of silently wiping the history, and say so.
+      storeCorrupt = true;
+      try{ localStorage.setItem(KEY + "-corrupt-backup", raw); }catch(e){}
+    }
     entries = [];
     try{ localStorage.setItem(KEY, JSON.stringify({ v:2, entries:entries })); }catch(e){}
   }
@@ -664,7 +666,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   function renderKpis(){
     $("kpiTotal").textContent = entries.length;
-    $("kpiToday").textContent = entries.filter(function(e){ return e.ts.indexOf(TODAY) === 0; }).length;
+    $("kpiToday").textContent = entries.filter(function(e){
+      // Writers use two timestamp shapes (ISO and "Mon D, YYYY h:mm AM"):
+      // parse the date instead of prefix-matching one shape.
+      if(e.ts.indexOf(TODAY) === 0) return true;
+      var d = new Date(e.ts);
+      return !isNaN(d.getTime()) && d.getFullYear() === _now.getFullYear() &&
+             d.getMonth() === _now.getMonth() && d.getDate() === _now.getDate();
+    }).length;
     $("kpiTodayLabel").textContent = "Entries Today \u00b7 " + TODAY_LABEL;
     $("kpiActors").textContent = distinct("actor").length;
     $("kpiActions").textContent = distinct("action").length;
@@ -683,6 +692,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   function csvCell(v){
     v = String(v);
+    if(/^[=+\-@\t\r]/.test(v)) v = "'" + v;
     return (v.indexOf(",") !== -1 || v.indexOf('"') !== -1 || v.indexOf("\n") !== -1)
       ? '"' + v.replace(/"/g, '""') + '"' : v;
   }
@@ -739,6 +749,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
   /* ---------- go ---------- */
   load();
+  if(storeCorrupt){
+    var note = $("storeNote");
+    if(note) note.textContent = "The saved audit store in this browser was unreadable, so it was preserved under a backup key and a fresh store was started. Entries below do not include the preserved copy.";
+  }
   buildFilterOptions();
   renderKpis();
   render();
