@@ -603,7 +603,27 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       }).join(""));
   }
 
+  /* Demo has no records on this page, so filter and search
+     controls would silently filter nothing. Disable them with an
+     explanation until the live backend is connected (and, where
+     reads are permission-gated, until the role can read). */
+  function syncFilterAvailability() {
+    var groups = [{ read: perms.read, ids: ["ocStateFilter", "ocSearch"] }];
+    groups.forEach(function (g) {
+      var enabled = apiMode && g.read;
+      g.ids.forEach(function (cid) {
+        var c = $(cid);
+        if (!c) return;
+        c.disabled = !enabled;
+        c.title = enabled ? "" : (!apiMode
+          ? "Filters work when signed in to the live backend. The demo view has no records to filter."
+          : "Your role cannot read these records, so filters are unavailable.");
+      });
+    });
+  }
+
   function renderAll() {
+    syncFilterAvailability();
     renderKpis();
     renderTabs();
     renderSchedules();

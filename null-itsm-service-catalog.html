@@ -532,7 +532,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     noMatch.classList.toggle('show', cards.length>0 && visible===0);
   }
   /* Shell search (top bar): the old top-bar #cardSearch is gone with the old top bar; the shell fires null-shell:search on Enter. Filter the cards the same way the old search did. */
-  document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; applyFilters(); });
+  document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; if(cards.length===0){ show('No services in the catalog yet, so there is nothing to search.'); return; } applyFilters(); });
   document.querySelectorAll('.tab').forEach(function(tab){
     tab.addEventListener('click',function(){
       document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on'); x.setAttribute('aria-pressed','false')});
@@ -556,6 +556,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   });
   var catPill=document.getElementById('catCountPill'); if(catPill) catPill.textContent=cards.length;
   applyFilters();
+  /* With no services published, category tabs would silently filter
+     nothing. Disable them with an explanation until services exist. */
+  if(cards.length===0){
+    document.querySelectorAll('.tab').forEach(function(tab){
+      tab.disabled = true;
+      tab.title = 'Categories work once services are published. The catalog is empty.';
+    });
+  }
 
   // Request actions: stored in this browser only — no real ticket is created.
   // Shared, versioned store with the Requests page; older payloads are ignored.
@@ -621,6 +629,21 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   document.querySelectorAll('.pop-item').forEach(function(btn){
     btn.addEventListener('click',function(){ requestService(btn.getAttribute('data-service'), btn); });
   });
+  /* Show requests stored in this browser from earlier visits, not
+     only ones created this session. */
+  (function renderStoredRequests(){
+    var rows = loadReqStore().rows;
+    if(!rows.length) return;
+    var empty = reqList.querySelector('.empty'); if(empty) empty.remove();
+    rows.slice().reverse().forEach(function(r){
+      var li = document.createElement('li');
+      var n = document.createElement('b'); n.textContent = r.title || 'Service Request';
+      var ref = document.createElement('span'); ref.className = 'mono';
+      ref.textContent = (r.id || '') + ' \u00b7 ' + (r.submitted || '');
+      li.appendChild(n); li.appendChild(ref);
+      reqList.appendChild(li);
+    });
+  })();
   document.getElementById('createRequestBtn').addEventListener('click',function(){
     requestService('General Service Request', null);
   });

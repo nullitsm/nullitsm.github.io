@@ -669,12 +669,19 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:22px">No known errors recorded yet.</td></tr>';
       } else {
         ke.innerHTML = known.length ? known.map(function(k){
-          var click = k.keCode ? ' data-ke="' + escHtml(k.keCode) + '" class="ke-row"' : '';
+          var click = k.keCode ? ' data-ke="' + escHtml(k.keCode) + '" class="ke-row"'
+            : ' data-ke-problem="' + escHtml(k.problemId) + '" class="ke-row" title="Recorded on the problem itself. Open the problem to edit it."';
           return '<tr' + click + '><td class="mono">' + escHtml(k.code) + '</td><td><b>' + escHtml(k.title) + '</b></td><td>' + escHtml(k.workaround) + '</td><td class="mono">' + escHtml(k.problemId || '\u2014') + '</td></tr>';
         }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:22px">No known errors recorded yet.</td></tr>';
       }
       ke.querySelectorAll("tr[data-ke]").forEach(function(tr){
         tr.addEventListener("click", function(){ openKeDialog(tr.getAttribute("data-ke")); });
+      });
+      ke.querySelectorAll("tr[data-ke-problem]").forEach(function(tr){
+        tr.addEventListener("click", function(){
+          window.location.href = 'null-itsm-ticket-detail.html?type=problem&id=' +
+            encodeURIComponent(tr.getAttribute("data-ke-problem"));
+        });
       });
     }
   }
@@ -700,7 +707,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var rows=[].slice.call(document.querySelectorAll('#probBody tr[data-row]'));
   var statusSel=document.getElementById('statusFilter');
   var tableSearch=document.getElementById('tableSearch');
-  var shellQuery=''; /* shell search (top bar): the old top-bar #cardSearch is gone with the old top bar; the shell fires null-shell:search on Enter. */
+  var shellQuery=''; var rcaMode=false; /* shell search (top bar): the old top-bar #cardSearch is gone with the old top bar; the shell fires null-shell:search on Enter. */
   var emptyRow=document.getElementById('noRows');
   function applyFilter(){
     var st=statusSel.value;
@@ -708,7 +715,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var q2=shellQuery.trim().toLowerCase();
     var visible=0;
     rows.forEach(function(r){
-      var okStatus = st==='All' || r.getAttribute('data-status')===st;
+      var okStatus = st==='All' || r.getAttribute('data-status')===st ||
+        (rcaMode && r.getAttribute('data-status')==='Open');
       var text=r.textContent.toLowerCase();
       var okText = (!q1 || text.indexOf(q1)>-1) && (!q2 || text.indexOf(q2)>-1);
       var show = okStatus && okText;
@@ -717,7 +725,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     });
     emptyRow.style.display = visible===0?'':'none';
   }
-  statusSel.addEventListener('change',applyFilter);
+  statusSel.addEventListener('change',function(){ rcaMode=false; applyFilter(); });
   tableSearch.addEventListener('input',applyFilter);
   document.addEventListener('null-shell:search', function (ev) { shellQuery = (ev.detail && ev.detail.query) ? String(ev.detail.query) : ''; applyFilter(); });
   function bindRowClicks(){
@@ -732,12 +740,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   // Root Cause Analysis filters the register to problems still under
   // investigation; open one to record the cause and known errors.
   document.getElementById('qaRca').addEventListener('click',function(){
-    statusSel.value='Investigating'; tableSearch.value=''; shellQuery=''; applyFilter();
+    statusSel.value='Investigating'; rcaMode=true; tableSearch.value=''; shellQuery=''; applyFilter();
     document.getElementById('problems').scrollIntoView({behavior:'smooth'});
     show('Showing problems under investigation. Open a problem to record its root cause.');
   });
   document.getElementById('viewAll').addEventListener('click',function(){
-    statusSel.value='All'; tableSearch.value=''; shellQuery=''; applyFilter();
+    statusSel.value='All'; rcaMode=false; tableSearch.value=''; shellQuery=''; applyFilter();
     show('Showing all ' + problems.length + (problems.length===1 ? ' problem.' : ' problems.'));
   });
 

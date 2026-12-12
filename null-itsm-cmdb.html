@@ -686,7 +686,9 @@ function filtered(){
   if(state.tab === "relationships"){ rows = RELROWS.slice(); }
   else if(state.tab === "lifecycle"){ rows = CIS.filter(function(c){ return c.status==="Retired" || c.status==="Disposed"; }); }
   else { rows = CIS.filter(function(c){ return c.tab===state.tab; }); }
-  if(state.treeTypes){ rows = rows.filter(function(c){ return state.treeTypes.indexOf(c.type)>-1; }); }
+  /* Tree classes filter CIs by type. Relationship rows carry the verb
+     as their type, so applying the tree there always empties the view. */
+  if(state.treeTypes && state.tab !== "relationships"){ rows = rows.filter(function(c){ return state.treeTypes.indexOf(c.type)>-1; }); }
   var q = state.search.trim().toLowerCase();
   if(q){ rows = rows.filter(function(c){ return (c.name+' '+c.type+' '+c.owner+' '+c.status).toLowerCase().indexOf(q)>-1; }); }
   return rows;
@@ -735,7 +737,8 @@ function openDrawer(c){
     rh += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><span class="relchip">'+esc(r[0])+'</span><span class="relverb">'+esc(r[1])+'</span><span class="relchip">'+esc(r[2])+'</span>'
       + (apiMode && r[3] ? '<button type="button" data-del-rel="'+esc(r[3])+'" style="font:inherit;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer">Remove</button>' : '')
       + '</div>'; }); }
-  else { rh = '<span style="color:var(--dim)">No mapped dependencies for this item yet.</span>'; }
+  else { rh = '<span style="color:var(--dim)">No mapped dependencies for this item yet.' +
+    (apiMode ? '' : ' Relationships are managed in the live backend; the demo register has none.') + '</span>'; }
   if(apiMode && c.id){
     var others = CIS.filter(function(x){ return x.id && x.id !== c.id; });
     rh += '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'

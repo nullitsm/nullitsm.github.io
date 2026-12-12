@@ -621,7 +621,26 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       });
     }
   }
+  /* Demo has no articles and no demo store, so search and filter
+     controls would silently filter nothing. Disable them with an
+     explanation until the live backend is connected. */
+  function syncKbControls(){
+    ["kbSearch","kbTag","kbSearchBtn","kbCatSelect","manageDraftsBtn",
+     "reviewQueueBtn","catViewAll","popViewAll"].forEach(function(cid){
+      var c = document.getElementById(cid);
+      if(!c) return;
+      c.disabled = !apiMode;
+      c.title = apiMode ? "" :
+        "Search and filters work when signed in to the live backend. The demo knowledge base is empty.";
+    });
+    document.querySelectorAll('.cat-row-item').forEach(function(r){
+      r.disabled = !apiMode;
+      r.title = apiMode ? "" :
+        "Categories work when signed in to the live backend. The demo knowledge base is empty.";
+    });
+  }
   function renderCards(){
+    syncKbControls();
     byId = {};
     ARTICLES.forEach(function(a){ byId[a.id] = a; });
     var grid = document.getElementById('kbGrid');
