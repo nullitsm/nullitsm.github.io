@@ -1059,8 +1059,7 @@
   function unreadCount() {
     return req(API + "/notifications/unread-count").then(function (d) {
       if (d && typeof d.unread === "number") return d.unread;
-      if (d && typeof d.total === "number") return d.total;
-      return 0;
+      throw new Error("Unread count response had no count.");
     });
   }
   function listNotifications(limit) {
@@ -1338,46 +1337,30 @@
     document.title = "Access denied — NULL ITSM";
   }
 
-  /* ---------------- bell notifications (spec 8) ---------------- */
+  /* ---------------- bell notifications ---------------- */
+  /* One bell: the shell top bar (#null-shell-bell +
+     #null-shell-notif-panel, rendered by js/null-shell.js). This
+     module fills it with live notifications in API mode and labels
+     it honestly in demo, backend-down, and signed-out states. It
+     auto-boots on every page that loads this client and renders the
+     shell, so pages that never called initBell() no longer show a
+     static empty panel in API mode. The old legacy bell
+     (#bellBtn) existed only on the frozen organization-users page,
+     which does not load this client, so that code path was dead
+     and is removed; that page needs a freeze exception. */
   var _bellWired = false;
-  var _notifPanel = null;
+  var _bellSeq = 0;
+  var _bellPollTimer = null;
+  var _bellPollFailures = 0;
+
   function initBell() {
     if (_bellWired) return;
-    var btn = document.getElementById("bellBtn");
-    if (btn) {
-      initLegacyBell(btn);
-      return;
-    }
-    // Restyled shell pages (Dec 9): the top bar is rendered by
-    // js/null-shell.js, whose bell is #null-shell-bell and whose panel is
-    // the pre-rendered #null-shell-notif-panel. The shell toggles the panel
-    // itself; this module fills it with live notifications on open.
-    // Retry briefly: initBell can run before the shell render script.
     var tries = 0;
     (function waitShell() {
       var shellBtn = document.getElementById("null-shell-bell");
       if (shellBtn) { initShellBell(shellBtn); return; }
       if (++tries < 15) setTimeout(waitShell, 200);
     })();
-  }
-  function initLegacyBell(btn) {
-    _bellWired = true;
-    injectStyle();
-    // Drop the demo toast handler(s) attached to this button by cloning it.
-    var clone = btn.cloneNode(true);
-    clone.removeAttribute("data-toast");
-    btn.parentNode.replaceChild(clone, btn);
-    btn = clone;
-    refreshBellBadge();
-    btn.addEventListener("click", function (e) {
-      e.stopPropagation();
-      toggleNotifPanel(btn);
-    });
-    document.addEventListener("click", function (e) {
-      if (_notifPanel && !_notifPanel.contains(e.target) && e.target !== btn && !btn.contains(e.target)) closeNotifPanel();
-    });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeNotifPanel(); });
-    setInterval(refreshBellBadge, 60000);
   }
   function initShellBell(btn) {
     if (_bellWired) return;
@@ -1389,37 +1372,101 @@
       var panel = document.getElementById("null-shell-notif-panel");
       if (panel && !panel.hidden) populateShellPanel(panel);
     });
-    setInterval(refreshBellBadge, 60000);
+    startBellPolling();
   }
-  // Fill the shell's notification panel with live API data, using the
-  // shell's own markup/classes so the shell CSS styles it. The panel
-  // starts as the shell's static "No notifications." until first opened.
+  function startBellPolling() {
+    if (_bellPollTimer) return;
+    _bellPollTimer = setInterval(function () {
+      if (document.hidden) return;
+      refreshBellBadge().then(function (ok) {
+        if (ok) { _bellPollFailures = 0; return; }
+        _bellPollFailures += 1;
+        if (_bellPollFailures >= 3) {
+          // Stop polling a failing backend and stop presenting the
+          // last known count as current.
+          clearInterval(_bellPollTimer);
+          _bellPollTimer = null;
+          setBadge(null);
+        }
+      });
+    }, 60000);
+  }
+  // Demo, backend-down, and signed-out states have no live
+  // notifications. Say so in the panel instead of showing the
+  // shell's static empty state, which reads as "caught up".
+  function labelBellUnavailable(state) {
+    var tries = 0;
+    (function waitShell() {
+      var btn = document.getElementById("null-shell-bell");
+      var panel = document.getElementById("null-shell-notif-panel");
+      if (!btn || !panel) {
+        if (++tries < 15) setTimeout(waitShell, 200);
+        return;
+      }
+      if (_bellWired) return;
+      var copy = state === "down"
+        ? "Notifications could not load because the backend is unreachable. Nothing here is live."
+        : state === "signedout"
+          ? "Sign in with your NULL account to see your notifications."
+          : "Demo view: notifications are live in the backend. Sign in to a live workspace to see yours.";
+      panel.innerHTML = '<div class="np-head">Notifications<span>Not live</span></div>' +
+        '<div class="null-notif-empty">' + esc(copy) + '</div>';
+      setBadge(0);
+      btn.setAttribute("aria-label", "Notifications (not live in this view)");
+    })();
+  }
   function notifHref(rtype, rid) {
     if (!rid) return "#";
     var id = encodeURIComponent(rid);
     if (rtype === "ticket") return "null-itsm-ticket-detail.html?id=" + id;
     if (rtype === "problem") return "null-itsm-ticket-detail.html?type=problem&id=" + id;
     if (rtype === "change") return "null-itsm-ticket-detail.html?type=change&id=" + id;
+    if (rtype === "major_incident" || rtype === "incident") {
+      return "null-itsm-major-incidents.html?id=" + id;
+    }
+    // Requests and knowledge articles have no per-record URL the
+    // page reads yet, so these land on the list; documented.
     if (rtype === "request") return "null-itsm-requests.html";
-    if (rtype === "major_incident" || rtype === "incident") return "null-itsm-major-incidents.html";
     if (rtype === "knowledge_article" || rtype === "article") return "null-itsm-knowledge-base.html";
     return "#";
   }
-    function populateShellPanel(panel) {
+  function bellHead(stateText, markAllDisabled, markAllTitle) {
+    return '<div class="np-head">Notifications<span>' + esc(stateText) + '</span>' +
+      '<button type="button" id="null-notif-readall"' +
+      (markAllDisabled ? ' disabled title="' + esc(markAllTitle || "") + '"' : "") +
+      ' style="border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--purple,#6B4E9E);cursor:pointer;padding:0' +
+      (markAllDisabled ? ';opacity:.45;cursor:default' : "") +
+      '">Mark all read</button></div>';
+  }
+  function populateShellPanel(panel) {
+    var seq = ++_bellSeq;
+    panel.setAttribute("aria-busy", "true");
+    panel.innerHTML = bellHead("Loading", true, "Notifications are still loading.") +
+      '<div class="null-notif-empty">Loading notifications…</div>';
     Promise.all([listNotifications(20), unreadCount().catch(function () { return null; })])
     .then(function (parts) {
+      if (seq !== _bellSeq) return;
+      panel.removeAttribute("aria-busy");
       var rows = Array.isArray(parts[0]) ? parts[0] : [];
       /* The badge and header come from the server unread count,
-         never from this latest-20 page. */
-      var unread = parts[1] === null
-        ? rows.filter(function (n) { return !n.read_at; }).length
-        : parts[1];
+         never from this latest-20 page. If the count request
+         failed, say the count is unavailable instead of deriving
+         one from the page or claiming nothing is new. */
+      var unread = parts[1];
+      var anyUnread = rows.some(function (n) { return !n.read_at; });
       setBadge(unread);
-      var head = '<div class="np-head">Notifications<span>' +
-        (unread ? unread + " unread" : "Nothing new") + '</span>' +
-        '<button type="button" id="null-notif-readall" style="border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--purple,#6B4E9E);cursor:pointer;padding:0">Mark all read</button></div>';
+      var head = bellHead(
+        unread === null ? "Unread count unavailable"
+          : unread ? unread + " unread" : "Nothing new",
+        unread === 0 || !rows.length,
+        !rows.length ? "There are no notifications to mark read."
+          : "Nothing unread to mark read.");
       if (!rows.length) {
-        panel.innerHTML = head + '<div class="null-notif-empty">No notifications yet.</div>';
+        panel.innerHTML = head + '<div class="null-notif-empty">' +
+          (unread === null
+            ? "No notifications in the latest list, and the unread count could not be loaded."
+            : "No notifications yet.") + '</div>';
+        wireMarkAll(panel);
         return;
       }
       var lis = rows.map(function (n) {
@@ -1436,110 +1483,143 @@
           ' of ' + rows.totalCount + ' notifications.</div>'
         : "";
       panel.innerHTML = head + '<ul class="null-notif-list">' + lis + '</ul>' + moreNote;
-      var readAll = panel.querySelector("#null-notif-readall");
-      if (readAll) readAll.addEventListener("click", function () {
-        markAllRead().then(function () { setBadge(0); populateShellPanel(panel); })
-          .catch(function (err) { alert("Could not mark all read: " + errMessage(err)); });
-      });
+      wireMarkAll(panel);
       panel.querySelectorAll("a[data-notif-id]").forEach(function (a) {
         a.addEventListener("click", function (e) {
+          e.stopPropagation();
           var id = a.getAttribute("data-notif-id");
-          var rtype = a.getAttribute("data-notif-resource");
-          var rid = a.getAttribute("data-notif-resource-id");
-          markRead(id).catch(function () { /* badge refreshes on next open */ });
-          if (notifHref(rtype, rid) === "#") { e.preventDefault(); panel.hidden = true; }
+          var href = notifHref(a.getAttribute("data-notif-resource"),
+            a.getAttribute("data-notif-resource-id"));
+          var item = a.closest(".null-notif-item");
+          var wasUnread = item && item.classList.contains("unread");
+          if (href === "#") {
+            e.preventDefault();
+            if (!wasUnread) return;
+            markRead(id).then(function () {
+              if (item) item.classList.remove("unread");
+              refreshBellBadge();
+            }).catch(function (err) {
+              bellPanelError(panel, "Could not mark that notification read: " + errMessage(err));
+            });
+            return;
+          }
+          if (!wasUnread) return;
+          // Persist the read before navigating, bounded so a slow
+          // backend cannot trap the click; the destination page
+          // re-fetches the badge on load either way.
+          e.preventDefault();
+          var done = false;
+          function go() { if (!done) { done = true; window.location.href = href; } }
+          setTimeout(go, 1000);
+          markRead(id).then(go, go);
         });
       });
     }).catch(function (err) {
+      if (seq !== _bellSeq) return;
+      panel.removeAttribute("aria-busy");
+      setBadge(null);
       panel.innerHTML = '<div class="np-head">Notifications<span>Error</span></div>' +
-        '<div class="null-notif-empty">Could not load notifications: ' + esc(errMessage(err)) + '</div>';
+        '<div class="null-notif-empty">Could not load notifications: ' + esc(errMessage(err)) + '</div>' +
+        '<div class="null-notif-empty"><button type="button" id="null-notif-retry" ' +
+        'style="border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--purple,#6B4E9E);cursor:pointer;padding:0">Retry</button></div>';
+      var retry = panel.querySelector("#null-notif-retry");
+      if (retry) retry.addEventListener("click", function (e) {
+        e.stopPropagation();
+        populateShellPanel(panel);
+      });
+    });
+  }
+  function bellPanelError(panel, text) {
+    var old = panel.querySelector(".null-notif-error");
+    if (old) old.remove();
+    var div = document.createElement("div");
+    div.className = "null-notif-empty null-notif-error";
+    div.textContent = text;
+    panel.appendChild(div);
+  }
+  function wireMarkAll(panel) {
+    var readAll = panel.querySelector("#null-notif-readall");
+    if (!readAll || readAll.disabled) return;
+    readAll.addEventListener("click", function (e) {
+      e.stopPropagation();
+      readAll.disabled = true;
+      readAll.textContent = "Marking…";
+      markAllRead().then(function () {
+        // Repopulating re-fetches the list and the server unread
+        // count; the badge is never set from a local assumption.
+        populateShellPanel(panel);
+      }).catch(function (err) {
+        readAll.disabled = false;
+        readAll.textContent = "Mark all read";
+        bellPanelError(panel, "Could not mark all read: " + errMessage(err));
+      });
     });
   }
   function refreshBellBadge() {
-    unreadCount().then(function (n) {
+    return unreadCount().then(function (n) {
       setBadge(n);
-    }).catch(function () { /* leave the badge alone on failure */ });
+      return true;
+    }).catch(function () { return false; });
   }
   function setBadge(n) {
-    var b = document.getElementById("notifBadge");
+    var btn = document.getElementById("null-shell-bell");
+    if (n === null || n === undefined) {
+      // Unknown count: hide the badge and say so, rather than
+      // presenting a stale number or a fabricated zero.
+      if (window.NULLTopbar && typeof window.NULLTopbar.setNotifCount === "function") {
+        window.NULLTopbar.setNotifCount(0);
+      }
+      var b0 = document.getElementById("notifBadge");
+      if (b0) b0.hidden = true;
+      if (btn) btn.setAttribute("aria-label", "Notifications (unread count unavailable)");
+      return;
+    }
+    if (btn) btn.setAttribute("aria-label",
+      n > 0 ? "Notifications, " + n + " unread" : "Notifications");
     if (window.NULLTopbar && typeof window.NULLTopbar.setNotifCount === "function") {
       window.NULLTopbar.setNotifCount(n);
       return;
     }
+    var b = document.getElementById("notifBadge");
     if (!b) return;
     b.textContent = String(n);
     b.hidden = !(n > 0);
   }
-  function closeNotifPanel() {
-    if (_notifPanel) { _notifPanel.remove(); _notifPanel = null; }
-  }
-  function toggleNotifPanel(btn) {
-    if (_notifPanel) { closeNotifPanel(); return; }
-    var panel = document.createElement("div");
-    panel.className = "null-notif-panel null-legacy";
-    panel.id = "null-notif-panel";
-    var r = btn.getBoundingClientRect();
-    panel.style.top = (r.bottom + 8) + "px";
-    panel.style.right = Math.max(8, window.innerWidth - r.right) + "px";
-    panel.innerHTML = '<div class="null-notif-head"><span>Notifications</span><button type="button" id="null-notif-readall">Mark all read</button></div>' +
-      '<div class="null-notif-empty">Loading notifications…</div>';
-    document.body.appendChild(panel);
-    _notifPanel = panel;
-    panel.querySelector("#null-notif-readall").addEventListener("click", function () {
-      markAllRead().then(function () { setBadge(0); loadNotifList(panel); })
-        .catch(function (err) { panel.querySelector(".null-notif-empty, .null-notif-list"); alert("Could not mark all read: " + errMessage(err)); });
-    });
-    loadNotifList(panel);
-  }
-  function loadNotifList(panel) {
-    listNotifications(20).then(function (rows) {
-      rows = Array.isArray(rows) ? rows : [];
-      var head = panel.querySelector(".null-notif-head");
-      var old = panel.querySelector(".null-notif-list, .null-notif-empty");
-      if (old) old.remove();
-      if (!rows.length) {
-        var empty = document.createElement("div");
-        empty.className = "null-notif-empty";
-        empty.textContent = "No notifications yet.";
-        panel.appendChild(empty);
+  /* Auto-boot: wire the bell (or label it not-live) on every page
+     that renders the shell, without each page having to call
+     initBell() in API mode only. Also answer the shell search on
+     the endpoint pages that registered no listener, by carrying
+     the query to the Endpoints list. */
+  var _bellBooted = false;
+  function bootBell() {
+    if (_bellBooted) return;
+    var file = (window.location.pathname.split("/").pop() || "").toLowerCase();
+    if (file === "null-itsm-endpoint-detail.html" ||
+        file === "null-itsm-endpoint-groups.html" ||
+        file === "null-itsm-system-manager.html") {
+      document.addEventListener("null-shell:search", function (e) {
+        var q = (e.detail && e.detail.query) || "";
+        try { sessionStorage.setItem("null-itsm-endpoint-search", q); } catch (err) {}
+        window.location.href = "null-itsm-endpoints.html";
+      });
+    }
+    var tries = 0;
+    (function waitShell() {
+      if (document.getElementById("null-shell-bell")) {
+        _bellBooted = true;
+        whenReady(function (st) {
+          if (st === "api") initBell();
+          else labelBellUnavailable(st);
+        });
         return;
       }
-      var list = document.createElement("div");
-      list.className = "null-notif-list";
-      rows.forEach(function (n) {
-        var item = document.createElement("button");
-        item.type = "button";
-        item.className = "null-notif-item" + (n.read_at ? "" : " unread");
-        item.innerHTML =
-          '<span class="nt-type">' + esc(n.type || "notice") + '</span>' +
-          '<span class="nt-time">' + esc(relTime(n.created_at)) + '</span>' +
-          '<div class="nt-title">' + esc(n.title || "") + '</div>' +
-          (n.body ? '<div class="nt-body">' + esc(n.body) + '</div>' : "");
-        item.addEventListener("click", function () {
-          markRead(n.id).then(function () { setBadge(Math.max(0, parseInt((document.getElementById("notifBadge") || {}).textContent || "0", 10) - 1)); }).catch(function () {});
-          var dest = notifHref(n.resource_type, n.resource_id);
-          if (dest !== "#") {
-            window.location.href = dest;
-          } else {
-            closeNotifPanel();
-          }
-        });
-        list.appendChild(item);
-      });
-      panel.appendChild(list);
-      if (rows.truncated) {
-        var more = document.createElement("div");
-        more.className = "null-notif-empty";
-        more.textContent = "Showing the latest " + rows.length + " of " +
-          rows.totalCount + " notifications.";
-        panel.appendChild(more);
-      }
-      // Refresh the unread badge from the server count, not the page.
-      refreshBellBadge();
-    }).catch(function (err) {
-      var old = panel.querySelector(".null-notif-list, .null-notif-empty");
-      if (old) old.textContent = "Could not load notifications: " + errMessage(err);
-    });
+      if (++tries < 25) setTimeout(waitShell, 200);
+    })();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootBell);
+  } else {
+    bootBell();
   }
 
   /* ---------------- @mention autocomplete (spec 8) ---------------- */
