@@ -215,9 +215,11 @@
 
   /* ---------------- cached identity ---------------- */
   var _me = null; // {user_id, organization_id, permissions:[], modules:[]}
+  var _meFlight = null;
   function me(force) {
     if (_me && !force) return Promise.resolve(_me);
-    return req(API + "/me/permissions").then(function (d) {
+    if (_meFlight && !force) return _meFlight;
+    _meFlight = req(API + "/me/permissions").then(function (d) {
       _me = d || {};
       _me.permissions = _me.permissions || [];
       _me.modules = _me.modules || [];
@@ -234,6 +236,9 @@
       applyNavGating();
       return _me;
     });
+    var clearMe = function () { _meFlight = null; };
+    _meFlight.then(clearMe, clearMe);
+    return _meFlight;
   }
   function hasPerm(code) {
     return !!(_me && _me.permissions.indexOf(code) !== -1);
@@ -268,13 +273,18 @@
   }
 
   var _ctx = null; // intake context: {user_id, full_name, email, department, team, organization_id, organization_name, location, devices:[]}
+  var _ctxFlight = null;
   function intakeContext(force) {
     if (_ctx && !force) return Promise.resolve(_ctx);
-    return req(API + "/tickets/intake/context").then(function (d) {
+    if (_ctxFlight && !force) return _ctxFlight;
+    _ctxFlight = req(API + "/tickets/intake/context").then(function (d) {
       _ctx = d || {};
       if (_ctx.user_id) rememberPeople([{ user_id: _ctx.user_id, full_name: _ctx.full_name, initials: initialsOf(_ctx.full_name) }]);
       return _ctx;
     });
+    var clearCtx = function () { _ctxFlight = null; };
+    _ctxFlight.then(clearCtx, clearCtx);
+    return _ctxFlight;
   }
 
   var _groups = null; // AssignmentGroupOut[]
@@ -282,8 +292,10 @@
      stopping at 200: group selects and name lookups must not lose
      groups past the first page. Safety cap mirrors tickets; the
      truncated flag rides on the cached array. */
+  var _groupsFlight = null;
   function groups(force) {
     if (_groups && !force) return Promise.resolve(_groups);
+    if (_groupsFlight && !force) return _groupsFlight;
     var rows = [];
     function page(offset) {
       return listWithTotal(API + "/assignment-groups", { limit: 200, offset: offset })
@@ -298,7 +310,10 @@
           return _groups;
         });
     }
-    return page(0);
+    _groupsFlight = page(0);
+    var clearGroups = function () { _groupsFlight = null; };
+    _groupsFlight.then(clearGroups, clearGroups);
+    return _groupsFlight;
   }
   function activeGroups() {
     return (_groups || []).filter(function (g) { return g.is_active; });
@@ -442,9 +457,20 @@
   function getAssignmentHistory(id) {
     return req(API + "/tickets/" + encodeURIComponent(id) + "/assignment-history");
   }
+  /* Identical eligible-technician lookups repeat on page load (name
+     resolution, then the bulk-assign picker). A 15 second cache keyed
+     by ticket and group collapses those without serving a stale
+     roster for long; a different group always refetches. */
+  var _eligibleCache = {};
   function eligibleTechnicians(ticketId, groupId) {
-    return req(q(API + "/tickets/eligible-technicians", { ticket_id: ticketId || undefined, group_id: groupId || undefined }))
+    var key = (ticketId || "") + "|" + (groupId || "");
+    var hit = _eligibleCache[key];
+    if (hit && Date.now() - hit.at < 15000) return hit.promise;
+    var promise = req(q(API + "/tickets/eligible-technicians", { ticket_id: ticketId || undefined, group_id: groupId || undefined }))
       .then(function (rows) { rememberPeople(rows); return rows; });
+    _eligibleCache[key] = { at: Date.now(), promise: promise };
+    promise.catch(function () { delete _eligibleCache[key]; });
+    return promise;
   }
   function mentionAutocomplete(ticketId, query) {
     return req(q(API + "/tickets/" + encodeURIComponent(ticketId) + "/mentions/autocomplete", { q: query || "" }))
@@ -2559,7 +2585,7 @@
     })();
 
     var groupsSeq = 0;
-    function loadGroups() {
+    function loadGroups(useCache) {
       if (demoMode) {
         list = demoGroups.slice();
         renderTable();
@@ -2567,7 +2593,7 @@
       }
       var seq = ++groupsSeq;
       markStale($("gBody"), true);
-      return groups(true).then(function (rows) {
+      return groups(!useCache).then(function (rows) {
         if (seq !== groupsSeq) return list;
         markStale($("gBody"), false);
         list = rows || [];
@@ -3010,7 +3036,7 @@
           if (nb2) nb2.hidden = !hasPerm("assignment_groups.create");
           return Promise.all([groups(), ensureDirectory()]);
         }).then(function () {
-          return loadGroups();
+          return loadGroups(true);
         }).catch(function (err) {
           toast("Could not load assignment groups: " + errMessage(err));
         });
