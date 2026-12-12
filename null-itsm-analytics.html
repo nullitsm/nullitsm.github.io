@@ -1298,7 +1298,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         /* ---------- export: download the figures on screen as CSV ---------- */
         function csvCell(value) {
           var text = String(value == null ? "" : value);
-          return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+          if (/^[\t\r\n]/.test(text) || /^ *[=+\-@|%]/.test(text)) text = "'" + text;
+          return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
         }
         document.getElementById("exportBtn").addEventListener("click", function () {
           var d = currentView();

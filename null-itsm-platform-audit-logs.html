@@ -712,7 +712,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   function csvCell(v){
     v = String(v);
-    if(/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+    if(/^[\t\r\n]/.test(v) || /^ *[=+\-@|%]/.test(v)) v = "'" + v;
     return (v.indexOf(",") !== -1 || v.indexOf('"') !== -1 || v.indexOf("\n") !== -1)
       ? '"' + v.replace(/"/g, '""') + '"' : v;
   }

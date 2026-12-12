@@ -1305,6 +1305,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   /* ---- generate CSV download ---- */
   function csvEscape(value) {
     var text = value == null ? "" : String(value);
+    if (/^[\t\r\n]/.test(text) || /^ *[=+\-@|%]/.test(text)) text = "'" + text;
     return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
   }
   function generateCsv(report, btn) {

@@ -852,7 +852,7 @@ document.querySelectorAll('[data-sign-out]').forEach(function(b){ b.addEventList
 /* export */
 document.getElementById('exportBtn').addEventListener('click', function(){
   var rows = filtered();
-  var csv = 'CI Name,CI Type,Environment,Owner,Status\n' + rows.map(function(c){ return [c.name,c.type,c.env,c.owner,c.status].map(function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  var csv = 'CI Name,CI Type,Environment,Owner,Status\n' + rows.map(function(c){ return [c.name,c.type,c.env,c.owner,c.status].map(function(v){ var t=String(v==null?'':v); if(/^[\t\r\n]/.test(t)||/^ *[=+\-@|%]/.test(t)) t="'"+t; return '"'+t.replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
   a.download = 'null-cmdb-' + state.tab + '.csv'; a.click(); URL.revokeObjectURL(a.href);
