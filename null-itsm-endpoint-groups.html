@@ -611,7 +611,8 @@ function renderDerived(){
       return '<h4 style="margin:12px 0 4px">'+esc(k)+' — '+statLine(groupStats(map[k]))+'</h4>'+memberRows(map[k]);
     }).join("")+'</div>';
   }
-  return '<p class="dim">Groups derived from the live endpoint list — no configuration needed, and no data stored anywhere for them.</p>'+
+  var trunc=[E.truncationText(gEndpoints,"endpoints"),E.truncationText(gPatch,"patch findings"),E.truncationText(gVuln,"vulnerability findings")].filter(Boolean);
+  return '<p class="dim">Groups derived from the live endpoint list — no configuration needed, and no data stored anywhere for them.'+(trunc.length?' '+trunc.map(esc).join(' '):'')+'</p>'+
     section("By device type", byType)+section("By operating system", byOs)+section("By agent status", byStatus);
 }
 

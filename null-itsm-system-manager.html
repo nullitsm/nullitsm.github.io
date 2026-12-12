@@ -735,7 +735,7 @@ function renderScreen(){
       var out=null;
       try{ out=typeof latest.output==="string"?JSON.parse(latest.output):latest.output; }catch(e){ out=null; }
       if(latest.status==="succeeded"&&out){
-        ban.innerHTML=banner("ok","<b>Live data</b> from the diagnostics job, collected "+esc(E.fmtDateTime(out.collected_at||latest.finished_at))+".");
+        ban.innerHTML=banner("ok","<b>Live data</b> from the diagnostics job, collected "+esc(E.fmtDateTime(out.collected_at||latest.finished_at))+"."+(E.truncationText(smJobs,"agent jobs")?" "+esc(E.truncationText(smJobs,"agent jobs")):""));
         var osName=(out.os&&(out.os.name||out.os.family))||"—";
         var osVer=(out.os&&out.os.version)||"";
         h+='<div class="epanel">'+kvRows([
@@ -792,7 +792,7 @@ function renderScreen(){
       host.innerHTML='<div class="epanel"><p style="margin:0">Create a policy from the API or the Endpoints page. A policy is only reported applied when the agent reports every setting applied and verified.</p></div>';
       return;
     }
-    ban.innerHTML=banner("ok","<b>Live data</b> from the API. Policies are approved before they are applied, and the agent verifies each setting.");
+    ban.innerHTML=banner("ok","<b>Live data</b> from the API. Policies are approved before they are applied, and the agent verifies each setting."+(E.truncationText(smPolicies,"device policies")?" "+esc(E.truncationText(smPolicies,"device policies")):""));
     var prows=smPolicies.map(function(p){
       var settings=Object.keys(p.settings||{}).map(function(k){ return k+"="+String(p.settings[k]); }).join(", ");
       var act="";

@@ -1240,8 +1240,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       el.innerHTML = '<li>No audit history for this tenant yet.</li>';
       return;
     }
-    el.innerHTML = (audit.length >= 50
-      ? '<li>Showing the latest 50 audit entries.</li>' : '') + audit.map(function(a){
+    el.innerHTML = (audit.truncated
+      ? '<li>Showing the latest ' + audit.length + ' of ' + audit.totalCount + ' audit entries. Older entries are not loaded here.</li>'
+      : (audit.length >= 50 ? '<li>Showing the latest 50 audit entries.</li>' : '')) + audit.map(function(a){
       var actor = a.actor_id ? ('actor ' + String(a.actor_id).slice(0, 8)) : 'system';
       return '<li><b>' + escHtml(a.action) + '</b> &mdash; ' + escHtml(a.outcome) + ' · ' + escHtml(actor) + ' · ' + escHtml(T.relTime(a.created_at)) + '</li>';
     }).join('');

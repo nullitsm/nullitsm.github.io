@@ -924,6 +924,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     if (note){
       if (engines.length===0) note.innerHTML = '<b>No live scanner is connected.</b> Findings will appear once a scan source is connected — add a manual engine below to import results, or configure a Greenbone engine.';
       else note.innerHTML = '<b>Live data from the NULL backend.</b> '+engines.length+' scan engine'+(engines.length===1?'':'s')+' configured. Only verified scanner findings are shown.';
+      var trunc = (window.NULLEndpoints && window.NULLEndpoints.truncationText)
+        ? [E.truncationText(findings,'vulnerability findings'), E.truncationText(endpoints,'endpoints'),
+           E.truncationText(scans,'vulnerability scans'), E.truncationText(engines,'scan engines'),
+           E.truncationText(exceptions,'exceptions'), E.truncationText(misconfigs,'misconfiguration findings'),
+           E.truncationText(misconfigScans,'misconfiguration scans'), E.truncationText(eolFindings,'end-of-life findings'),
+           E.truncationText(eolCatalog,'end-of-life catalog entries')].filter(Boolean)
+        : [];
+      if (trunc.length) note.innerHTML += ' ' + trunc.map(esc).join(' ');
     }
   }
 
@@ -1379,10 +1387,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function loadCves(){
     var seq = ++cveSeq;
     if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale('cveBody', true);
-    var q = '/api/v1/vulnerabilities/cves?min_epss=' + encodeURIComponent(String(minEpss));
-    if (kevOnly) q += '&kev=true';
     var note = document.getElementById('cveNote');
-    apiReq(q).then(function(rows){
+    E.listWithTotal('/api/v1/vulnerabilities/cves', kevOnly ? {min_epss: minEpss, kev: true} : {min_epss: minEpss}).then(function(rows){
       if (seq !== cveSeq) return;
       if (window.NULLTickets && window.NULLTickets.markStale) window.NULLTickets.markStale('cveBody', false);
       cves = Array.isArray(rows) ? rows : [];
@@ -1400,7 +1406,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var badge = document.getElementById('cveBadge');
     if (badge) badge.textContent = cves.length + ' CVEs · min EPSS ' + minEpss;
     var note = document.getElementById('cveNote');
-    if (note) note.textContent = cves.length === 0 ? 'No CVEs at or above this EPSS threshold.' : 'Showing ' + Math.min(cves.length, 100) + ' of ' + cves.length + ' CVEs, highest EPSS first.';
+    if (note) note.textContent = cves.length === 0 ? 'No CVEs at or above this EPSS threshold.'
+      : 'Showing ' + Math.min(cves.length, 100) + ' of ' + (cves.truncated ? cves.totalCount : cves.length) + ' CVEs, highest EPSS first.'
+        + (cves.truncated ? ' Only the first ' + cves.length + ' loaded CVEs are ranked here.' : '');
     var body = document.getElementById('cveBody');
     if (!body) return;
     if (cves.length === 0){
@@ -1688,13 +1696,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       keep(E.listVulnScans()),
       keep(E.listVulnEngines()),
       keep(E.getVulnSummary()),
-      apiReq('/api/v1/vuln-exceptions/').catch(function(e){ excLoadErr = e; return []; }),
+      E.listWithTotal('/api/v1/vuln-exceptions/').catch(function(e){ excLoadErr = e; return []; }),
       apiReq('/api/v1/vuln-exceptions/summary').catch(function(e){ excLoadErr = excLoadErr || e; return null; }),
-      apiReq('/api/v1/misconfigurations/findings').catch(function(e){ mcLoadErr = e; return []; }),
-      apiReq('/api/v1/misconfigurations/scans').catch(function(e){ mcLoadErr = mcLoadErr || e; return []; }),
+      E.listWithTotal('/api/v1/misconfigurations/findings').catch(function(e){ mcLoadErr = e; return []; }),
+      E.listWithTotal('/api/v1/misconfigurations/scans').catch(function(e){ mcLoadErr = mcLoadErr || e; return []; }),
       apiReq('/api/v1/eol/summary').catch(function(e){ eolLoadErr = e; return null; }),
-      apiReq('/api/v1/eol/findings').catch(function(e){ eolLoadErr = eolLoadErr || e; return []; }),
-      apiReq('/api/v1/eol/catalog').catch(function(e){ eolLoadErr = eolLoadErr || e; return []; })
+      E.listWithTotal('/api/v1/eol/findings').catch(function(e){ eolLoadErr = eolLoadErr || e; return []; }),
+      E.listWithTotal('/api/v1/eol/catalog').catch(function(e){ eolLoadErr = eolLoadErr || e; return []; })
     ]).then(function(res){
       if (seq !== refreshSeq) return;
       /* Failed sources keep previous records, labeled stale, rather

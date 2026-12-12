@@ -1106,6 +1106,12 @@ function refreshApiData(){
     var osOpts=[""].concat(Object.keys(osSeen).sort());
     osSel.innerHTML=osOpts.map(function(o){ return o===""?'<option value="">All OS</option>':'<option>'+esc(o)+'</option>'; }).join("");
     if(osOpts.indexOf(cur)>-1) osSel.value=cur;
+    var note=document.getElementById("apiNote");
+    if(note){
+      var trunc=[E.truncationText(apiEndpoints,"endpoints"),E.truncationText(apiPatchFindings,"patch findings"),E.truncationText(apiVulnFindings,"vulnerability findings"),E.truncationText(apiDeployments,"patch deployments")].filter(Boolean);
+      note.textContent="Live data from the NULL backend"+(trunc.length?". "+trunc.join(" "):"");
+      note.hidden=false;
+    }
     renderYourDevicesApi();
     renderKpis();
     renderTable();
