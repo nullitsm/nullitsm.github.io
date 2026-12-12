@@ -143,6 +143,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   .minutes-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
   .day-grid{display:grid;grid-template-columns:110px 1fr 1fr 90px;gap:8px;align-items:center;margin-bottom:8px}
   .day-grid .day-name{font-weight:600;font-size:13px}
+  .form-err{font-size:12.5px;font-weight:500;color:var(--red);margin:12px 0 0}
   .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
   .action-row{display:grid;grid-template-columns:150px 1fr auto;gap:8px;margin-bottom:8px;align-items:start}
   .detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 18px;margin-bottom:14px}
@@ -185,8 +186,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       <div>
         <p class="eyebrow">Service Desk</p>
         <h1>Templates</h1>
-        <p class="sub" id="tpNote"><strong>Demo view:</strong> figures below are empty placeholders, not your organization data. Live templates, recurring schedules, and surveys load in API mode.</p>
-        <p class="sub" id="tpPermNote" hidden></p>
+        <p class="sub" id="tpNote" role="status" aria-live="polite"><strong>Demo view:</strong> figures below are empty placeholders, not your organization data. Live templates, recurring schedules, and surveys load in API mode.</p>
+        <p class="sub" id="tpPermNote" role="status" aria-live="polite" hidden></p>
       </div>
       <div class="header-controls">
         <button type="button" class="btn" id="tpRefresh">Refresh</button>
@@ -197,12 +198,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   <div class="kpi-grid" id="kpiGrid"></div>
 
   <div class="tabs" role="tablist" aria-label="Template sections">
-    <button type="button" class="tab active" data-tab="templates" role="tab" aria-selected="true">Ticket templates</button>
-    <button type="button" class="tab" data-tab="recurring" role="tab" aria-selected="false">Recurring tickets</button>
-    <button type="button" class="tab" data-tab="surveys" role="tab" aria-selected="false">Surveys</button>
+    <button type="button" class="tab active" data-tab="templates" role="tab" id="null-tab-templates" aria-selected="true" aria-controls="panel-templates">Ticket templates</button>
+    <button type="button" class="tab" data-tab="recurring" role="tab" id="null-tab-recurring" aria-selected="false" aria-controls="panel-recurring">Recurring tickets</button>
+    <button type="button" class="tab" data-tab="surveys" role="tab" id="null-tab-surveys" aria-selected="false" aria-controls="panel-surveys">Surveys</button>
   </div>
 
-  <section class="panel" id="panel-templates">
+  <section class="panel" id="panel-templates" role="tabpanel" aria-labelledby="null-tab-templates">
     <header>
       <div>
         <p class="eyebrow">Reusable ticket shapes</p>
@@ -236,7 +237,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     <div class="body" id="templateDetailBody"></div>
   </section>
 
-  <section class="panel" id="panel-recurring" hidden>
+  <section class="panel" id="panel-recurring" hidden role="tabpanel" aria-labelledby="null-tab-recurring">
     <header>
       <div>
         <p class="eyebrow">Scheduled generation</p>
@@ -259,7 +260,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     </div>
   </section>
 
-  <section class="panel" id="panel-surveys" hidden>
+  <section class="panel" id="panel-surveys" hidden role="tabpanel" aria-labelledby="null-tab-surveys">
     <header>
       <div>
         <p class="eyebrow">Satisfaction</p>
@@ -323,6 +324,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     <p class="cell-sub">Reference field definitions are kept with the template for reference. They do not collect values; use custom form values above for values applied at ticket creation.</p>
     <div id="tpFieldsEditor" class="editor-list"></div>
     <div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-small" id="tpAddField">Add field</button></div>
+    <p class="form-err" role="alert" id="templateModalError" hidden></p>
     <div class="modal-actions">
       <button type="button" class="btn" data-close="templateModal">Cancel</button>
       <button type="button" class="btn btn-primary" id="tpSave">Create template</button>
@@ -361,6 +363,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       <div class="form-field"><label>State</label><label class="check-row"><label>
         <input type="checkbox" id="rcActive" checked /> Active, generates on schedule</label></label></div>
     </div>
+    <p class="form-err" role="alert" id="recurringModalError" hidden></p>
     <div class="modal-actions">
       <button type="button" class="btn" data-close="recurringModal">Cancel</button>
       <button type="button" class="btn btn-primary" id="rcSave">Create schedule</button>
@@ -386,6 +389,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     <h3 class="detail-h">Questions</h3>
     <div id="svQuestionsEditor" class="editor-list"></div>
     <div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-small" id="svAddQuestion">Add question</button></div>
+    <p class="form-err" role="alert" id="surveyModalError" hidden></p>
     <div class="modal-actions">
       <button type="button" class="btn" data-close="surveyModal">Cancel</button>
       <button type="button" class="btn btn-primary" id="svSave">Create survey</button>
@@ -460,7 +464,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function emptyRow(text) { return '<div class="empty">' + esc(text) + "</div>"; }
   function tableHtml(headers, rowsHtml) {
     return '<table class="itsm"><thead><tr>' +
-      headers.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+      headers.map(function (h) { return "<th scope='col'>" + esc(h) + "</th>"; }).join("") +
       "</tr></thead><tbody>" + rowsHtml + "</tbody></table>";
   }
   function personName(id) {
@@ -824,6 +828,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         ? '<div class="hint">Showing the first ' + respondTargets.rows.length + " visible records.</div>"
         : "") +
       "</div>" + questions + "</div>" +
+      '<p class="form-err" role="alert" id="svRespondError" hidden></p>' +
       '<div class="toolbar" style="margin-top:10px">' +
       '<button type="button" class="btn btn-primary" data-submit-response="' + esc(s.id) + '">Submit response</button></div>' +
       '<p class="panel-note">One response per person per record. There are no survey invitations; responses are submitted here against a real record.</p>';
@@ -1057,8 +1062,40 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function writeFailed(what) {
     return function (err) { show("Could not " + what + ": " + window.NULLTickets.errMessage(err)); };
   }
-  function openModal(id) { $(id).classList.add("open"); }
+
+  /* Inline dialog validation: errors belong in the dialog, next to
+     the form, announced with role=alert and tied to the field,
+     not only in a transient toast outside the dialog. */
+  function failDialog(modalId, msg, focusEl) {
+    var err = $(modalId + "Error");
+    if (err) { err.textContent = msg; err.hidden = false; }
+    else show(msg);
+    if (focusEl) {
+      focusEl.setAttribute("aria-invalid", "true");
+      if (err && err.id) focusEl.setAttribute("aria-describedby", err.id);
+      focusEl.focus();
+    }
+  }
+  function clearDialogError(modalId) {
+    var err = $(modalId + "Error");
+    if (err) { err.textContent = ""; err.hidden = true; }
+    var wrap = $(modalId);
+    if (wrap) wrap.querySelectorAll("[aria-invalid]").forEach(function (el) {
+      el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby");
+    });
+  }
+  function writeFailedIn(modalId, what) {
+    return function (err) {
+      failDialog(modalId, "Could not " + what + ": " + window.NULLTickets.errMessage(err), null);
+    };
+  }
+  function openModal(id) { clearDialogError(id); $(id).classList.add("open"); }
   function closeModal(id) { $(id).classList.remove("open"); }
+  document.querySelectorAll(".modal-wrap").forEach(function (wrap) {
+    wrap.addEventListener("input", function (ev) {
+      if (ev.target && ev.target.removeAttribute) { ev.target.removeAttribute("aria-invalid"); ev.target.removeAttribute("aria-describedby"); }
+    });
+  });
   document.querySelectorAll("[data-close]").forEach(function (btn) {
     btn.addEventListener("click", function () { closeModal(btn.getAttribute("data-close")); });
   });
@@ -1133,7 +1170,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   $("tpAddField").addEventListener("click", function () {
     collectFields();
-    if (editorFields.length >= 50) { show("At most 50 custom fields per template."); return; }
+    if (editorFields.length >= 50) { failDialog("templateModal", "At most 50 custom fields per template.", $("tpAddField")); return; }
     editorFields.push({ key: "", label: "", type: "text", required: false });
     renderFieldEditor();
   });
@@ -1280,15 +1317,15 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   $("tpAddCustomForm").addEventListener("click", function () {
     collectCustomValues();
-    if (editorCustomValues.length >= 20) { show("At most 20 forms per template."); return; }
+    if (editorCustomValues.length >= 20) { failDialog("templateModal", "At most 20 forms per template.", $("tpAddCustomForm")); return; }
     var bound = editorCustomValues.map(function (e) { return e.form_id; });
     var next = data.forms.filter(function (f) {
       return f.target_type === "ticket" && f.is_active && bound.indexOf(f.id) === -1;
     })[0];
     if (!next) {
-      show(data.forms.some(function (f) { return f.target_type === "ticket" && f.is_active; })
+      failDialog("templateModal", data.forms.some(function (f) { return f.target_type === "ticket" && f.is_active; })
         ? "Every active ticket form is already added to this template."
-        : "No active ticket forms exist yet. Create one under Forms first.");
+        : "No active ticket forms exist yet. Create one under Forms first.", $("tpAddCustomForm"));
       return;
     }
     editorCustomValues.push({ form_id: next.id, values: {} });
@@ -1347,14 +1384,14 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     collectFields();
     collectCustomValues();
     var name = $("tpName").value.trim();
-    if (!name) { show("Give the template a name."); return; }
+    if (!name) { failDialog("templateModal", "Give the template a name.", $("tpName")); return; }
     var seen = {};
     for (var i = 0; i < editorFields.length; i++) {
       var f = editorFields[i];
       f.key = f.key.trim();
       f.label = f.label.trim();
-      if (!f.key || !f.label) { show("Every custom field needs a label and a key."); return; }
-      if (seen[f.key]) { show("Custom field keys must be unique: " + f.key + " is repeated."); return; }
+      if (!f.key || !f.label) { failDialog("templateModal", "Every custom field needs a label and a key.", document.querySelector("#tpFieldsEditor input")); return; }
+      if (seen[f.key]) { failDialog("templateModal", "Custom field keys must be unique: " + f.key + " is repeated.", document.querySelector("#tpFieldsEditor input")); return; }
       seen[f.key] = true;
     }
     var existing = editingTemplateId ? templateById(editingTemplateId) : null;
@@ -1389,7 +1426,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       closeModal("templateModal");
       selectedTemplateId = t.id;
       return afterWrite(editingTemplateId ? "Template updated." : "Template created.");
-    }).catch(writeFailed("save the template")));
+    }).catch(writeFailedIn("templateModal", "save the template")));
   });
 
   /* ---- recurring dialog ---- */
@@ -1428,12 +1465,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     if (!guardTplManage()) return;
     var freq = $("rcFrequency").value;
     var time = $("rcTime").value;
-    if (!/^\d{2}:\d{2}$/.test(time)) { show("Pick a time of day, in UTC."); return; }
+    if (!/^\d{2}:\d{2}$/.test(time)) { failDialog("recurringModal", "Pick a time of day, in UTC.", $("rcTime")); return; }
     var schedule = { frequency: freq, time: time };
     if (freq === "weekly") schedule.weekday = Number($("rcWeekday").value);
     if (freq === "monthly") {
       var day = Number($("rcDay").value);
-      if (!day || day < 1 || day > 31) { show("Monthly day must be between 1 and 31."); return; }
+      if (!day || day < 1 || day > 31) { failDialog("recurringModal", "Monthly day must be between 1 and 31.", $("rcDay")); return; }
       schedule.day = day;
     }
     var NT = window.NULLTickets;
@@ -1445,7 +1482,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     window.NullBusy.run($("rcSave"), job.then(function () {
       closeModal("recurringModal");
       return afterWrite(editingRecurringId ? "Schedule updated." : "Schedule created.");
-    }).catch(writeFailed("save the schedule")));
+    }).catch(writeFailedIn("recurringModal", "save the schedule")));
   });
 
   /* ---- survey dialog ---- */
@@ -1493,7 +1530,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   }
   $("svAddQuestion").addEventListener("click", function () {
     collectQuestions();
-    if (editorQuestions.length >= 50) { show("At most 50 questions per survey."); return; }
+    if (editorQuestions.length >= 50) { failDialog("surveyModal", "At most 50 questions per survey.", $("svAddQuestion")); return; }
     editorQuestions.push({ q: "", type: "rating", required: false, options: [] });
     renderQuestionEditor();
   });
@@ -1542,16 +1579,16 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     if (!guardSvManage()) return;
     collectQuestions();
     var name = $("svName").value.trim();
-    if (!name) { show("Give the survey a name."); return; }
+    if (!name) { failDialog("surveyModal", "Give the survey a name.", $("svName")); return; }
     var questions = [];
     for (var i = 0; i < editorQuestions.length; i++) {
       var q = editorQuestions[i];
       q.q = q.q.trim();
-      if (!q.q) { show("Every question needs text."); return; }
+      if (!q.q) { failDialog("surveyModal", "Every question needs text.", document.querySelector("#svQuestionsEditor input, #svQuestionsEditor textarea")); return; }
       var entry = { q: q.q, type: q.type, required: !!q.required };
       if (q.type === "choice") {
         if (!q.options || q.options.length < 2 || q.options.length > 20) {
-          show("Choice questions need 2 to 20 options, one per line.");
+          failDialog("surveyModal", "Choice questions need 2 to 20 options, one per line.", document.querySelector("#svQuestionsEditor textarea"));
           return;
         }
         entry.options = q.options;
@@ -1571,7 +1608,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       closeModal("surveyModal");
       selectedSurveyId = s.id;
       return afterWrite(editingSurveyId ? "Survey updated." : "Survey created.");
-    }).catch(writeFailed("save the survey")));
+    }).catch(writeFailedIn("surveyModal", "save the survey")));
   });
 
   /* ---- page wiring ---- */
@@ -1737,7 +1774,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         return;
       }
       var target = $("svTarget");
-      if (!target || !target.value) { show("Choose the record this response is about."); return; }
+      if (!target || !target.value) { var re1=$("svRespondError"); if(re1){re1.textContent="Choose the record this response is about."; re1.hidden=false;} if(target){target.setAttribute("aria-invalid","true"); target.focus();} return; }
       var answers = {};
       var problem = null;
       (s.questions || []).forEach(function (q, i) {
@@ -1749,7 +1786,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         }
         answers["q" + (i + 1)] = q.type === "rating" ? Number(value) : value;
       });
-      if (problem) { show(problem); return; }
+      if (problem) { var re2=$("svRespondError"); if(re2){re2.textContent=problem; re2.hidden=false;} return; }
       window.NullBusy.run(btn, NT.submitSurveyResponse(s.id, {
         target_type: s.target_type, target_id: target.value, answers: answers
       }).then(function () {
@@ -1787,18 +1824,18 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           if (!perms.svManage) notes.push("surveys are view-only for your role, response detail needs survey manage access");
           if (notes.length) {
             var note = $("tpPermNote");
-            note.hidden = false;
             note.textContent = "Your role: " + notes.join("; ") + ".";
+            requestAnimationFrame(function () { note.hidden = false; });
           }
           renderAll();
           loadData();
         }).catch(function (err) {
           var note = $("tpPermNote");
           if (note) {
-            note.hidden = false;
             note.textContent = "Your permissions could not be loaded: " +
               window.NULLTickets.errMessage(err) +
               " This page is read-only until they load. That is a load failure, not a role decision.";
+            requestAnimationFrame(function () { note.hidden = false; });
           }
           loadData();
         });

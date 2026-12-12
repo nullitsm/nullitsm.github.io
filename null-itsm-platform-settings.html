@@ -474,6 +474,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </button>
       </section>
       <div class="no-match" id="noMatch">No settings area matches that search.</div>
+      <span class="sr-only" id="noMatchLive" role="status" aria-live="polite"></span>
 
       <!-- Detail panels -->
       <div class="panels">
@@ -481,7 +482,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <div class="panel-head"><div><h3>SLA &amp; Policies</h3><p>Response and resolution targets by priority. Changes here apply in this session only and are not saved.</p></div><span class="badge">SLA</span></div>
           <div class="table-wrap">
           <table aria-label="SLA targets">
-            <thead><tr><th>Priority</th><th>First response</th><th>Resolution</th><th>Business hours</th></tr></thead>
+            <thead><tr><th scope="col">Priority</th><th scope="col">First response</th><th scope="col">Resolution</th><th scope="col">Business hours</th></tr></thead>
             <tbody>
               <tr><td><span class="tag p1">P1 · Critical</span></td><td><select class="sel" data-sla="P1 response" aria-label="P1 response target"><option>15 min</option><option selected>30 min</option><option>1 hr</option></select></td><td><select class="sel" data-sla="P1 resolution" aria-label="P1 resolution target"><option>2 hrs</option><option selected>4 hrs</option><option>8 hrs</option></select></td><td>24 × 7</td></tr>
               <tr><td><span class="tag p2">P2 · High</span></td><td><select class="sel" data-sla="P2 response" aria-label="P2 response target"><option>30 min</option><option selected>1 hr</option><option>2 hrs</option></select></td><td><select class="sel" data-sla="P2 resolution" aria-label="P2 resolution target"><option>4 hrs</option><option selected>8 hrs</option><option>1 day</option></select></td><td>24 × 7</td></tr>
@@ -503,13 +504,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <div class="panel-head"><div><h3>Email Mailboxes</h3><p>Inbound and outbound mail by role. Connection is granted in Google — no passwords or tokens are stored in this page.</p></div><span class="badge">Email</span></div>
           <div class="table-wrap">
           <table aria-label="Mailbox roles">
-            <thead><tr><th>Role</th><th>Address</th><th>Provider</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th scope="col">Role</th><th scope="col">Address</th><th scope="col">Provider</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
             <tbody id="mailboxBody">
               <tr class="empty-row"><td colspan="5">Loading mailbox status…</td></tr>
             </tbody>
           </table>
           </div>
-          <p id="mailboxNote" style="color:#667085;font-size:13px;line-height:1.55;margin:12px 2px 0"></p>
+          <p id="mailboxNote" role="status" aria-live="polite" style="color:#667085;font-size:13px;line-height:1.55;margin:12px 2px 0"></p>
         </section>
       </div>
 
@@ -517,7 +518,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <div class="panel-head"><div><h3>Users &amp; Roles</h3><p>Who can administer NULL, work tickets, and approve changes.</p></div><span class="badge">Access</span></div>
         <div class="table-wrap">
         <table aria-label="Roles">
-          <thead><tr><th>Role</th><th>Scope</th><th>Permissions</th><th>Status</th></tr></thead>
+          <thead><tr><th scope="col">Role</th><th scope="col">Scope</th><th scope="col">Permissions</th><th scope="col">Status</th></tr></thead>
           <tbody>
             <tr><td><b>Administrator</b></td><td>Platform-wide</td><td>Full configuration, users, integrations</td><td><span class="tag ok">Active</span></td></tr>
             <tr><td><b>IT Operations</b></td><td>Endpoints · Patching · CMDB</td><td>Create, assign, resolve</td><td><span class="tag ok">Active</span></td></tr>
@@ -532,7 +533,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <div class="panel-head"><div><h3>Audit &amp; Logs</h3><p>Browser-session activity only. This list is not the server audit log and is not saved.</p></div><span class="badge">History</span></div>
         <div class="table-wrap">
         <table aria-label="Audit log">
-          <thead><tr><th>When</th><th>Actor</th><th>Event</th><th>Area</th></tr></thead>
+          <thead><tr><th scope="col">When</th><th scope="col">Actor</th><th scope="col">Event</th><th scope="col">Area</th></tr></thead>
           <tbody id="auditBody">
             <tr class="empty-row" id="auditEmpty"><td colspan="4">No configuration activity yet.</td></tr>
           </tbody>
@@ -595,6 +596,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       c.hidden=!hit; if(hit) visible++;
     });
     noMatch.classList.toggle('show', visible===0);
+    var nmLive=document.getElementById('noMatchLive');
+    if(nmLive) nmLive.textContent = visible===0 ? 'No settings area matches that search.' : '';
   }
   if(search) search.addEventListener('input',function(){ applyCardFilter(search.value); });
   document.addEventListener('null-shell:search', function (ev) {
@@ -635,6 +638,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var roles = (d && d.roles) || [];
       if(!roles.length){
         body.innerHTML = '<tr class="empty-row"><td colspan="5">No mailbox roles are configured for this organization.</td></tr>';
+        if(note) note.textContent = "No mailbox roles are configured for this organization.";
         return;
       }
       body.innerHTML = roles.map(function(r){
@@ -656,6 +660,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     }).catch(function(err){
       if(window.NULLTickets.markStale) window.NULLTickets.markStale('mailboxBody', false);
       body.innerHTML = '<tr class="empty-row"><td colspan="5">Could not load mailbox status: ' + escPs(window.NULLTickets.errMessage(err)) + '</td></tr>';
+      var mn = document.getElementById('mailboxNote');
+      if(mn) mn.textContent = "Mailbox status could not be loaded.";
     });
   }
   var apiBootTries = 0;
@@ -668,6 +674,8 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           apiRenderMailboxes();
         } else {
           var body = document.getElementById('mailboxBody');
+          var mn2 = document.getElementById('mailboxNote');
+          if(mn2) mn2.textContent = "The backend is not connected, so mailbox status is unavailable.";
           if(body) body.innerHTML = '<tr class="empty-row"><td colspan="5">The backend is not connected — mailbox status is unavailable. Connect to the live backend to see it.</td></tr>';
           if(st === 'down') window.NULLTickets.showApiBanner('down');
           if(st === 'signedout') window.NULLTickets.showApiBanner('signedout');

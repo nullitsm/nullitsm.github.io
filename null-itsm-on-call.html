@@ -197,11 +197,11 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   <div class="kpi-grid" id="kpiGrid"></div>
 
   <div class="tabs" role="tablist" aria-label="On-call sections">
-    <button type="button" class="tab active" data-tab="schedules" role="tab" aria-selected="true">Schedules</button>
-    <button type="button" class="tab" data-tab="current" role="tab" aria-selected="false">Who is on call now</button>
+    <button type="button" class="tab active" data-tab="schedules" role="tab" id="null-tab-schedules" aria-selected="true" aria-controls="panel-schedules">Schedules</button>
+    <button type="button" class="tab" data-tab="current" role="tab" id="null-tab-current" aria-selected="false" aria-controls="panel-current">Who is on call now</button>
   </div>
 
-  <section class="panel" id="panel-schedules">
+  <section class="panel" id="panel-schedules" role="tabpanel" aria-labelledby="null-tab-schedules">
     <header>
       <div>
         <p class="eyebrow">Rotations</p>
@@ -234,7 +234,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     <div class="body" id="scheduleDetailBody"></div>
   </section>
 
-  <section class="panel" id="panel-current" hidden>
+  <section class="panel" id="panel-current" hidden role="tabpanel" aria-labelledby="null-tab-current">
     <header>
       <div>
         <p class="eyebrow">Right now</p>
@@ -380,7 +380,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function emptyRow(text) { return '<div class="empty">' + esc(text) + "</div>"; }
   function tableHtml(headers, rowsHtml) {
     return '<table class="itsm"><thead><tr>' +
-      headers.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+      headers.map(function (h) { return "<th scope='col'>" + esc(h) + "</th>"; }).join("") +
       "</tr></thead><tbody>" + rowsHtml + "</tbody></table>";
   }
   function scheduleById(id) {

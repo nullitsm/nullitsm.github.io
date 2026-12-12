@@ -86,7 +86,7 @@ h1.headline{font-family:var(--serif);font-weight:700;font-size:44px;line-height:
 .okmsg.show{display:block}
 .note{margin:1rem 0 0;padding-top:.9rem;border-top:1px solid var(--line);font-size:.78rem;line-height:1.5;color:var(--ink-soft)}
 .notice{border:1px solid var(--line-dark);background:#efe9dc;border-radius:6px;padding:16px 18px;margin-bottom:18px}
-.notice h3{font-family:var(--serif);font-size:18px;margin:0 0 6px}
+.notice h2,.notice h3{font-family:var(--serif);font-size:18px;margin:0 0 6px}
 .notice p{margin:0 0 8px;font-size:14px;color:var(--ink-soft)}
 .notice p:last-child{margin-bottom:0}
 .kv{display:grid;grid-template-columns:180px 1fr;gap:6px 14px;font-size:14px;margin:0}
@@ -317,7 +317,7 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
     from the Organization Users, Endpoints, and Platform Settings pages.</p>
 
     <div class="notice" id="api-notice" hidden>
-      <h3>Setup needs the NULL backend</h3>
+      <h2>Setup needs the NULL backend</h2>
       <p id="api-notice-text">This page is served from the preview site, which has no
       backend yet, so setup cannot run here. Sign in with a real account from the
       local frontend (<span class="mono">http://127.0.0.1:8124</span>) after registering
@@ -569,20 +569,43 @@ html[data-theme="dark"] .hero img { filter: brightness(.92); }
   function patchStep(stepId, status, data) {
     if (S.busy) return;
     S.busy = true;
-    api.getClient().updateOnboarding(S.orgId, stepId, status, data).then(function (ob) {
+    /* Visible busy state: save, skip, and rail steps disable while
+       the save is in flight, and stay disabled until the refreshed
+       render replaces them. On failure they re-enable in place. */
+    var saveBtn = document.getElementById('step-save');
+    var skipBtn = document.getElementById('step-skip');
+    var clicked = status === 'skipped' ? skipBtn : saveBtn;
+    var clickedLabel = clicked ? clicked.textContent : '';
+    [saveBtn, skipBtn].forEach(function (b) { if (b) b.disabled = true; });
+    document.querySelectorAll('#rail [data-step]').forEach(function (b) { b.disabled = true; });
+    if (card) card.setAttribute('aria-busy', 'true');
+    if (clicked) clicked.textContent = status === 'skipped' ? 'Skipping…' : 'Saving…';
+    function settleBusy() {
       S.busy = false;
+      if (card) card.removeAttribute('aria-busy');
+    }
+    api.getClient().updateOnboarding(S.orgId, stepId, status, data).then(function (ob) {
       S.ob = ob;
       if (stepId === 'departments') S.pendingDepts = [];
       if (stepId === 'finish' && status === 'complete') {
+        settleBusy();
         wiz.hidden = true;
         donePanel.hidden = false;
         setTimeout(function () { window.location.replace('null-itsm-command-center.html'); }, 1500);
         return;
       }
       S.active = nextPending();
-      return refreshData().then(renderAll);
+      return refreshData().then(function () {
+        settleBusy();
+        renderAll();
+        var nextSave = document.getElementById('step-save');
+        if (nextSave) nextSave.focus();
+      });
     }).catch(function (e) {
-      S.busy = false;
+      settleBusy();
+      [saveBtn, skipBtn].forEach(function (b) { if (b) b.disabled = false; });
+      document.querySelectorAll('#rail [data-step]').forEach(function (b) { b.disabled = false; });
+      if (clicked) { clicked.textContent = clickedLabel; clicked.focus(); }
       showError((e && e.detail) || 'Could not save this step. Try again.');
     });
   }

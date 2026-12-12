@@ -187,7 +187,7 @@ table.itsm tbody tr.selected{background:var(--accent-soft)}
 /* ---------- detail drawer ---------- */
 .drawer{margin-top:12px;border:1px solid var(--border-strong);background:var(--surface-2);box-shadow:none}
 .drawer-in{padding:16px}
-.drawer h3{font-family:var(--font-display);font-size:16px;font-weight:700;margin:0}
+.drawer h2,.drawer h3{font-family:var(--font-display);font-size:16px;font-weight:700;margin:0}
 .kv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 18px;margin-top:12px}
 @media(min-width:768px){.kv{grid-template-columns:repeat(4,1fr)}}
 .kv .k{font-size:11px;letter-spacing:0;text-transform:uppercase;color:var(--dim);font-weight:600}
@@ -397,7 +397,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <div class="tabs" role="tablist" aria-label="CMDB views" id="tabs"></div>
 
       <!-- ============ TREE + TABLE ============ -->
-      <div class="cmdb-grid">
+      <div class="cmdb-grid" id="cmdbPanel" role="tabpanel">
         <aside class="panel tree" aria-label="CI classes">
           <p class="eyebrow" style="margin:0" id="treeAllLabel">All CIs (0)</p>
           <ul id="treeList"></ul>
@@ -415,7 +415,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             </table>
             <div class="empty" id="emptyState" hidden>No configuration items match this view. Clear the search or add one with <b>+ Add CI</b>.</div>
             <div class="pager">
-              <span id="showingLabel"></span>
+              <span id="showingLabel" role="status" aria-live="polite"></span>
               <span class="pages" id="pagerPages"></span>
             </div>
           </div>
@@ -426,7 +426,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
               <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
                 <div>
                   <p class="eyebrow" style="margin:0" id="dEyebrow">Configuration Item</p>
-                  <h3 id="dName">—</h3>
+                  <h2 id="dName">—</h2>
                 </div>
                 <button type="button" id="drawerClose" aria-label="Close detail" style="font-size:20px;line-height:1;padding:4px 8px">×</button>
               </div>
@@ -667,7 +667,7 @@ function renderTabs(){
       : t.key==="assets" ? 'CIs not classed as applications or devices'
       : t.key==="relationships" ? 'Links between CIs; the class filter does not apply here'
       : 'Count in the loaded register, before search';
-    html += '<button type="button" role="tab" class="tab" data-tab="'+t.key+'" aria-selected="'+(state.tab===t.key)+'" title="'+tabTitle+'">'+t.label+' <span class="cnt">('+n+')</span></button>';
+    html += '<button type="button" role="tab" class="tab" data-tab="'+t.key+'" id="null-tab-'+t.key+'" aria-controls="cmdbPanel" aria-selected="'+(state.tab===t.key)+'" title="'+tabTitle+'">'+t.label+' <span class="cnt">('+n+')</span></button>';
   });
   el.innerHTML = html;
   el.querySelectorAll('.tab').forEach(function(b){ b.addEventListener('click', function(){ state.tab=b.getAttribute('data-tab'); state.page=1; state.selected=null; render(); }); });

@@ -279,7 +279,7 @@ header.topbar .user-menu .signout-btn:hover{background:#f7f8fa}
 .gm-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #e2e5ea;font-size:13.5px}
 .gm-remove{margin-left:auto}
 #gDetail{margin-top:18px;background:var(--card);border:1px solid #e2e5ea;border-radius:12px;padding:18px 20px}
-#gDetail h3{font-family:var(--sans);font-size:16px;margin:0 0 6px}
+#gDetail h2,#gDetail h3{font-family:var(--sans);font-size:16px;margin:0 0 6px}
 #gDetail .a-grid{margin:8px 0 12px}
 #gdMembers{margin:6px 0 12px}
 #gdAddMember{height:32px;border:1px solid #e2e5ea;border-radius:6px;padding:0 8px;font:inherit;background:#fff}
@@ -467,7 +467,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <section class="table-card" aria-label="Assignment groups">
         <table>
           <thead><tr>
-            <th>Group</th><th>Manager</th><th>Categories</th><th>Status</th><th>Updated</th>
+            <th scope="col">Group</th><th scope="col">Manager</th><th scope="col">Categories</th><th scope="col">Status</th><th scope="col">Updated</th>
           </tr></thead>
           <tbody id="gBody"></tbody>
         </table>
@@ -479,7 +479,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
       <!-- Group detail -->
       <section id="gDetail" hidden>
-        <h3 id="gdName"></h3>
+        <h2 id="gdName"></h2>
         <p id="gdDesc" style="color:#667085;line-height:1.55"></p>
         <div class="a-grid">
           <div><b>Manager</b><div id="gdManager"></div></div>

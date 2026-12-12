@@ -386,7 +386,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
       <div class="tabs" role="tablist" aria-label="Change views" id="tabs"></div>
 
-      <div id="table-region"></div>
+      <div id="table-region" role="tabpanel"></div>
 
       <div class="tablefoot">
         <span id="showing"></span>
@@ -665,7 +665,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   function renderTabs(){
     document.getElementById("tabs").innerHTML = TABS.map(function(t){
       var n = tabCount(t.key);
-      return '<button type="button" role="tab" aria-selected="'+(activeTab===t.key)+'" class="tab'+(activeTab===t.key?' active':'')+'" data-tab="'+t.key+'">'+t.label+' ('+n+')</button>';
+      return '<button type="button" role="tab" aria-selected="'+(activeTab===t.key)+'" class="tab'+(activeTab===t.key?' active':'')+'" data-tab="'+t.key+'" id="null-tab-'+t.key+'" aria-controls="table-region">'+t.label+' ('+n+')</button>';
     }).join("");
   }
 

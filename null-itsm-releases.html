@@ -197,12 +197,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   <div class="kpi-grid" id="kpiGrid"></div>
 
   <div class="tabs" role="tablist" aria-label="Release sections">
-    <button type="button" class="tab active" data-tab="releases" role="tab" aria-selected="true">Releases</button>
-    <button type="button" class="tab" data-tab="flags" role="tab" aria-selected="false">Feature flags</button>
-    <button type="button" class="tab" data-tab="status" role="tab" aria-selected="false">Status page (internal)</button>
+    <button type="button" class="tab active" data-tab="releases" role="tab" id="null-tab-releases" aria-selected="true" aria-controls="panel-releases">Releases</button>
+    <button type="button" class="tab" data-tab="flags" role="tab" id="null-tab-flags" aria-selected="false" aria-controls="panel-flags">Feature flags</button>
+    <button type="button" class="tab" data-tab="status" role="tab" id="null-tab-status" aria-selected="false" aria-controls="panel-status">Status page (internal)</button>
   </div>
 
-  <section class="panel" id="panel-releases">
+  <section class="panel" id="panel-releases" role="tabpanel" aria-labelledby="null-tab-releases">
     <header>
       <div>
         <p class="eyebrow">Internal administration</p>
@@ -236,7 +236,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     <div class="body" id="releaseDetailBody"></div>
   </section>
 
-  <section class="panel" id="panel-flags" hidden>
+  <section class="panel" id="panel-flags" hidden role="tabpanel" aria-labelledby="null-tab-flags">
     <header>
       <div>
         <p class="eyebrow">Internal administration</p>
@@ -269,7 +269,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     <div class="body" id="flagDetailBody"></div>
   </section>
 
-  <section class="panel" id="panel-status" hidden>
+  <section class="panel" id="panel-status" hidden role="tabpanel" aria-labelledby="null-tab-status">
     <header>
       <div>
         <p class="eyebrow">Internal only</p>
@@ -411,7 +411,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function emptyRow(text) { return '<div class="empty">' + esc(text) + "</div>"; }
   function tableHtml(headers, rowsHtml) {
     return '<table class="itsm"><thead><tr>' +
-      headers.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+      headers.map(function (h) { return "<th scope='col'>" + esc(h) + "</th>"; }).join("") +
       "</tr></thead><tbody>" + rowsHtml + "</tbody></table>";
   }
   function releaseById(id) { return data.releases.filter(function (r) { return r.id === id; })[0] || null; }

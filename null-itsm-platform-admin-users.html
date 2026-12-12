@@ -546,13 +546,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   </div>
 
   <div class="tabs" role="tablist" aria-label="Platform admin sections">
-    <button type="button" class="tab active" data-tab="admins" role="tab" aria-selected="true">Platform Admins <span class="n" id="tabAdminsCount"></span></button>
-    <button type="button" class="tab" data-tab="roles" role="tab" aria-selected="false">Roles &amp; Permissions</button>
-    <button type="button" class="tab" data-tab="audit" role="tab" aria-selected="false">Audit History</button>
+    <button type="button" class="tab active" data-tab="admins" role="tab" id="null-tab-admins" aria-selected="true" aria-controls="tab-admins">Platform Admins <span class="n" id="tabAdminsCount"></span></button>
+    <button type="button" class="tab" data-tab="roles" role="tab" id="null-tab-roles" aria-selected="false" aria-controls="tab-roles">Roles &amp; Permissions</button>
+    <button type="button" class="tab" data-tab="audit" role="tab" id="null-tab-audit" aria-selected="false" aria-controls="tab-audit">Audit History</button>
   </div>
 
   <!-- ============ PLATFORM ADMINS TAB ============ -->
-  <div id="tab-admins" class="tab-panel">
+  <div id="tab-admins" class="tab-panel" role="tabpanel" aria-labelledby="null-tab-admins">
     <div class="u-kpis">
       <div class="u-kpi"><svg class="spark" width="72" height="26" viewBox="0 0 72 26" fill="none" aria-hidden="true"><polyline points="2,20 12,16 22,18 32,10 42,13 52,7 62,9 70,3" stroke="#3a5c45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="kl">Platform Admins</div><div class="kv" id="kpiAdmins">0</div><div class="kd">Internal NULL staff</div></div>
       <div class="u-kpi"><svg class="spark" width="72" height="26" viewBox="0 0 72 26" fill="none" aria-hidden="true"><polyline points="2,20 12,16 22,18 32,10 42,13 52,7 62,9 70,3" stroke="#3a5c45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="kl">Super Admins</div><div class="kv" id="kpiSuper">0</div><div class="kd">Highest platform access</div></div>
@@ -572,11 +572,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
             </div>
           </div>
           <table class="u-table" aria-label="Platform admins">
-            <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Platform Role(s)</th><th>MFA</th><th>Auth Status</th><th>Account Status</th><th>Last Login</th><th>Last Privileged Action</th><th></th></tr></thead>
+            <thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Email</th><th scope="col">Platform Role(s)</th><th scope="col">MFA</th><th scope="col">Auth Status</th><th scope="col">Account Status</th><th scope="col">Last Login</th><th scope="col">Last Privileged Action</th><th scope="col"></th></tr></thead>
             <tbody id="adminsBody"></tbody>
           </table>
           <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
-            <div class="u-showing" id="showing">No platform admins to show</div>
+            <div class="u-showing" id="showing" role="status" aria-live="polite">No platform admins to show</div>
             <div class="u-pager" id="pager"></div>
           </div>
           <div class="d-note">Platform admin accounts are stored in this browser only. Changes you make here (new platform admins, invites, role changes, suspensions, session revocations) are saved in this browser only — there is no server behind this static site.</div>
@@ -616,13 +616,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   </div>
 
   <!-- ============ ROLES TAB ============ -->
-  <div id="tab-roles" class="tab-panel" hidden>
+  <div id="tab-roles" class="tab-panel" hidden role="tabpanel" aria-labelledby="null-tab-roles">
     <section class="u-panel" aria-label="Platform roles">
       <div class="u-panel-head">
         <div><h2>Platform Roles (<span id="rolesCount">6</span>)</h2><p class="psub">Fixed platform roles defined by NULL. Least privilege applies — no role carries more than its job needs.</p></div>
       </div>
       <table class="u-table" aria-label="Platform roles">
-        <thead><tr><th>Role</th><th>Description</th><th>Scope</th><th>Access Level</th><th>Admins</th><th></th></tr></thead>
+        <thead><tr><th scope="col">Role</th><th scope="col">Description</th><th scope="col">Scope</th><th scope="col">Access Level</th><th scope="col">Admins</th><th scope="col"></th></tr></thead>
         <tbody id="rolesBody"></tbody>
       </table>
       <div class="d-note">Platform roles are defined by NULL and cannot be created from this UI.</div>
@@ -639,7 +639,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   </div>
 
   <!-- ============ AUDIT TAB ============ -->
-  <div id="tab-audit" class="tab-panel" hidden>
+  <div id="tab-audit" class="tab-panel" hidden role="tabpanel" aria-labelledby="null-tab-audit">
     <section class="u-panel" aria-label="Platform audit history">
       <div class="u-panel-head">
         <div><h2>Platform Audit History</h2><p class="psub">Privileged actions recorded on this page, newest first. Read-only here.</p></div>
@@ -855,14 +855,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           '<td data-label="Account Status">' + statusBadge(a.status) + '</td>' +
           '<td data-label="Last Login">' + esc(a.lastLogin || "—") + '</td>' +
           '<td data-label="Last Privileged Action">' + esc(a.lastAction || "—") + '</td>' +
-          '<td data-label=""><div class="u-rowmenu"><button type="button" class="mbtn" data-menu="' + idx + '" aria-label="Row actions for ' + esc(a.name) + '" aria-haspopup="true" aria-expanded="false">&#8943;</button>' +
-          '<div class="u-menu" data-menu-panel="' + idx + '" hidden>' +
-          '<button type="button" data-view="' + idx + '">View details</button>' +
-          '<button type="button" data-mfa="' + idx + '">Require MFA re-enrollment</button>' +
-          '<button type="button" data-revoke="' + idx + '">Revoke sessions</button>' +
+          '<td data-label=""><div class="u-rowmenu"><button type="button" class="mbtn" data-menu="' + idx + '" aria-label="Row actions for ' + esc(a.name) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-panel-' + idx + '">&#8943;</button>' +
+          '<div class="u-menu" id="menu-panel-' + idx + '" role="menu" aria-label="Row actions for ' + esc(a.name) + '" data-menu-panel="' + idx + '" hidden>' +
+          '<button type="button" role="menuitem" tabindex="-1" data-view="' + idx + '">View details</button>' +
+          '<button type="button" role="menuitem" tabindex="-1" data-mfa="' + idx + '">Require MFA re-enrollment</button>' +
+          '<button type="button" role="menuitem" tabindex="-1" data-revoke="' + idx + '">Revoke sessions</button>' +
           (a.status === "Active"
-            ? '<button type="button" data-suspend="' + idx + '">Suspend</button><button type="button" data-deactivate="' + idx + '" class="danger">Deactivate</button>'
-            : '<button type="button" data-reactivate="' + idx + '">Reactivate</button>') +
+            ? '<button type="button" role="menuitem" tabindex="-1" data-suspend="' + idx + '">Suspend</button><button type="button" role="menuitem" tabindex="-1" data-deactivate="' + idx + '" class="danger">Deactivate</button>'
+            : '<button type="button" role="menuitem" tabindex="-1" data-reactivate="' + idx + '">Reactivate</button>') +
           '</div></div></td></tr>';
       }).join("");
     }
@@ -931,7 +931,10 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     panel.style.top = top + "px";
     panel.style.left = Math.max(8, r.right - w) + "px";
   }
-  function closeMenus(){
+  var menuTrigger = null;
+  var menuOpenedAt = 0;
+  function closeMenus(restoreFocus){
+    var wasOpen = !!document.querySelector(".u-menu:not([hidden])");
     document.querySelectorAll("[data-menu],[data-rolemenu]").forEach(function(b){
       b.setAttribute("aria-expanded", "false");
     });
@@ -939,13 +942,46 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       m.hidden = true;
       m.style.position = ""; m.style.top = ""; m.style.left = ""; m.style.right = ""; m.style.zIndex = "";
     });
+    if (restoreFocus && wasOpen && menuTrigger && document.contains(menuTrigger)) menuTrigger.focus();
+    if (!restoreFocus) menuTrigger = null;
   }
+  function openMenu(btn, panel){
+    var wasHidden = panel.hidden;
+    closeMenus();
+    panel.hidden = !wasHidden;
+    btn.setAttribute("aria-expanded", String(!panel.hidden));
+    if (!panel.hidden) {
+      menuTrigger = btn;
+      menuOpenedAt = Date.now();
+      placeMenu(btn, panel);
+      var first = panel.querySelector('[role="menuitem"]');
+      if (first) first.focus();
+    }
+  }
+  document.addEventListener("keydown", function(e){
+    var item = e.target && e.target.closest ? e.target.closest('.u-menu [role="menuitem"]') : null;
+    if (!item) return;
+    var items = Array.prototype.slice.call(item.closest(".u-menu").querySelectorAll('[role="menuitem"]'));
+    var idx = items.indexOf(item);
+    if (e.key === "ArrowDown") { e.preventDefault(); items[(idx + 1) % items.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
+    else if (e.key === "Home") { e.preventDefault(); items[0].focus(); }
+    else if (e.key === "End") { e.preventDefault(); items[items.length - 1].focus(); }
+    else if (e.key === "Tab") { closeMenus(); }
+  });
   document.addEventListener("click", function(e){
     if(!e.target.closest(".u-rowmenu")) closeMenus();
   });
-  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeMenus(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeMenus(true); });
   /* A fixed menu would float if the page or a table scrolls under it. */
-  document.addEventListener("scroll", function(){ closeMenus(); }, true);
+  document.addEventListener("scroll", function(){
+    /* Focusing the first menu item can scroll the page; that scroll
+       must not close the menu it just opened. */
+    if (Date.now() - menuOpenedAt < 500 &&
+        document.activeElement && document.activeElement.closest &&
+        document.activeElement.closest(".u-menu")) return;
+    closeMenus();
+  }, true);
   window.addEventListener("resize", function(){ closeMenus(); });
 
   function setStatus(idx, status, verb){
@@ -983,11 +1019,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       b.addEventListener("click", function(e){
         e.stopPropagation();
         var panel = document.querySelector('[data-menu-panel="' + b.getAttribute("data-menu") + '"]');
-        var wasHidden = panel.hidden;
-        closeMenus();
-        panel.hidden = !wasHidden;
-        b.setAttribute("aria-expanded", String(!panel.hidden));
-        if (!panel.hidden) placeMenu(b, panel);
+        openMenu(b, panel);
       });
     });
     document.querySelectorAll("#adminsBody [data-view]").forEach(function(b){
@@ -1120,19 +1152,15 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         '<td data-label="Scope">' + esc(r.scope) + '</td>' +
         '<td data-label="Access Level">' + access + '</td>' +
         '<td data-label="Admins">' + roleAdminCount(r.name) + '</td>' +
-        '<td data-label=""><div class="u-rowmenu"><button type="button" class="mbtn" data-rolemenu="' + i + '" aria-label="Role actions for ' + esc(r.name) + '" aria-haspopup="true" aria-expanded="false">&#8943;</button>' +
-        '<div class="u-menu" data-rolepanel="' + i + '" hidden><button type="button" data-role-config="' + i + '">Configure permissions</button></div></div></td></tr>';
+        '<td data-label=""><div class="u-rowmenu"><button type="button" class="mbtn" data-rolemenu="' + i + '" aria-label="Role actions for ' + esc(r.name) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="role-panel-' + i + '">&#8943;</button>' +
+        '<div class="u-menu" id="role-panel-' + i + '" role="menu" aria-label="Role actions for ' + esc(r.name) + '" data-rolepanel="' + i + '" hidden><button type="button" role="menuitem" tabindex="-1" data-role-config="' + i + '">Configure permissions</button></div></div></td></tr>';
     }).join("");
     $("rolesCount").textContent = roles.length;
     document.querySelectorAll("[data-rolemenu]").forEach(function(b){
       b.addEventListener("click", function(e){
         e.stopPropagation();
         var panel = document.querySelector('[data-rolepanel="' + b.getAttribute("data-rolemenu") + '"]');
-        var wasHidden = panel.hidden;
-        closeMenus();
-        panel.hidden = !wasHidden;
-        b.setAttribute("aria-expanded", String(!panel.hidden));
-        if (!panel.hidden) placeMenu(b, panel);
+        openMenu(b, panel);
       });
     });
     document.querySelectorAll("[data-role-config]").forEach(function(b){

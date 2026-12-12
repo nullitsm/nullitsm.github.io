@@ -322,7 +322,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function emptyRow(text) { return '<div class="empty">' + esc(text) + "</div>"; }
   function tableHtml(headers, rowsHtml) {
     return '<table class="itsm"><thead><tr>' +
-      headers.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+      headers.map(function (h) { return "<th scope='col'>" + esc(h) + "</th>"; }).join("") +
       "</tr></thead><tbody>" + rowsHtml + "</tbody></table>";
   }
   function people() {

@@ -156,7 +156,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
   @media(max-width:960px){.panels{grid-template-columns:1fr}}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:none;overflow:hidden}
   .panel-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;align-items:start;justify-content:space-between;gap:12px}
-  .panel-head h3{font-family:var(--sans);margin:0;font-size:15px;font-weight:700}
+  .panel-head h2,.panel-head h3{font-family:var(--sans);margin:0;font-size:15px;font-weight:700}
   .panel-head p{margin:4px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45}
   .badge{flex:none;font-size:11px;font-weight:700;letter-spacing:0;text-transform:uppercase;background:var(--purple-soft);color:var(--purple-ink);border-radius:999px;padding:6px 10px}
   table{width:100%;border-collapse:collapse;font-size:13px}
@@ -265,7 +265,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
   @media(max-width:1180px){.montage-grid{grid-template-columns:1fr 1fr}}
   @media(max-width:640px){.montage-grid{grid-template-columns:1fr}}
   .montage-grid .panel-head{padding:14px 16px 0}
-  .montage-grid .panel-head h3{font-size:15px}
+  .montage-grid .panel-head h2,.montage-grid .panel-head h3{font-size:15px}
   .montage-grid .panel-head p{font-size:12px;color:var(--muted);margin-top:3px}
   .assets-table th,.assets-table td{padding:6px 10px}
   .assets-table th{font-size:12px;letter-spacing:0}
@@ -425,7 +425,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <h1 class="title">Vulnerabilities</h1>
         <p class="subtitle">Identify, prioritize, and remediate security vulnerabilities across your environment.</p>
         <div class="head-meta">
-          <span class="pill" id="openFindingsPill">0 open findings</span>
+          <span class="pill" id="openFindingsPill">Loading findings…</span>
           <span class="pill">NULL ITSM &middot; V1.0</span>
         </div>
       </section>
@@ -438,7 +438,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
       <div class="montage-grid">
         <section class="panel" aria-label="Vulnerability trend">
-          <div class="panel-head"><div><h3>Vulnerability Trend</h3><p>Last 30 Days &middot; open findings</p></div><span class="badge">30 days</span></div>
+          <div class="panel-head"><div><h2>Vulnerability Trend</h2><p>Last 30 Days &middot; open findings</p></div><span class="badge">30 days</span></div>
           <div class="chart-pad"><p style="margin:0;padding:18px 4px;font-size:13px;color:var(--muted)">No trend data yet — no findings recorded in the last 30 days.</p></div>
         </section>
 
@@ -451,7 +451,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
           <div class="panel-head"><div><h3>Top Affected Assets</h3><p>Assets with the most open findings</p></div><a class="link" href="#all-findings">View All &rarr;</a></div>
           <div class="table-wrap" style="overflow-x:auto">
           <table class="assets-table" aria-label="Top affected assets">
-            <thead><tr><th>Asset</th><th>Vulnerabilities</th><th>Severity</th></tr></thead>
+            <thead><tr><th scope="col">Asset</th><th scope="col">Vulnerabilities</th><th scope="col">Severity</th></tr></thead>
             <tbody>
               <tr><td colspan="3" style="color:var(--muted)">No assets with open findings yet.</td></tr>
             </tbody>
@@ -482,14 +482,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <button type="button" class="filter-btn" data-sev="High">High &middot; 0</button>
         <button type="button" class="filter-btn" data-sev="Medium">Medium &middot; 0</button>
         <button type="button" class="filter-btn" data-sev="Low">Low &middot; 0</button>
-        <span class="count-note" id="countNote">Showing 0 of 0 findings</span>
+        <span class="count-note" id="countNote" role="status" aria-live="polite">Loading findings…</span>
       </div>
 
       <section class="panel full" style="margin-top:12px">
         <div class="panel-head"><div><h3>Vulnerabilities</h3><p>No findings recorded yet.</p></div><span class="badge">0 open</span></div>
         <div class="table-wrap" style="overflow-x:auto">
         <table class="vuln-table" aria-label="Vulnerability findings">
-          <thead><tr><th>CVE ID</th><th>Title</th><th>Severity</th><th>CVSS</th><th>EPSS score</th><th>EPSS %</th><th>Affected endpoints</th><th>Status</th><th>Age</th><th></th></tr></thead>
+          <thead><tr><th scope="col">CVE ID</th><th scope="col">Title</th><th scope="col">Severity</th><th scope="col">CVSS</th><th scope="col">EPSS score</th><th scope="col">EPSS %</th><th scope="col">Affected endpoints</th><th scope="col">Status</th><th scope="col">Age</th><th scope="col"></th></tr></thead>
           <tbody id="vulnBody">
 </tbody>
         </table>
@@ -501,7 +501,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <div class="panel-head"><div><h3>Recently closed</h3><p>Mitigated and patched findings.</p></div><span class="badge">Closed</span></div>
         <div class="table-wrap" style="overflow-x:auto">
         <table aria-label="Recently closed findings">
-          <thead><tr><th>CVE ID</th><th>Title</th><th>Severity</th><th>CVSS</th><th>EPSS score</th><th>EPSS %</th><th>Affected endpoints</th><th>Status</th><th>Age</th></tr></thead>
+          <thead><tr><th scope="col">CVE ID</th><th scope="col">Title</th><th scope="col">Severity</th><th scope="col">CVSS</th><th scope="col">EPSS score</th><th scope="col">EPSS %</th><th scope="col">Affected endpoints</th><th scope="col">Status</th><th scope="col">Age</th></tr></thead>
           <tbody>
             <tr><td colspan="9" style="color:var(--muted)">No closed findings yet.</td></tr>
           </tbody>
@@ -516,7 +516,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <button type="button" class="btn-primary" id="addEngineBtn">Add engine</button></div>
         <div class="table-wrap" style="overflow-x:auto">
           <table aria-label="Scan engines">
-            <thead><tr><th>Engine</th><th>Type</th><th>Host</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th scope="col">Engine</th><th scope="col">Type</th><th scope="col">Host</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
             <tbody id="engineBody"><tr><td colspan="5">Loading&hellip;</td></tr></tbody>
           </table>
         </div>
@@ -528,7 +528,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <button type="button" class="btn-primary" id="runScanBtn">Run vulnerability scan</button></div>
         <div class="table-wrap" style="overflow-x:auto">
           <table aria-label="Vulnerability scans">
-            <thead><tr><th>Name</th><th>Target</th><th>Engine</th><th>Status</th><th>Results</th><th>Started</th></tr></thead>
+            <thead><tr><th scope="col">Name</th><th scope="col">Target</th><th scope="col">Engine</th><th scope="col">Status</th><th scope="col">Results</th><th scope="col">Started</th></tr></thead>
             <tbody id="vulnScanBody"><tr><td colspan="6">Loading&hellip;</td></tr></tbody>
           </table>
         </div>
@@ -541,7 +541,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <div class="p2-grid" id="kevBuckets" role="group" aria-label="Filter KEV findings by due-date bucket"></div>
         <div class="table-wrap" style="overflow-x:auto">
         <table aria-label="KEV findings by due date">
-          <thead><tr><th>CVE ID</th><th>Due date</th><th>Days left</th><th>Severity</th><th>CVSS</th><th>EPSS</th><th>Affected endpoint</th><th>Status</th></tr></thead>
+          <thead><tr><th scope="col">CVE ID</th><th scope="col">Due date</th><th scope="col">Days left</th><th scope="col">Severity</th><th scope="col">CVSS</th><th scope="col">EPSS</th><th scope="col">Affected endpoint</th><th scope="col">Status</th></tr></thead>
           <tbody id="kevBody"><tr><td colspan="8" style="color:var(--muted)">Loading&hellip;</td></tr></tbody>
         </table>
         </div>
@@ -566,7 +566,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </div>
         <div class="table-wrap" style="overflow-x:auto">
         <table aria-label="CVE catalog">
-          <thead><tr><th>CVE ID</th><th>Severity</th><th>CVSS</th><th>EPSS score</th><th>EPSS percentile</th><th>KEV</th><th>KEV due</th></tr></thead>
+          <thead><tr><th scope="col">CVE ID</th><th scope="col">Severity</th><th scope="col">CVSS</th><th scope="col">EPSS score</th><th scope="col">EPSS percentile</th><th scope="col">KEV</th><th scope="col">KEV due</th></tr></thead>
           <tbody id="cveBody"><tr><td colspan="7" style="color:var(--muted)">Loading&hellip;</td></tr></tbody>
         </table>
         </div>
@@ -600,7 +600,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </div>
         <div class="table-wrap" style="overflow-x:auto">
         <table aria-label="Vulnerability exceptions">
-          <thead><tr><th>CVE</th><th>Reason</th><th>Status</th><th>Expires</th><th>Requested</th><th>Decided</th><th>Actions</th></tr></thead>
+          <thead><tr><th scope="col">CVE</th><th scope="col">Reason</th><th scope="col">Status</th><th scope="col">Expires</th><th scope="col">Requested</th><th scope="col">Decided</th><th scope="col">Actions</th></tr></thead>
           <tbody id="excBody"><tr><td colspan="7" style="color:var(--muted)">Loading&hellip;</td></tr></tbody>
         </table>
         </div>
@@ -613,14 +613,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <div class="p2-warn" id="mcWarn" hidden></div>
         <div class="table-wrap" style="overflow-x:auto">
         <table aria-label="Misconfiguration findings">
-          <thead><tr><th>Check</th><th>Title</th><th>Severity</th><th>Evidence</th><th>Status</th><th>Endpoint</th><th>Enforcement</th><th>Actions</th></tr></thead>
+          <thead><tr><th scope="col">Check</th><th scope="col">Title</th><th scope="col">Severity</th><th scope="col">Evidence</th><th scope="col">Status</th><th scope="col">Endpoint</th><th scope="col">Enforcement</th><th scope="col">Actions</th></tr></thead>
           <tbody id="mcBody"><tr><td colspan="8" style="color:var(--muted)">Loading&hellip;</td></tr></tbody>
         </table>
         </div>
         <p class="p2-sub" id="mcScansHead"><b>Misconfiguration scans</b></p>
         <div class="table-wrap" style="overflow-x:auto">
         <table aria-label="Misconfiguration scans">
-          <thead><tr><th>Endpoint</th><th>Status</th><th>Checks run</th><th>Results</th><th>Scanned</th><th>Note</th></tr></thead>
+          <thead><tr><th scope="col">Endpoint</th><th scope="col">Status</th><th scope="col">Checks run</th><th scope="col">Results</th><th scope="col">Scanned</th><th scope="col">Note</th></tr></thead>
           <tbody id="mcScanBody"><tr><td colspan="6" style="color:var(--muted)">Loading&hellip;</td></tr></tbody>
         </table>
         </div>
@@ -637,14 +637,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </div>
         <div class="table-wrap" style="overflow-x:auto">
         <table aria-label="End-of-life findings">
-          <thead><tr><th>Endpoint</th><th>Installed</th><th>Version</th><th>Product</th><th>EOL date</th><th>Days past EOL</th><th>Severity</th><th>Replacement</th><th>Note</th></tr></thead>
+          <thead><tr><th scope="col">Endpoint</th><th scope="col">Installed</th><th scope="col">Version</th><th scope="col">Product</th><th scope="col">EOL date</th><th scope="col">Days past EOL</th><th scope="col">Severity</th><th scope="col">Replacement</th><th scope="col">Note</th></tr></thead>
           <tbody id="eolBody"><tr><td colspan="9" style="color:var(--muted)">Loading&hellip;</td></tr></tbody>
         </table>
         </div>
         <p class="p2-sub"><b>EOL catalog</b> <span style="color:var(--muted)">— products the backend checks inventory against.</span></p>
         <div class="table-wrap" style="overflow-x:auto">
         <table aria-label="End-of-life catalog">
-          <thead><tr><th>Product</th><th>Vendor</th><th>Kind</th><th>EOL date</th><th>Severity</th><th>Replacement</th><th>Source</th></tr></thead>
+          <thead><tr><th scope="col">Product</th><th scope="col">Vendor</th><th scope="col">Kind</th><th scope="col">EOL date</th><th scope="col">Severity</th><th scope="col">Replacement</th><th scope="col">Source</th></tr></thead>
           <tbody id="eolCatalogBody"><tr><td colspan="7" style="color:var(--muted)">Loading&hellip;</td></tr></tbody>
         </table>
         </div>
@@ -686,8 +686,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       var hit=(currentSev==='All'||sev===currentSev) && (!q || r.textContent.toLowerCase().indexOf(q)>-1);
       r.style.display=hit?'':'none'; if(hit) visible++;
     });
-    note.textContent='Showing '+visible+' of '+rows.length+' findings';
-    empty.classList.toggle('show', visible===0);
+    if(window.__vulnFindingsLoaded){ note.textContent='Showing '+visible+' of '+rows.length+' findings'; empty.classList.toggle('show', visible===0); }
   }
   function setSev(sev){
     currentSev=sev;
@@ -705,7 +704,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     var counts={All:total,Critical:sevCount('Critical'),High:sevCount('High'),Medium:sevCount('Medium'),Low:sevCount('Low')};
     [['kpiTotal','All'],['kpiCrit','Critical'],['kpiHigh','High'],['kpiMed','Medium'],['kpiLow','Low']].forEach(function(p){ var el=document.getElementById(p[0]); if(el) el.textContent=counts[p[1]]; });
     document.querySelectorAll('.filter-btn').forEach(function(b){ var sev=b.getAttribute('data-sev'); b.textContent=sev+' \u00b7 '+counts[sev]; });
-    var pill=document.getElementById('openFindingsPill'); if(pill) pill.textContent=total+' open findings';
+    var pill=document.getElementById('openFindingsPill'); if(pill && window.__vulnFindingsLoaded) pill.textContent=total+' open findings';
   }
   updateCounts();
   applyFilter();
@@ -1000,6 +999,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       '<td class="nowrap"><button type="button" class="rowaction" data-open="'+esc(f.id)+'">Open</button></td></tr>';
   }
   function renderFindings(){
+    window.__vulnFindingsLoaded = true;
     var body = document.getElementById('vulnBody');
     if (!body) return;
     var open = openFindings();
@@ -1747,6 +1747,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       if (seq === refreshSeq && window.NULLTickets && window.NULLTickets.markStale) {
         window.NULLTickets.markStale('vulnBody', 'stale');
       }
+      if (!window.__vulnFindingsLoaded) {
+        var cn = document.getElementById('countNote');
+        if (cn) cn.textContent = 'Findings could not be loaded';
+        var op = document.getElementById('openFindingsPill');
+        if (op) op.textContent = 'Findings unavailable';
+      }
       toast(E.errMessage(err));
     });
   }
@@ -1770,6 +1776,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       // empty EOL summary: renderEol() reads a null summary as a failed
       // load, but in demo mode nothing failed, there is simply no data.
       eolSummary = {total_findings: 0, endpoints_scanned: 0, endpoints_with_findings: 0, findings_by_severity: {}, endpoints: []};
+      window.__vulnFindingsLoaded = true;
+      var cn2 = document.getElementById('countNote');
+      if (cn2) cn2.textContent = 'Showing 0 of 0 findings';
+      var op2 = document.getElementById('openFindingsPill');
+      if (op2) op2.textContent = '0 open findings';
       renderEngines(); renderScans(); renderKev(); renderCves(); renderExceptions(); renderMisconfig(); renderEol();
       return;
     }

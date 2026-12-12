@@ -184,7 +184,8 @@
   .field input,.field select,.field textarea{width:100%;border:1px solid var(--line2);border-radius:6px;background:#fff;padding:6px 10px;font-family:var(--sans);font-size:14px;color:var(--ink)}
   .field textarea{min-height:74px;resize:vertical}
   .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .modal .m-actions{display:flex;gap:10px;margin-top:18px}
+  .modal .form-err{font-size:12.5px;font-weight:500;color:var(--red);margin:6px 0 0}
+  .m-actions{display:flex;gap:10px;margin-top:18px}
   .modal .m-actions button{flex:1;padding:0 14px}
   .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,80px);background:var(--ink);color:#f4eee0;padding:11px 20px;border-radius:6px;font-size:13.5px;font-weight:500;z-index:80;transition:transform .25s;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:92vw;text-align:center}
   .toast.show{transform:translate(-50%,0)}
@@ -390,7 +391,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       </div>
 
       <!-- Tabs -->
-      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="tabs" role="tablist" id="tabs" aria-label="Ticket views"></div>
 
       <!-- Filters -->
       <div class="filters">
@@ -418,11 +419,11 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       </div>
 
       <!-- Table -->
-      <section class="table-card" aria-label="Tickets list">
+      <section class="table-card" id="ticketsPanel" role="tabpanel" aria-label="Tickets list">
         <table>
           <thead><tr>
-            <th style="width:34px"><span class="sr" style="position:absolute;left:-9999px">Select</span></th>
-            <th>#</th><th>Title</th><th>Category</th><th>Priority</th><th>SLA</th><th>Assignee</th><th>Updated</th>
+            <th scope="col" style="width:34px"><span class="sr" style="position:absolute;left:-9999px">Select</span></th>
+            <th scope="col">#</th><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Priority</th><th scope="col">SLA</th><th scope="col">Assignee</th><th scope="col">Updated</th>
           </tr></thead>
           <tbody id="tbody"></tbody>
         </table>
@@ -446,7 +447,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   <form class="modal" id="newForm" role="dialog" aria-modal="true" aria-labelledby="newTicketTitle">
     <h2 id="newTicketTitle">New Ticket</h2>
     <p class="msub">Log an incident, request, or service task. It appears in the list straight away.</p>
-    <div class="field"><label for="fTitle">Title</label><input id="fTitle" required maxlength="90" placeholder="e.g. Laptop not connecting to VPN"></div>
+    <div class="field"><label for="fTitle">Title</label><input id="fTitle" required maxlength="90" placeholder="e.g. Laptop not connecting to VPN"><p class="form-err" role="alert" id="newTicketError" hidden></p></div>
     <div class="form-row">
       <div class="field"><label for="fType">Type</label><select id="fType"><option value="INC">Incident</option><option value="REQ">Request</option><option value="CHG">Change</option></select></div>
       <div class="field"><label for="fCategory">Category</label><select id="fCategory"><option>Network</option><option>Software</option><option>Access</option><option>Hardware</option><option>Change</option><option>Security</option></select></div>
@@ -463,7 +464,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   </form>
 </div>
 
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
@@ -566,7 +567,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   }
   function renderTabs(){
     $("tabs").innerHTML = TABS.map(function(tb){
-      return '<button class="tab'+(tb.danger?" danger":"")+(state.tab===tb.key?" active":"")+'" role="tab" aria-selected="'+(state.tab===tb.key)+'" data-tab="'+tb.key+'"'+(tb.title?' title="'+tb.title+'"':'')+(tb.disabled?' disabled aria-disabled="true"':'')+'>'+tb.label+' <span class="n">('+tabCount(tb.key)+')</span></button>';
+      return '<button class="tab'+(tb.danger?" danger":"")+(state.tab===tb.key?" active":"")+'" role="tab" aria-selected="'+(state.tab===tb.key)+'" data-tab="'+tb.key+'" id="null-tab-'+tb.key+'" aria-controls="ticketsPanel"'+(tb.title?' title="'+tb.title+'"':'')+(tb.disabled?' disabled aria-disabled="true"':'')+'>'+tb.label+' <span class="n">('+tabCount(tb.key)+')</span></button>';
     }).join("");
     Array.prototype.forEach.call($("tabs").querySelectorAll("[data-tab]"), function(b){
       b.addEventListener("click", function(){ state.tab=b.getAttribute("data-tab"); state.page=1; render(); });
@@ -770,12 +771,13 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   });
 
   /* New ticket */
-  $("newTicketBtn").addEventListener("click", function(){ $("modalWrap").classList.add("open"); $("fTitle").focus(); });
+  $("newTicketBtn").addEventListener("click", function(){ var e=$("newTicketError"); if(e){e.hidden=true;e.textContent="";} $("fTitle").removeAttribute("aria-invalid"); $("modalWrap").classList.add("open"); $("fTitle").focus(); });
   $("cancelNew").addEventListener("click", function(){ $("modalWrap").classList.remove("open"); });
   $("modalWrap").addEventListener("click", function(e){ if(e.target===$("modalWrap")) $("modalWrap").classList.remove("open"); });
   $("newForm").addEventListener("submit", function(e){
     e.preventDefault();
     if(apiMode){ apiCreateTicket(e); return; }
+    if(!$("fTitle").value.trim()){ var e1=$("newTicketError"); e1.textContent="Give the ticket a title."; e1.hidden=false; $("fTitle").setAttribute("aria-invalid","true"); $("fTitle").setAttribute("aria-describedby","newTicketError"); $("fTitle").focus(); return; }
     seq++;
     var t={
       id: $("fType").value+"-"+seq,
@@ -788,7 +790,6 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       desc: $("fDesc").value.trim() || "No description provided.",
       activity:[["Ticket created","J. McQuiller","Just now"]]
     };
-    if(!t.title) return;
     tickets.unshift(t);
     save();
     state.tab="all"; state.page=1;
@@ -827,7 +828,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
   var apiCtx = null, apiMyId = null, apiLoading = false;
   function apiCreateTicket(e){
     var title = $("fTitle").value.trim();
-    if(!title) return;
+    if(!title){ var e2=$("newTicketError"); e2.textContent="Give the ticket a title."; e2.hidden=false; $("fTitle").setAttribute("aria-invalid","true"); $("fTitle").setAttribute("aria-describedby","newTicketError"); $("fTitle").focus(); return; }
     var btn = e.target.querySelector('button[type="submit"]');
     if(btn) btn.disabled = true;
     var body = {
@@ -845,7 +846,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       toast(t.number + " created — in the central queue.");
       window.location.href = "null-itsm-ticket-detail.html?id=" + encodeURIComponent(t.id);
     }).catch(function(err){
-      toast("Could not create the ticket: " + window.NULLTickets.errMessage(err));
+      var e3=$("newTicketError"); e3.textContent="Could not create the ticket: " + window.NULLTickets.errMessage(err); e3.hidden=false;
       if(btn) btn.disabled = false;
     });
   }

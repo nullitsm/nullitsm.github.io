@@ -156,7 +156,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   @media(max-width:960px){.panels{grid-template-columns:1fr}}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);overflow:hidden}
   .panel-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;align-items:start;justify-content:space-between;gap:12px}
-  .panel-head h3{font-family:var(--sans);margin:0;font-size:15px;font-weight:700}
+  .panel-head h2,.panel-head h3{font-family:var(--sans);margin:0;font-size:15px;font-weight:700}
   .panel-head p{margin:4px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45}
   .badge{flex:none;font-size:11px;font-weight:700;letter-spacing:0;text-transform:uppercase;background:var(--purple-soft);color:var(--purple-ink);border-radius:999px;padding:6px 10px}
   table{width:100%;border-collapse:collapse;font-size:13px}
@@ -608,7 +608,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
 
       <section class="panel table-panel" id="tenants">
         <div class="panel-head">
-          <div><h3>Tenants (<span id="tenantsCount">0</span>)</h3><p>Customer organizations on the NULL platform. Select a row for full details.</p></div>
+          <div><h2>Tenants (<span id="tenantsCount">0</span>)</h2><p>Customer organizations on the NULL platform. Select a row for full details.</p></div>
           <div class="table-tools">
             <label class="mini-search"><span aria-hidden="true">&#8981;</span><input id="tenantSearch" type="search" placeholder="Search organization or slug&hellip;" aria-label="Search tenants by organization or slug" /></label>
             <select class="sel" id="statusFilter" aria-label="Filter by status">
@@ -627,7 +627,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </div>
         <div class="table-wrap">
         <table aria-label="Tenants">
-          <thead><tr><th>Organization</th><th id="thContact">Primary Contact</th><th>Plan / Subscription</th><th>Seats</th><th id="thHealth">Health</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
+          <thead><tr><th scope="col">Organization</th><th scope="col" id="thContact">Primary Contact</th><th scope="col">Plan / Subscription</th><th scope="col">Seats</th><th scope="col" id="thHealth">Health</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Action</th></tr></thead>
           <tbody id="tenantBody">
             <tr class="empty-row" id="noRows" style="display:none"><td colspan="8">No tenants match that filter &mdash; try a different status or clear the search.</td></tr>
           </tbody>

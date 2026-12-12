@@ -249,7 +249,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   @media(max-width:700px){.charts{grid-template-columns:1fr}}
   .card{background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);overflow:hidden}
   .card-head{padding:16px 18px 8px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .card-head h3{font-family:var(--sans);margin:0;font-size:19px;font-weight:700}
+  .card-head h2,.card-head h3{font-family:var(--sans);margin:0;font-size:19px;font-weight:700}
   .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);font-weight:600}
   .legend i{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:6px}
   .chart-body{padding:6px 12px 12px}
@@ -478,7 +478,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <!-- Charts + Quick Actions -->
       <div class="charts">
         <section class="card" aria-label="Problem trend">
-          <div class="card-head"><h3>Problems Opened vs Resolved</h3>
+          <div class="card-head"><h2>Problems Opened vs Resolved</h2>
             <span class="legend"><span><i style="background:#4a7256"></i>Opened</span><span><i style="background:#97ba9c"></i>Resolved</span></span>
           </div>
           <div class="chart-body">
@@ -538,7 +538,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </div>
         <div class="table-wrap">
         <table aria-label="Problems">
-          <thead><tr><th>ID</th><th>Title</th><th>Priority</th><th>Status</th><th>Related Incidents</th><th>Assigned</th><th>Opened</th></tr></thead>
+          <thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Related Incidents</th><th scope="col">Assigned</th><th scope="col">Opened</th></tr></thead>
           <tbody id="probBody">
             <tr class="empty-row" id="noRows" style="display:none"><td colspan="7">No problems to show &mdash; no records yet, or nothing matches the current filter.</td></tr>
           </tbody>
@@ -555,7 +555,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </div>
         <div class="table-wrap">
         <table aria-label="Known errors">
-          <thead><tr><th>ID</th><th>Known Error</th><th>Workaround</th><th>Related Problem</th></tr></thead>
+          <thead><tr><th scope="col">ID</th><th scope="col">Known Error</th><th scope="col">Workaround</th><th scope="col">Related Problem</th></tr></thead>
           <tbody id="keBody">
           </tbody>
         </table>

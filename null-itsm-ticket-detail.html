@@ -492,17 +492,17 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     <div class="d-menu" id="updateMenu" hidden></div>
   </div>
 
-  <div class="tabs" id="dTabs" role="tablist">
-    <button type="button" role="tab" class="tab active" data-tab="details" aria-selected="true">Details</button>
-    <button type="button" role="tab" class="tab" data-tab="activity" aria-selected="false">Activity (<span id="cActivity">0</span>)</button>
-    <button type="button" role="tab" class="tab" data-tab="attachments" aria-selected="false">Attachments (<span id="cAttach">0</span>)</button>
-    <button type="button" role="tab" class="tab" data-tab="related" aria-selected="false">Related (<span id="cRelated">0</span>)</button>
-    <button type="button" role="tab" class="tab" data-tab="forms" aria-selected="false">Custom fields (<span id="cForms">0</span>)</button>
-    <button type="button" role="tab" class="tab" data-tab="approvals" aria-selected="false">Approvals</button>
-    <button type="button" role="tab" class="tab" data-tab="tasks" aria-selected="false">Tasks (<span id="cTasks">0</span>)</button>
+  <div class="tabs" id="dTabs" role="tablist" aria-label="Ticket record sections">
+    <button type="button" role="tab" id="null-tab-details" class="tab active" data-tab="details" aria-selected="true" aria-controls="tab-details">Details</button>
+    <button type="button" role="tab" id="null-tab-activity" class="tab" data-tab="activity" aria-selected="false" aria-controls="tab-activity">Activity (<span id="cActivity">0</span>)</button>
+    <button type="button" role="tab" id="null-tab-attachments" class="tab" data-tab="attachments" aria-selected="false" aria-controls="tab-attachments">Attachments (<span id="cAttach">0</span>)</button>
+    <button type="button" role="tab" id="null-tab-related" class="tab" data-tab="related" aria-selected="false" aria-controls="tab-related">Related (<span id="cRelated">0</span>)</button>
+    <button type="button" role="tab" id="null-tab-forms" class="tab" data-tab="forms" aria-selected="false" aria-controls="tab-forms">Custom fields (<span id="cForms">0</span>)</button>
+    <button type="button" role="tab" id="null-tab-approvals" class="tab" data-tab="approvals" aria-selected="false" aria-controls="tab-approvals">Approvals</button>
+    <button type="button" role="tab" id="null-tab-tasks" class="tab" data-tab="tasks" aria-selected="false" aria-controls="tab-tasks">Tasks (<span id="cTasks">0</span>)</button>
   </div>
 
-  <div id="tab-details">
+  <div id="tab-details" role="tabpanel" aria-labelledby="null-tab-details">
     <div class="d-grid">
       <div>
         <section class="d-panel" aria-label="Details">
@@ -544,7 +544,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     </div>
   </div>
 
-  <div id="tab-activity" hidden>
+  <div id="tab-activity" hidden role="tabpanel" aria-labelledby="null-tab-activity">
     <section class="d-panel">
       <h2>Activity Timeline</h2>
       <p class="psub">One audit trail for this record &mdash; newest first. Assignment changes, technician notes, public replies, approvals, attachments, status changes and resolution details.</p>
@@ -553,7 +553,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     </section>
   </div>
 
-  <div id="tab-attachments" hidden>
+  <div id="tab-attachments" hidden role="tabpanel" aria-labelledby="null-tab-attachments">
     <section class="d-panel">
       <h2>Attachments (<span id="cAttach2">0</span>)</h2>
       <p class="psub" id="attachNote">Files are recorded by name only. On this static demo site there is no server to store file content, so the file itself is not uploaded or kept and there is nothing to download.</p>
@@ -565,7 +565,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     </section>
   </div>
 
-  <div id="tab-related" hidden>
+  <div id="tab-related" hidden role="tabpanel" aria-labelledby="null-tab-related">
     <section class="d-panel">
       <h2>Related Items</h2>
       <p class="psub">Records linked to this record. Links are saved with the record and noted in the activity timeline.</p>
@@ -577,7 +577,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     </section>
   </div>
 
-  <div id="tab-forms" hidden>
+  <div id="tab-forms" hidden role="tabpanel" aria-labelledby="null-tab-forms">
     <section class="d-panel">
       <h2>Custom fields</h2>
       <p class="psub" id="formsNote">Custom forms defined for tickets, with the values saved on this ticket.</p>
@@ -585,14 +585,14 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     </section>
   </div>
 
-  <div id="tab-approvals" hidden>
+  <div id="tab-approvals" hidden role="tabpanel" aria-labelledby="null-tab-approvals">
     <section class="d-panel">
       <h2>Approvals</h2>
       <div id="approvalBody"></div>
     </section>
   </div>
 
-  <div id="tab-tasks" hidden>
+  <div id="tab-tasks" hidden role="tabpanel" aria-labelledby="null-tab-tasks">
     <section class="d-panel">
       <h2>Tasks (0)</h2>
       <p class="d-empty">No tasks recorded for this record.</p>

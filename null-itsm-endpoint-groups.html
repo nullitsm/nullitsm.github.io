@@ -166,7 +166,7 @@ table.itsm tbody tr:hover{background:rgba(23,26,31,.035)}
 @media(min-width:640px){.modalback{align-items:center;padding:24px}}
 .modal{max-height:92vh;width:100%;max-width:512px;overflow-y:auto;border:1px solid var(--border-strong);background:var(--surface);box-shadow:0 10px 28px rgba(23,26,31,.18)}
 .modal-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding:12px 20px}
-.modal-head h3{font-family:var(--font-display);font-size:16px;font-weight:700;margin:0}
+.modal-head h2,.modal-head h3{font-family:var(--font-display);font-size:16px;font-weight:700;margin:0}
 .modal-body{padding:16px 20px;display:grid;gap:12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .flabel{display:block}
@@ -214,6 +214,7 @@ tr.grouprow td{background:#f7f8fa;font-weight:700;font-size:12px;letter-spacing:
 .api-note{font-size:12px;color:#4a7256;font-weight:600}
 </style>
 <style>
+.epanel h2{font-size:1.17em;margin:1em 0}
 .epanel{background:var(--card);border:1px solid #e2e5ea;padding:16px 18px;margin:0 0 16px}
 .epanel .kpis{margin:0}
 .id-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -229,7 +230,7 @@ tr.grouprow td{background:#f7f8fa;font-weight:700;font-size:12px;letter-spacing:
 .sm-rail button.active{background:#171a1f;color:#f2f4f7}
 .sm-dot{font-size:11px;opacity:.75}
 .groupcard{border:1px solid #e2e5ea;background:var(--card);padding:14px 16px;margin:0 0 12px}
-.groupcard h3{margin:0 0 4px}
+.groupcard h2,.groupcard h3{font-size:1.17em;margin:0 0 4px}
 </style>
 <style id="null-theme">
 /* NULL ITSM theme — shared dark-mode overrides (style id="null-theme").
@@ -402,12 +403,12 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       </div>
 
       <div class="modetabs" role="tablist" aria-label="Endpoint group views" id="groupTabs">
-        <button type="button" class="modetab active" data-tab="derived" role="tab" aria-selected="true">Groups from live data</button>
-        <button type="button" class="modetab" data-tab="draft" role="tab" aria-selected="false">Draft groups</button>
-        <button type="button" class="modetab" data-tab="policies" role="tab" aria-selected="false">Policies &amp; schedules</button>
+        <button type="button" class="modetab active" data-tab="derived" role="tab" id="null-tab-derived" aria-selected="true" aria-controls="groupBody">Groups from live data</button>
+        <button type="button" class="modetab" data-tab="draft" role="tab" id="null-tab-draft" aria-selected="false" aria-controls="groupBody">Draft groups</button>
+        <button type="button" class="modetab" data-tab="policies" role="tab" id="null-tab-policies" aria-selected="false" aria-controls="groupBody">Policies &amp; schedules</button>
       </div>
 
-      <div id="groupBody"><div class="empty">Loading endpoints…</div></div>
+      <div id="groupBody" role="tabpanel"><div class="empty">Loading endpoints…</div></div>
 
       <div class="foot-note"><span>NULL ITSM · IT Operations — Endpoint Groups</span><span>Endpoint Management module</span></div>
 
@@ -587,7 +588,7 @@ function statLine(s){
 }
 function memberRows(members){
   if(members.length===0) return '<p class="dim">No members.</p>';
-  return '<div class="tablewrap"><table class="itsm"><thead><tr><th>Device</th><th>OS</th><th>Status</th><th>Missing patches</th><th>Open vulns</th></tr></thead><tbody>'+
+  return '<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Device</th><th scope="col">OS</th><th scope="col">Status</th><th scope="col">Missing patches</th><th scope="col">Open vulns</th></tr></thead><tbody>'+
     members.map(function(ep){
       var E=window.NULLEndpoints;
       var pc=E.patchCompliance(ep, gPatch);
@@ -606,8 +607,8 @@ function renderDerived(){
   });
   function section(title, map){
     var keys=Object.keys(map).sort();
-    if(keys.length===0) return '<div class="groupcard"><h3>'+esc(title)+'</h3><p class="dim">No endpoints enrolled yet.</p></div>';
-    return '<div class="groupcard"><h3>'+esc(title)+'</h3>'+keys.map(function(k){
+    if(keys.length===0) return '<div class="groupcard"><h2>'+esc(title)+'</h2><p class="dim">No endpoints enrolled yet.</p></div>';
+    return '<div class="groupcard"><h2>'+esc(title)+'</h2>'+keys.map(function(k){
       return '<h4 style="margin:12px 0 4px">'+esc(k)+' — '+statLine(groupStats(map[k]))+'</h4>'+memberRows(map[k]);
     }).join("")+'</div>';
   }
@@ -633,7 +634,7 @@ function renderDrafts(){
   groups.forEach(function(g){
     var members=gEndpoints.filter(function(ep){ return (g.endpointIds||[]).indexOf(String(ep.id))>-1; });
     var s=groupStats(members);
-    h+='<div class="groupcard"><h3>'+esc(g.name)+' <span class="dim" style="font-weight:400">· draft, browser-local</span></h3><p style="margin:4px 0">'+esc(g.description||"")+'</p><p style="margin:4px 0">'+statLine(s)+'</p>'+memberRows(members)+
+    h+='<div class="groupcard"><h2>'+esc(g.name)+' <span class="dim" style="font-weight:400">· draft, browser-local</span></h2><p style="margin:4px 0">'+esc(g.description||"")+'</p><p style="margin:4px 0">'+statLine(s)+'</p>'+memberRows(members)+
     '<div style="margin-top:10px;display:flex;gap:8px"><button type="button" class="btn-ghost" data-edit="'+esc(g.id)+'">Edit</button><button type="button" class="btn-ghost" data-del="'+esc(g.id)+'" style="color:#B94E32">Delete</button></div></div>';
   });
   var host=document.getElementById("groupBody");
@@ -656,7 +657,7 @@ function openDraftForm(id){
   var groups=E.loadDraftGroups();
   var g=id ? groups.filter(function(x){ return String(x.id)===String(id); })[0] : null;
   var host=document.getElementById("draftForm");
-  host.innerHTML='<div class="epanel"><h3 style="margin-top:0">'+(g?"Edit draft group":"New draft group")+'</h3>'+
+  host.innerHTML='<div class="epanel"><h2 style="margin-top:0">'+(g?"Edit draft group":"New draft group")+'</h2>'+
   '<label class="flabel"><span class="eyebrow">Group name</span><input class="field" id="dgName" value="'+esc(g?g.name:"")+'" placeholder="e.g. Finance laptops" /></label>'+
   '<label class="flabel"><span class="eyebrow">Description</span><input class="field" id="dgDesc" value="'+esc(g?g.description||"":"")+'" placeholder="What belongs in this group" /></label>'+
   '<p class="eyebrow" style="margin:12px 0 6px">Members</p>'+
@@ -697,7 +698,7 @@ function renderPolicies(){
     var g=groups.filter(function(x){ return String(x.id)===String(p.group_id); })[0];
     var members=g ? gEndpoints.filter(function(ep){ return (g.endpointIds||[]).indexOf(String(ep.id))>-1; }) : [];
     var s=groupStats(members);
-    h+='<div class="groupcard"><h3>'+esc(p.name)+' <span class="dim" style="font-weight:400">· draft, browser-local</span></h3>'+
+    h+='<div class="groupcard"><h2>'+esc(p.name)+' <span class="dim" style="font-weight:400">· draft, browser-local</span></h2>'+
     '<p style="margin:4px 0">'+esc(p.description||"")+'</p>'+
     '<p style="margin:4px 0">Target: <b>'+esc(g?g.name:"(group deleted)")+'</b> · Schedule: <b>'+esc(p.schedule||"—")+'</b> · Window: <b>'+esc(p.window||"—")+'</b></p>'+
     '<p style="margin:4px 0">'+statLine(s)+'</p>'+
@@ -717,7 +718,7 @@ function openPolicyForm(){
   var E=window.NULLEndpoints;
   var groups=E.loadDraftGroups();
   var host=document.getElementById("polForm");
-  host.innerHTML='<div class="epanel"><h3 style="margin-top:0">New draft policy</h3>'+
+  host.innerHTML='<div class="epanel"><h2 style="margin-top:0">New draft policy</h2>'+
   '<label class="flabel"><span class="eyebrow">Policy name</span><input class="field" id="dpName" placeholder="e.g. Monthly patch window" /></label>'+
   '<label class="flabel"><span class="eyebrow">Target draft group</span><select class="field" id="dpGroup">'+groups.map(function(g){ return '<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>'; }).join("")+'</select></label>'+
   '<label class="flabel"><span class="eyebrow">Schedule</span><input class="field" id="dpSched" placeholder="e.g. First Tuesday monthly" /></label>'+

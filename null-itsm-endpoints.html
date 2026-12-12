@@ -382,9 +382,9 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       </div>
 
       <div class="modetabs" role="tablist" aria-label="Endpoint views">
-        <button type="button" class="modetab active" data-mode="endpoints" role="tab" aria-selected="true">Endpoints <span class="count" id="tabCountEndpoints">(2)</span></button>
-        <button type="button" class="modetab" data-mode="patching" role="tab" aria-selected="false">Patching <span class="count" id="tabCountPatching">(0 behind)</span></button>
-        <button type="button" class="modetab" data-mode="vulnerabilities" role="tab" aria-selected="false">Vulnerabilities <span class="count" id="tabCountVulns">(0)</span></button>
+        <button type="button" class="modetab active" data-mode="endpoints" role="tab" id="null-tab-endpoints" aria-selected="true" aria-controls="tableArea">Endpoints <span class="count" id="tabCountEndpoints">(2)</span></button>
+        <button type="button" class="modetab" data-mode="patching" role="tab" id="null-tab-patching" aria-selected="false" aria-controls="tableArea">Patching <span class="count" id="tabCountPatching">(0 behind)</span></button>
+        <button type="button" class="modetab" data-mode="vulnerabilities" role="tab" id="null-tab-vulnerabilities" aria-selected="false" aria-controls="tableArea">Vulnerabilities <span class="count" id="tabCountVulns">(0)</span></button>
       </div>
 
       <div class="kpis" id="kpis"></div>
@@ -439,7 +439,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <select class="field" id="fGroup" aria-label="Filter by group" style="width:auto"><option value="">All Groups</option></select>
       </div>
 
-      <div id="tableArea"></div>
+      <div id="tableArea" role="tabpanel"></div>
 
       <div class="foot-note"><span>NULL ITSM · IT Operations — Endpoints</span><span>Screen 04 / Endpoints</span></div>
     </main>
@@ -766,7 +766,7 @@ function renderTable(){
     area.innerHTML='<div class="empty">'+msg+'</div>'; return;
   }
   var actionLabel = mode==="patching" ? "Mark Patched" : mode==="vulnerabilities" ? "Mark Remediated" : "Check In";
-  var h='<div class="tablewrap"><table class="itsm"><thead><tr><th aria-label="Select"></th><th>Device Name</th><th>User</th><th>OS</th><th>Status</th><th>Vulns</th><th>Last Check-In</th><th>Actions</th></tr></thead><tbody>';
+  var h='<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col" aria-label="Select"></th><th scope="col">Device Name</th><th scope="col">User</th><th scope="col">OS</th><th scope="col">Status</th><th scope="col">Vulns</th><th scope="col">Last Check-In</th><th scope="col">Actions</th></tr></thead><tbody>';
   rows.forEach(function(e,i){
     var idx=endpoints.indexOf(e);
     h+='<tr tabindex="0" data-device="'+esc(e.name)+'" data-checkin="'+esc(e.checkin)+'"><td><input type="checkbox" aria-label="Select '+esc(e.name)+'" style="width:16px;height:16px" /></td>'+
@@ -804,9 +804,9 @@ function renderTableApi(){
   }
   function th(key,label){
     var arrow = sortKey===key ? (sortDir===1?" ▲":" ▼") : "";
-    return '<th data-sort="'+key+'" style="white-space:nowrap" aria-sort="'+(sortKey===key?(sortDir===1?"ascending":"descending"):"none")+'"><button type="button" class="th-sort" data-sort-btn="'+key+'" aria-label="Sort by '+label+'">'+label+arrow+'</button></th>';
+    return '<th scope="col" data-sort="'+key+'" style="white-space:nowrap" aria-sort="'+(sortKey===key?(sortDir===1?"ascending":"descending"):"none")+'"><button type="button" class="th-sort" data-sort-btn="'+key+'" aria-label="Sort by '+label+'">'+label+arrow+'</button></th>';
   }
-  var h=bulkBar+'<div class="tablewrap"><table class="itsm"><thead><tr><th aria-label="Select"><input type="checkbox" id="selAll" aria-label="Select all on this page" style="width:16px;height:16px" /></th>'+th("name","Device Name")+'<th>Hostname</th>'+th("type","Type")+'<th>Assigned User</th><th>Department</th>'+th("os","OS")+'<th>IP</th><th>Group</th><th>Agent</th>'+th("status","Status")+'<th>Patch</th>'+th("vulns","Vulns")+th("checkin","Last Check-In")+'<th>Actions</th></tr></thead><tbody>';
+  var h=bulkBar+'<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col" aria-label="Select"><input type="checkbox" id="selAll" aria-label="Select all on this page" style="width:16px;height:16px" /></th>'+th("name","Device Name")+'<th scope="col">Hostname</th>'+th("type","Type")+'<th scope="col">Assigned User</th><th scope="col">Department</th>'+th("os","OS")+'<th scope="col">IP</th><th scope="col">Group</th><th scope="col">Agent</th>'+th("status","Status")+'<th scope="col">Patch</th>'+th("vulns","Vulns")+th("checkin","Last Check-In")+'<th scope="col">Actions</th></tr></thead><tbody>';
   var lastGroup=null;
   pageRows.forEach(function(ep){
     var g=groupLabel(ep);
@@ -994,7 +994,7 @@ function openEnrollModal(){
     window.NULLEndpoints.listEnrollmentTokens().then(function(rows){
       var host=document.getElementById("tokenList");
       if(!rows || rows.length===0){ host.innerHTML='<p class="dim">No enrollment tokens yet.</p>'; return; }
-      host.innerHTML='<table class="itsm"><thead><tr><th>Created</th><th>Expires</th><th>State</th><th></th></tr></thead><tbody>'+
+      host.innerHTML='<table class="itsm"><thead><tr><th scope="col">Created</th><th scope="col">Expires</th><th scope="col">State</th><th scope="col"></th></tr></thead><tbody>'+
         rows.map(function(t){
           var state = t.revoked_at ? "Revoked" : (t.used_at ? "Used" : "Unused");
           return '<tr><td class="nowrap dim">'+esc(window.NULLEndpoints.fmtDateTime(t.created_at))+'</td><td class="nowrap dim">'+esc(window.NULLEndpoints.fmtDateTime(t.expires_at))+'</td><td>'+esc(state)+'</td>'+

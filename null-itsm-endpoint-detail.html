@@ -166,7 +166,7 @@ table.itsm tbody tr:hover{background:rgba(23,26,31,.035)}
 @media(min-width:640px){.modalback{align-items:center;padding:24px}}
 .modal{max-height:92vh;width:100%;max-width:512px;overflow-y:auto;border:1px solid var(--border-strong);background:var(--surface);box-shadow:0 10px 28px rgba(23,26,31,.18)}
 .modal-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding:12px 20px}
-.modal-head h3{font-family:var(--font-display);font-size:16px;font-weight:700;margin:0}
+.modal-head h2,.modal-head h3{font-family:var(--font-display);font-size:16px;font-weight:700;margin:0}
 .modal-body{padding:16px 20px;display:grid;gap:12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .flabel{display:block}
@@ -214,6 +214,7 @@ tr.grouprow td{background:#f7f8fa;font-weight:700;font-size:12px;letter-spacing:
 .api-note{font-size:12px;color:#4a7256;font-weight:600}
 </style>
 <style>
+.epanel h2{font-size:1.17em;margin:1em 0}
 .epanel{background:var(--card);border:1px solid #e2e5ea;padding:16px 18px;margin:0 0 16px}
 .epanel .kpis{margin:0}
 .id-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -229,7 +230,7 @@ tr.grouprow td{background:#f7f8fa;font-weight:700;font-size:12px;letter-spacing:
 .sm-rail button.active{background:#171a1f;color:#f2f4f7}
 .sm-dot{font-size:11px;opacity:.75}
 .groupcard{border:1px solid #e2e5ea;background:var(--card);padding:14px 16px;margin:0 0 12px}
-.groupcard h3{margin:0 0 4px}
+.groupcard h2,.groupcard h3{font-size:1.17em;margin:0 0 4px}
 </style>
 <style id="null-theme">
 /* NULL ITSM theme — shared dark-mode overrides (style id="null-theme").
@@ -403,18 +404,18 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       </div>
 
       <div class="modetabs" role="tablist" aria-label="Endpoint detail views" id="detailTabs">
-        <button type="button" class="modetab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
-        <button type="button" class="modetab" data-tab="hardware" role="tab" aria-selected="false">Hardware</button>
-        <button type="button" class="modetab" data-tab="software" role="tab" aria-selected="false">Software</button>
-        <button type="button" class="modetab" data-tab="security" role="tab" aria-selected="false">Security</button>
-        <button type="button" class="modetab" data-tab="patching" role="tab" aria-selected="false">Patch History</button>
-        <button type="button" class="modetab" data-tab="activity" role="tab" aria-selected="false">Activity</button>
-        <button type="button" class="modetab" data-tab="tickets" role="tab" aria-selected="false">Related Tickets</button>
-        <button type="button" class="modetab" data-tab="policies" role="tab" aria-selected="false">Policies</button>
-        <button type="button" class="modetab" data-tab="remote" role="tab" aria-selected="false">Remote</button>
+        <button type="button" class="modetab active" data-tab="overview" role="tab" id="null-tab-overview" aria-selected="true" aria-controls="detailBody">Overview</button>
+        <button type="button" class="modetab" data-tab="hardware" role="tab" id="null-tab-hardware" aria-selected="false" aria-controls="detailBody">Hardware</button>
+        <button type="button" class="modetab" data-tab="software" role="tab" id="null-tab-software" aria-selected="false" aria-controls="detailBody">Software</button>
+        <button type="button" class="modetab" data-tab="security" role="tab" id="null-tab-security" aria-selected="false" aria-controls="detailBody">Security</button>
+        <button type="button" class="modetab" data-tab="patching" role="tab" id="null-tab-patching" aria-selected="false" aria-controls="detailBody">Patch History</button>
+        <button type="button" class="modetab" data-tab="activity" role="tab" id="null-tab-activity" aria-selected="false" aria-controls="detailBody">Activity</button>
+        <button type="button" class="modetab" data-tab="tickets" role="tab" id="null-tab-tickets" aria-selected="false" aria-controls="detailBody">Related Tickets</button>
+        <button type="button" class="modetab" data-tab="policies" role="tab" id="null-tab-policies" aria-selected="false" aria-controls="detailBody">Policies</button>
+        <button type="button" class="modetab" data-tab="remote" role="tab" id="null-tab-remote" aria-selected="false" aria-controls="detailBody">Remote</button>
       </div>
 
-      <div id="detailBody"><div class="empty">Loading endpoint…</div></div>
+      <div id="detailBody" role="tabpanel"><div class="empty">Loading endpoint…</div></div>
 
       <div class="foot-note"><span>NULL ITSM · IT Operations — Endpoint Detail</span><span>Endpoint Management module</span></div>
 
@@ -634,7 +635,7 @@ function renderIdentity(){
   var rv=document.getElementById("actRevoke");
   if(rv) rv.addEventListener("click",function(){
     var root=document.getElementById("modalRoot");
-    root.innerHTML='<div class="modalback" role="dialog" aria-modal="true" aria-label="Revoke enrollment"><div class="modal"><div class="modal-head"><h3>Revoke Enrollment</h3><button type="button" id="mClose" aria-label="Close dialog" style="font-size:20px;padding:4px 8px">×</button></div>'+
+    root.innerHTML='<div class="modalback" role="dialog" aria-modal="true" aria-label="Revoke enrollment"><div class="modal"><div class="modal-head"><h2>Revoke Enrollment</h2><button type="button" id="mClose" aria-label="Close dialog" style="font-size:20px;padding:4px 8px">×</button></div>'+
     '<div class="modal-body"><p style="margin-top:0">Revoking <b>'+esc(apiName(detailEp))+'</b> invalidates its device credential immediately — the agent gets 401 on every call thereafter — and releases the endpoint seat. The endpoint record and its history are kept. This is audited.</p>'+
     '<div class="formfoot"><button type="button" class="btn-ghost" id="mCancel">Cancel</button><button type="button" class="btn-primary" id="mGo">Revoke</button></div></div></div></div>';
     function close(){ root.innerHTML=""; }
@@ -695,7 +696,7 @@ function renderDetailBody(){
       host.innerHTML=note+'<div class="banner-warn">No software inventory reported yet — the agent has not submitted a software list for this endpoint.</div>';
       return;
     }
-    host.innerHTML=note+'<div class="banner-ok">Live data from the latest agent inventory, collected '+esc(E.fmtDateTime(detailInv.collected_at))+'.</div><div class="tablewrap"><table class="itsm"><thead><tr><th>Name</th><th>Version</th><th>Vendor</th></tr></thead><tbody>'+
+    host.innerHTML=note+'<div class="banner-ok">Live data from the latest agent inventory, collected '+esc(E.fmtDateTime(detailInv.collected_at))+'.</div><div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Name</th><th scope="col">Version</th><th scope="col">Vendor</th></tr></thead><tbody>'+
       sw.map(function(s){
         if(typeof s==="string") return '<tr><td>'+esc(s)+'</td><td>—</td><td>—</td></tr>';
         return '<tr><td>'+esc(s.name||s.title||"—")+'</td><td>'+esc(s.version||"—")+'</td><td>'+esc(s.vendor||s.publisher||"—")+'</td></tr>';
@@ -706,16 +707,16 @@ function renderDetailBody(){
     var ov=detailVuln.filter(function(f){ return String(f.endpoint_id)===String(detailEp.id) && (f.status==='open'||f.status==='in_progress'); });
     var pc=detailPatch.filter(function(f){ return String(f.endpoint_id)===String(detailEp.id); });
     var truncSec=[E.truncationText(detailVuln,"vulnerability findings"),E.truncationText(detailPatch,"patch findings")].filter(Boolean);
-    var h=(truncSec.length?'<p class="dim">'+truncSec.map(esc).join(' ')+' Findings for this endpoint are filtered from those loaded records, so older findings may not appear.</p>':'')+'<div class="epanel"><h3 style="margin-top:0">Vulnerability findings ('+ov.length+' open or in progress)</h3>';
+    var h=(truncSec.length?'<p class="dim">'+truncSec.map(esc).join(' ')+' Findings for this endpoint are filtered from those loaded records, so older findings may not appear.</p>':'')+'<div class="epanel"><h2 style="margin-top:0">Vulnerability findings ('+ov.length+' open or in progress)</h2>';
     if(ov.length===0) h+='<p class="dim">No open vulnerability findings for this endpoint. Only verified scanner findings are ever shown here.</p>';
-    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th>CVE</th><th>Severity</th><th>Status</th><th>First seen</th><th></th></tr></thead><tbody>'+
+    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">CVE</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">First seen</th><th scope="col"></th></tr></thead><tbody>'+
       ov.map(function(f){
         return '<tr><td class="mono">'+esc(f.cve_id)+'</td><td>'+esc(f.severity)+'</td><td>'+esc(f.status)+'</td><td class="nowrap dim">'+esc(E.fmtDateTime(f.first_seen_at))+'</td><td><a href="null-itsm-vulnerabilities.html?finding='+encodeURIComponent(f.id)+'">Open</a></td></tr>';
       }).join("")+'</tbody></table></div>';
     var pcOpen=pc.filter(function(f){ return f.status==='missing'; });
-    h+='</div><div class="epanel"><h3 style="margin-top:0">Missing patches ('+pcOpen.length+' open)</h3>';
+    h+='</div><div class="epanel"><h2 style="margin-top:0">Missing patches ('+pcOpen.length+' open)</h2>';
     if(pcOpen.length===0) h+='<p class="dim">No missing-patch findings for this endpoint.</p>';
-    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th>Patch</th><th>Severity</th><th>Status</th><th>Detected</th></tr></thead><tbody>'+
+    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Patch</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Detected</th></tr></thead><tbody>'+
       pcOpen.map(function(f){
         return '<tr><td>'+esc(f.patch_title||f.patch_id||"—")+'</td><td>'+esc(f.patch_severity||"—")+'</td><td>'+esc(f.status)+'</td><td class="nowrap dim">'+esc(E.fmtDateTime(f.detected_at))+'</td></tr>';
       }).join("")+'</tbody></table></div>';
@@ -726,9 +727,9 @@ function renderDetailBody(){
   if(detailTab==="patching"){
     var scans=detailScans.filter(function(s){ return String(s.endpoint_id)===String(detailEp.id); });
     var truncScan=E.truncationText(detailScans,"patch scans");
-    var h=(truncScan?'<p class="dim">'+esc(truncScan)+' Scans for this endpoint are filtered from those loaded records, so older scans may not appear.</p>':'')+'<div class="epanel"><h3 style="margin-top:0">Patch scans</h3>';
+    var h=(truncScan?'<p class="dim">'+esc(truncScan)+' Scans for this endpoint are filtered from those loaded records, so older scans may not appear.</p>':'')+'<div class="epanel"><h2 style="margin-top:0">Patch scans</h2>';
     if(scans.length===0) h+='<p class="dim">No patch scans recorded for this endpoint yet.</p>';
-    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th>Started</th><th>Status</th><th>Missing</th><th>Finished</th></tr></thead><tbody>'+
+    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Started</th><th scope="col">Status</th><th scope="col">Missing</th><th scope="col">Finished</th></tr></thead><tbody>'+
       scans.map(function(s){
         return '<tr><td class="nowrap dim">'+esc(E.fmtDateTime(s.started_at||s.created_at))+'</td><td>'+esc(s.status)+'</td><td>'+esc(String(s.missing_count))+'</td><td class="nowrap dim">'+esc(E.fmtDateTime(s.finished_at))+'</td></tr>';
       }).join("")+'</tbody></table></div>';
@@ -742,7 +743,7 @@ function renderDetailBody(){
       return;
     }
     var truncJobs=E.truncationText(detailJobs,"agent jobs");
-    host.innerHTML=(truncJobs?'<p class="dim">'+esc(truncJobs)+'</p>':'')+'<div class="tablewrap"><table class="itsm"><thead><tr><th>Job</th><th>Status</th><th>Issued</th><th>Finished</th><th>Result</th></tr></thead><tbody>'+
+    host.innerHTML=(truncJobs?'<p class="dim">'+esc(truncJobs)+'</p>':'')+'<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Job</th><th scope="col">Status</th><th scope="col">Issued</th><th scope="col">Finished</th><th scope="col">Result</th></tr></thead><tbody>'+
       detailJobs.map(function(j){
         var res=j.error ? ('<span style="color:#B94E32">'+esc(j.error)+'</span>') : (j.output ? esc(typeof j.output==="string"?j.output:JSON.stringify(j.output)).slice(0,120) : "—");
         return '<tr><td class="mono">'+esc(j.type)+'</td><td>'+esc(j.status)+'</td><td class="nowrap dim">'+esc(E.fmtDateTime(j.created_at))+'</td><td class="nowrap dim">'+esc(E.fmtDateTime(j.finished_at))+'</td><td>'+res+'</td></tr>';
@@ -754,7 +755,7 @@ function renderDetailBody(){
       host.innerHTML=emptyState("No tickets mention this device's hostname. Tickets are matched by searching titles and descriptions for “"+esc(detailEp.hostname)+"”.");
       return;
     }
-    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th>Ticket</th><th>Title</th><th>Status</th><th>Priority</th></tr></thead><tbody>'+
+    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Ticket</th><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Priority</th></tr></thead><tbody>'+
       detailTickets.map(function(t){
         return '<tr><td class="mono"><a href="null-itsm-ticket-detail.html?id='+encodeURIComponent(t.id)+'">'+esc(t.number||t.id)+'</a></td><td>'+esc(t.title||"—")+'</td><td>'+esc(t.status||"—")+'</td><td>'+esc(t.priority||"—")+'</td></tr>';
       }).join("")+'</tbody></table></div>'+
@@ -768,17 +769,17 @@ function renderDetailBody(){
     var h='<div class="banner-ok">Device policies are modelled in the API: a policy is a named set of allowlisted configuration settings for this endpoint, approved before it is applied. A policy is only reported applied when the agent reports every setting applied and verified.</div>';
     var truncPol=E.truncationText(detailPolicies,"device policies");
     if(truncPol) h+='<p class="dim">'+esc(truncPol)+'</p>';
-    h+='<div class="epanel"><h3 style="margin-top:0">Device policies ('+detailPolicies.length+')</h3>';
+    h+='<div class="epanel"><h2 style="margin-top:0">Device policies ('+detailPolicies.length+')</h2>';
     if(detailPolicies.length===0) h+='<p class="dim">No policies for this endpoint yet. Create one from the System Manager configuration screen.</p>';
-    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th>Policy</th><th>Status</th><th>Settings</th><th>Last result</th></tr></thead><tbody>'+
+    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Policy</th><th scope="col">Status</th><th scope="col">Settings</th><th scope="col">Last result</th></tr></thead><tbody>'+
       detailPolicies.map(function(p){
         var settings=Object.keys(p.settings||{}).map(function(k){ return k+": "+String(p.settings[k]); }).join(", ");
         return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.status)+'</td><td class="dim">'+esc(settings||"—")+'</td><td class="dim">'+esc(p.last_result||"—")+'</td></tr>';
       }).join("")+'</tbody></table></div>';
     h+='</div>';
-    h+='<div class="epanel"><h3 style="margin-top:0">Configuration jobs issued ('+cfgs.length+')</h3>';
+    h+='<div class="epanel"><h2 style="margin-top:0">Configuration jobs issued ('+cfgs.length+')</h2>';
     if(cfgs.length===0) h+='<p class="dim">No configuration has been deployed to this endpoint yet.</p>';
-    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th>Settings</th><th>Status</th><th>Issued</th></tr></thead><tbody>'+
+    else h+='<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Settings</th><th scope="col">Status</th><th scope="col">Issued</th></tr></thead><tbody>'+
       cfgs.map(function(j){
         var s=j.payload&&j.payload.settings?Object.keys(j.payload.settings).join(", "):"—";
         return '<tr><td class="mono">'+esc(s)+'</td><td>'+esc(j.status)+'</td><td class="nowrap dim">'+esc(E.fmtDateTime(j.created_at))+'</td></tr>';
@@ -788,7 +789,7 @@ function renderDetailBody(){
     return;
   }
   if(detailTab==="remote"){
-    host.innerHTML='<div class="epanel"><h3 style="margin-top:0">Remote management</h3>'+
+    host.innerHTML='<div class="epanel"><h2 style="margin-top:0">Remote management</h2>'+
     '<p>Remote Control and Chat are not available — no remote session service or device chat service is connected to this console.</p>'+
     '<p>Command Prompt and PowerShell are not available either — the backend defines no remote-shell job type, so there is no safe way to run a command on the device from here.</p>'+
     '<p>What works today is the agent job queue: patch scans, asset scans, diagnostics, configuration deploys, restart and shutdown are issued as jobs from the Endpoints page or the buttons above, and the agent reports the real result back. Diagnostics gathers the facts the agent already collects (OS, hardware, network, software, services) and the result shows on the Activity tab.</p>'+

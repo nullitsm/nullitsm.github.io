@@ -681,7 +681,7 @@ function renderScreen(){
       return;
     }
     ban.innerHTML=banner("ok","<b>Live data</b> from the latest agent inventory, collected "+esc(E.fmtDateTime(smInv.collected_at))+".");
-    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th>Service</th><th>Status</th><th>Startup</th></tr></thead><tbody>'+
+    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Startup</th></tr></thead><tbody>'+
       sv.map(function(s){
         if(typeof s==="string") return '<tr><td>'+esc(s)+'</td><td>—</td><td>—</td></tr>';
         return '<tr><td>'+esc(s.name||s.display_name||"—")+'</td><td>'+esc(s.status||s.state||"—")+'</td><td>'+esc(s.startup||s.start_type||"—")+'</td></tr>';
@@ -715,7 +715,7 @@ function renderScreen(){
       return;
     }
     ban.innerHTML=banner("ok","<b>Live data</b> from the latest agent inventory, collected "+esc(E.fmtDateTime(smInv.collected_at))+".");
-    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th>Name</th><th>Version</th><th>Vendor</th></tr></thead><tbody>'+
+    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Name</th><th scope="col">Version</th><th scope="col">Vendor</th></tr></thead><tbody>'+
       sw.map(function(s){
         if(typeof s==="string") return '<tr><td>'+esc(s)+'</td><td>—</td><td>—</td></tr>';
         return '<tr><td>'+esc(s.name||s.title||"—")+'</td><td>'+esc(s.version||"—")+'</td><td>'+esc(s.vendor||s.publisher||"—")+'</td></tr>';
@@ -795,7 +795,7 @@ function renderScreen(){
       if(j.error) verdict=esc(j.error);
       return '<tr><td class="mono">'+esc(settings)+'</td><td>'+esc(j.status)+'</td><td class="dim">'+esc(verdict)+'</td><td class="nowrap dim">'+esc(E.fmtDateTime(j.created_at))+'</td></tr>';
     }).join("");
-    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th>Settings</th><th>Job status</th><th>Verified result</th><th>Issued</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Settings</th><th scope="col">Job status</th><th scope="col">Verified result</th><th scope="col">Issued</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
     return;
   }
   if(def.slug==="policies"){
@@ -818,7 +818,7 @@ function renderScreen(){
       else if(canPol&&(p.status==="approved"||p.status==="failed")) act='<button type="button" class="rowaction" data-apply="'+esc(p.id)+'">Apply</button>';
       return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.status)+'</td><td class="dim">'+esc(settings||"—")+'</td><td class="dim">'+esc(p.last_result||"—")+'</td><td>'+act+'</td></tr>';
     }).join("");
-    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th>Policy</th><th>Status</th><th>Settings</th><th>Last result</th><th></th></tr></thead><tbody>'+prows+'</tbody></table></div>';
+    host.innerHTML='<div class="tablewrap"><table class="itsm"><thead><tr><th scope="col">Policy</th><th scope="col">Status</th><th scope="col">Settings</th><th scope="col">Last result</th><th scope="col"></th></tr></thead><tbody>'+prows+'</tbody></table></div>';
     host.querySelectorAll("[data-approve]").forEach(function(b){
       b.addEventListener("click",function(){
         window.NullBusy.run(b, window.NULLEndpoints.approveDevicePolicy(smEp.id,b.getAttribute("data-approve")).then(function(){ showSmToast("Policy approved."); reloadSmPolicies(); }).catch(function(err){ showSmToast(window.NULLEndpoints.errMessage(err)); }));

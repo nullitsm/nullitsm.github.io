@@ -143,6 +143,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   .minutes-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
   .day-grid{display:grid;grid-template-columns:110px 1fr 1fr 90px;gap:8px;align-items:center;margin-bottom:8px}
   .day-grid .day-name{font-weight:600;font-size:13px}
+  .form-err{font-size:12.5px;font-weight:500;color:var(--red);margin:12px 0 0}
   .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
   .action-row{display:grid;grid-template-columns:150px 1fr auto;gap:8px;margin-bottom:8px;align-items:start}
   .page-foot{color:var(--dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-top:8px}
@@ -168,8 +169,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       <div>
         <p class="eyebrow">Service Desk</p>
         <h1>Service Level Management</h1>
-        <p class="sub" id="slaNote"><strong>Demo view:</strong> figures below are empty placeholders, not your organization data. Live service levels load in API mode.</p>
-        <p class="sub" id="slaPermNote" hidden></p>
+        <p class="sub" id="slaNote" role="status" aria-live="polite"><strong>Demo view:</strong> figures below are empty placeholders, not your organization data. Live service levels load in API mode.</p>
+        <p class="sub" id="slaPermNote" role="status" aria-live="polite" hidden></p>
       </div>
       <div class="header-controls">
         <button type="button" class="btn" id="slaRefresh">Refresh</button>
@@ -180,15 +181,15 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   <div class="kpi-grid" id="kpiGrid"></div>
 
   <div class="tabs" role="tablist" aria-label="Service level sections">
-    <button type="button" class="tab active" data-tab="breaches" role="tab" aria-selected="true">Breaches</button>
-    <button type="button" class="tab" data-tab="atrisk" role="tab" aria-selected="false">At risk &amp; overdue</button>
-    <button type="button" class="tab" data-tab="policies" role="tab" aria-selected="false">Policies</button>
-    <button type="button" class="tab" data-tab="hours" role="tab" aria-selected="false">Business hours</button>
-    <button type="button" class="tab" data-tab="rules" role="tab" aria-selected="false">Escalation rules</button>
-    <button type="button" class="tab" data-tab="matrix" role="tab" aria-selected="false">Priority matrix</button>
+    <button type="button" class="tab active" data-tab="breaches" role="tab" id="null-tab-breaches" aria-selected="true" aria-controls="panel-breaches">Breaches</button>
+    <button type="button" class="tab" data-tab="atrisk" role="tab" id="null-tab-atrisk" aria-selected="false" aria-controls="panel-atrisk">At risk &amp; overdue</button>
+    <button type="button" class="tab" data-tab="policies" role="tab" id="null-tab-policies" aria-selected="false" aria-controls="panel-policies">Policies</button>
+    <button type="button" class="tab" data-tab="hours" role="tab" id="null-tab-hours" aria-selected="false" aria-controls="panel-hours">Business hours</button>
+    <button type="button" class="tab" data-tab="rules" role="tab" id="null-tab-rules" aria-selected="false" aria-controls="panel-rules">Escalation rules</button>
+    <button type="button" class="tab" data-tab="matrix" role="tab" id="null-tab-matrix" aria-selected="false" aria-controls="panel-matrix">Priority matrix</button>
   </div>
 
-  <section class="panel" id="panel-breaches">
+  <section class="panel" id="panel-breaches" role="tabpanel" aria-labelledby="null-tab-breaches">
     <header>
       <div>
         <p class="eyebrow">Breach records</p>
@@ -210,7 +211,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     </div>
   </section>
 
-  <section class="panel" id="panel-atrisk" hidden>
+  <section class="panel" id="panel-atrisk" hidden role="tabpanel" aria-labelledby="null-tab-atrisk">
     <header>
       <div>
         <p class="eyebrow">Computed from due times</p>
@@ -223,7 +224,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     </div>
   </section>
 
-  <section class="panel" id="panel-policies" hidden>
+  <section class="panel" id="panel-policies" hidden role="tabpanel" aria-labelledby="null-tab-policies">
     <header>
       <div>
         <p class="eyebrow">Targets by priority</p>
@@ -239,7 +240,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     </div>
   </section>
 
-  <section class="panel" id="panel-hours" hidden>
+  <section class="panel" id="panel-hours" hidden role="tabpanel" aria-labelledby="null-tab-hours">
     <header>
       <div>
         <p class="eyebrow">Working calendars</p>
@@ -255,7 +256,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     </div>
   </section>
 
-  <section class="panel" id="panel-rules" hidden>
+  <section class="panel" id="panel-rules" hidden role="tabpanel" aria-labelledby="null-tab-rules">
     <header>
       <div>
         <p class="eyebrow">Automatic actions</p>
@@ -271,7 +272,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     </div>
   </section>
 
-  <section class="panel" id="panel-matrix" hidden>
+  <section class="panel" id="panel-matrix" hidden role="tabpanel" aria-labelledby="null-tab-matrix">
     <header>
       <div>
         <p class="eyebrow">Impact and urgency</p>
@@ -325,6 +326,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         <label><input type="checkbox" id="polActive" checked /> Active</label>
       </div></div>
     </div>
+    <p class="form-err" role="alert" id="policyModalError" hidden></p>
     <div class="modal-actions">
       <button type="button" class="btn" data-close="policyModal">Cancel</button>
       <button type="button" class="btn btn-primary" id="polSave">Save policy</button>
@@ -350,6 +352,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
         <label><input type="checkbox" id="bhDefault" /> Default calendar</label>
       </div></div>
     </div>
+    <p class="form-err" role="alert" id="hoursModalError" hidden></p>
     <div class="modal-actions">
       <button type="button" class="btn" data-close="hoursModal">Cancel</button>
       <button type="button" class="btn btn-primary" id="bhSave">Save calendar</button>
@@ -390,6 +393,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       <div class="form-field"><label>State</label>
         <div class="check-row"><label><input type="checkbox" id="ruleActive" checked /> Active</label></div></div>
     </div>
+    <p class="form-err" role="alert" id="ruleModalError" hidden></p>
     <div class="modal-actions">
       <button type="button" class="btn" data-close="ruleModal">Cancel</button>
       <button type="button" class="btn btn-primary" id="ruleSave">Save rule</button>
@@ -543,7 +547,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function emptyRow(text) { return '<div class="empty">' + esc(text) + "</div>"; }
   function tableHtml(headers, rowsHtml) {
     return '<table class="itsm"><thead><tr>' +
-      headers.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+      headers.map(function (h) { return "<th scope='col'>" + esc(h) + "</th>"; }).join("") +
       "</tr></thead><tbody>" + rowsHtml + "</tbody></table>";
   }
   function manageBtn(label, attrs, danger) {
@@ -1013,9 +1017,41 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     return function (err) { show("Could not " + what + ": " + window.NULLTickets.errMessage(err)); };
   }
 
+  /* Inline dialog validation: errors belong in the dialog, next to
+     the form, announced with role=alert and tied to the field,
+     not only in a transient toast outside the dialog. */
+  function failDialog(modalId, msg, focusEl) {
+    var err = $(modalId + "Error");
+    if (err) { err.textContent = msg; err.hidden = false; }
+    else show(msg);
+    if (focusEl) {
+      focusEl.setAttribute("aria-invalid", "true");
+      if (err && err.id) focusEl.setAttribute("aria-describedby", err.id);
+      focusEl.focus();
+    }
+  }
+  function clearDialogError(modalId) {
+    var err = $(modalId + "Error");
+    if (err) { err.textContent = ""; err.hidden = true; }
+    var wrap = $(modalId);
+    if (wrap) wrap.querySelectorAll("[aria-invalid]").forEach(function (el) {
+      el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby");
+    });
+  }
+  function writeFailedIn(modalId, what) {
+    return function (err) {
+      failDialog(modalId, "Could not " + what + ": " + window.NULLTickets.errMessage(err), null);
+    };
+  }
+
   /* ---------- modals ---------- */
-  function openModal(id) { $(id).classList.add("open"); }
+  function openModal(id) { clearDialogError(id); $(id).classList.add("open"); }
   function closeModal(id) { $(id).classList.remove("open"); }
+  document.querySelectorAll(".modal-wrap").forEach(function (wrap) {
+    wrap.addEventListener("input", function (ev) {
+      if (ev.target && ev.target.removeAttribute) { ev.target.removeAttribute("aria-invalid"); ev.target.removeAttribute("aria-describedby"); }
+    });
+  });
   document.querySelectorAll("[data-close]").forEach(function (btn) {
     btn.addEventListener("click", function () { closeModal(btn.getAttribute("data-close")); });
   });
@@ -1104,7 +1140,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("polSave").addEventListener("click", function () {
     if (!guardManage()) return;
     var name = $("polName").value.trim();
-    if (!name) { show("Give the policy a name first."); return; }
+    if (!name) { failDialog("policyModal", "Give the policy a name first.", $("polName")); return; }
     function minutesMap(prefix) {
       var map = {};
       PRIORITIES.forEach(function (p) {
@@ -1131,7 +1167,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     window.NullBusy.run($("polSave"), p.then(function () {
       closeModal("policyModal");
       return afterWrite(editing.policy ? "Policy updated. New tickets use the new targets." : "Policy created.");
-    }).catch(writeFailed("save the policy")));
+    }).catch(writeFailedIn("policyModal", "save the policy")));
   });
 
   /* ---------- business hours dialog ---------- */
@@ -1180,7 +1216,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("bhSave").addEventListener("click", function () {
     if (!guardManage()) return;
     var name = $("bhName").value.trim();
-    if (!name) { show("Give the calendar a name first."); return; }
+    if (!name) { failDialog("hoursModal", "Give the calendar a name first.", $("bhName")); return; }
     var oldSchedule = (editing.hours && editing.hours.schedule) || {};
     var schedule = {};
     var bad = null;
@@ -1194,7 +1230,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       var extra = (oldSchedule[day] || []).slice(1);
       schedule[day] = [[start, end]].concat(extra);
     });
-    if (bad) { show("Check the " + bad + " window: the end must be after the start."); return; }
+    if (bad) { failDialog("hoursModal", "Check the " + bad + " window: the end must be after the start.", document.querySelector("#hoursModal .bh-end")); return; }
     var holidays = $("bhHolidays").value.split(/[,\n]/).map(function (s) { return s.trim(); }).filter(Boolean);
     var body = {
       name: name,
@@ -1208,7 +1244,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     window.NullBusy.run($("bhSave"), p.then(function () {
       closeModal("hoursModal");
       return afterWrite(editing.hours ? "Calendar updated." : "Calendar created.");
-    }).catch(writeFailed("save the calendar")));
+    }).catch(writeFailedIn("hoursModal", "save the calendar")));
   });
 
   /* ---------- escalation rule dialog ---------- */
@@ -1278,9 +1314,9 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   $("ruleSave").addEventListener("click", function () {
     if (!guardManage()) return;
     var name = $("ruleName").value.trim();
-    if (!name) { show("Give the rule a name first."); return; }
+    if (!name) { failDialog("ruleModal", "Give the rule a name first.", $("ruleName")); return; }
     var after = Number($("ruleAfter").value);
-    if (!isFinite(after) || after < 0) { show("After minutes must be zero or more."); return; }
+    if (!isFinite(after) || after < 0) { failDialog("ruleModal", "After minutes must be zero or more.", $("ruleAfter")); return; }
     var actions = [];
     var bad = false;
     document.querySelectorAll("#ruleActions .action-row").forEach(function (row) {
@@ -1293,8 +1329,8 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
       if (msg && msg.value.trim()) action.message = msg.value.trim();
       actions.push(action);
     });
-    if (bad) { show("Choose who a reassign action sends the ticket to."); return; }
-    if (!actions.length) { show("Add at least one action."); return; }
+    if (bad) { failDialog("ruleModal", "Choose who a reassign action sends the ticket to.", document.querySelector("#ruleModal .act-user")); return; }
+    if (!actions.length) { failDialog("ruleModal", "Add at least one action.", null); return; }
     var body = {
       name: name,
       trigger: { event: $("ruleEvent").value, after_minutes: Math.round(after) },
@@ -1311,7 +1347,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     window.NullBusy.run($("ruleSave"), p.then(function () {
       closeModal("ruleModal");
       return afterWrite(editing.rule ? "Escalation rule updated." : "Escalation rule created.");
-    }).catch(writeFailed("save the rule")));
+    }).catch(writeFailedIn("ruleModal", "save the rule")));
   });
 
   function openEvents(rule) {
@@ -1481,18 +1517,18 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
           canManage = window.NULLTickets.hasPerm("sla:manage");
           if (!canManage) {
             var note = $("slaPermNote");
-            note.hidden = false;
             note.textContent = "Your role can view service levels but not change them. Policy, calendar, rule, acknowledge, resolve, and priority matrix actions need SLA manage access.";
+            requestAnimationFrame(function () { note.hidden = false; });
           }
           renderAll();
           loadMatrix();
         }).catch(function (err) {
           var note = $("slaPermNote");
           if (note) {
-            note.hidden = false;
             note.textContent = "Your permissions could not be loaded: " +
               window.NULLTickets.errMessage(err) +
               " This page is read-only until they load. That is a load failure, not a role decision.";
+            requestAnimationFrame(function () { note.hidden = false; });
           }
           renderAll();
         });

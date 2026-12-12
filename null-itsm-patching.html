@@ -96,7 +96,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
   @media (max-width: 960px) { .charts-grid { grid-template-columns: 1fr; } }
   .pw-panel { background: var(--card); border: 1px solid var(--line); border-radius:6px; box-shadow:none; overflow: hidden; }
   .pw-panel-head { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .pw-panel-head h3 { font-family: var(--serif); margin: 0; font-size:15px; font-weight: 700; }
+  .pw-panel-head h2,.pw-panel-head h3 { font-family: var(--serif); margin: 0; font-size:15px; font-weight: 700; }
   .pw-panel-head p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
   .pw-panel-body { padding: 14px 18px 16px; }
   .pw-note { padding: 12px 18px; font-size: 12px; color: var(--muted); line-height: 1.5; border-top: 1px solid var(--line); }
@@ -234,7 +234,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
 
       <div class="charts-grid">
         <section class="pw-panel" aria-label="Patch state right now">
-          <div class="pw-panel-head"><div><h3>Patch State Right Now</h3><p>Endpoints by patch state at this moment. Current state, not a trend: no patch history endpoint exists.</p></div></div>
+          <div class="pw-panel-head"><div><h2>Patch State Right Now</h2><p>Endpoints by patch state at this moment. Current state, not a trend: no patch history endpoint exists.</p></div></div>
           <div class="pw-panel-body" id="stateBars"><p class="pw-empty">No compliance data yet. No endpoints enrolled.</p></div>
         </section>
         <section class="pw-panel" aria-label="Missing patches by severity">
@@ -276,7 +276,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
           </div>
         </div>
         <div class="table-wrap"><table class="pw-table" aria-label="Patch scans">
-          <thead><tr><th>Endpoint</th><th>Status</th><th>Missing</th><th>Started</th><th>Finished</th></tr></thead>
+          <thead><tr><th scope="col">Endpoint</th><th scope="col">Status</th><th scope="col">Missing</th><th scope="col">Started</th><th scope="col">Finished</th></tr></thead>
           <tbody id="scanBody"><tr><td colspan="5">Loading…</td></tr></tbody>
         </table></div>
         <p class="pw-note"><b>Pending is not an error.</b> The scan waits for the agent. If the agent never reports, the scan stays pending and the backend records no failure state for it.</p>
@@ -297,7 +297,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
           </div>
         </div>
         <div class="table-wrap"><table class="pw-table" aria-label="Missing patches">
-          <thead><tr><th>Endpoint</th><th>Patch</th><th>KB</th><th>Severity</th><th>Detected</th><th>Status</th></tr></thead>
+          <thead><tr><th scope="col">Endpoint</th><th scope="col">Patch</th><th scope="col">KB</th><th scope="col">Severity</th><th scope="col">Detected</th><th scope="col">Status</th></tr></thead>
           <tbody id="findBody"><tr><td colspan="6">Loading…</td></tr></tbody>
         </table></div>
         <p class="pw-note"><b>No per-finding actions exist in the API.</b> A finding cannot be declined, dismissed, or marked superseded from this console. The only way a missing finding clears is a deployment the agent reports as installed, or a later scan that no longer reports the patch.</p>
@@ -316,7 +316,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
           </div>
         </div>
         <div class="table-wrap"><table class="pw-table" aria-label="Patch catalog">
-          <thead><tr><th>Patch</th><th>Vendor</th><th>KB</th><th>Severity</th><th>Category</th><th>OS</th><th>CVEs</th></tr></thead>
+          <thead><tr><th scope="col">Patch</th><th scope="col">Vendor</th><th scope="col">KB</th><th scope="col">Severity</th><th scope="col">Category</th><th scope="col">OS</th><th scope="col">CVEs</th></tr></thead>
           <tbody id="catBody"><tr><td colspan="7">Loading…</td></tr></tbody>
         </table></div>
       </section>
@@ -335,7 +335,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
           </div>
         </div>
         <div class="table-wrap"><table class="pw-table" aria-label="Deployments">
-          <thead><tr><th>Deployment</th><th>Status</th><th>Verification</th><th>Created</th><th>Scheduled</th><th>Actions</th></tr></thead>
+          <thead><tr><th scope="col">Deployment</th><th scope="col">Status</th><th scope="col">Verification</th><th scope="col">Created</th><th scope="col">Scheduled</th><th scope="col">Actions</th></tr></thead>
           <tbody id="depBody"><tr><td colspan="6">Loading…</td></tr></tbody>
         </table></div>
         <p class="pw-note"><b>Approve before execute.</b> A deployment can only execute from Approved. A deployment cannot be cancelled once it is executing. A failed item cannot be retried from this console; create a new deployment containing that endpoint and patch instead. There is no deployment editing, pause, or delete in the API.</p>
@@ -348,7 +348,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
       <section class="pw-panel">
         <div class="pw-panel-head"><div><h3 id="appPkgHeading">Approved Packages (0)</h3><p>Packages are created by hand. The package name must pass the strict charset the agent accepts: letters, digits, dot, plus, colon, tilde, underscore, hyphen, no leading dash, no spaces or shell characters.</p></div></div>
         <div class="table-wrap"><table class="pw-table" aria-label="Approved application packages">
-          <thead><tr><th>Name</th><th>Package</th><th>Version</th><th>OS</th><th>Created</th></tr></thead>
+          <thead><tr><th scope="col">Name</th><th scope="col">Package</th><th scope="col">Version</th><th scope="col">OS</th><th scope="col">Created</th></tr></thead>
           <tbody id="appPkgBody"><tr><td colspan="5">Loading…</td></tr></tbody>
         </table></div>
         <form id="appPkgForm" class="pw-form" style="margin-top:14px">
@@ -367,7 +367,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
           <div class="pw-tools"><span class="jobs-count" id="appDepCount">Showing 0 of 0 deployments</span></div>
         </div>
         <div class="table-wrap"><table class="pw-table" aria-label="Application deployments">
-          <thead><tr><th>Deployment</th><th>Status</th><th>Verification</th><th>Created</th><th>Scheduled</th><th>Actions</th></tr></thead>
+          <thead><tr><th scope="col">Deployment</th><th scope="col">Status</th><th scope="col">Verification</th><th scope="col">Created</th><th scope="col">Scheduled</th><th scope="col">Actions</th></tr></thead>
           <tbody id="appDepBody"><tr><td colspan="6">Loading…</td></tr></tbody>
         </table></div>
         <form id="appDepForm" class="pw-form" style="margin-top:14px">
@@ -396,7 +396,7 @@ html[data-theme="dark"] .null-shell a.null-side-item.active{color:#1d2b20}
           <div class="pw-tools"><span class="jobs-count" id="policyDraftCount">0 drafts in this browser</span></div>
         </div>
         <div class="table-wrap"><table class="pw-table" aria-label="Draft patch policies">
-          <thead><tr><th>Name</th><th>Group</th><th>Schedule</th><th>Window</th><th>Created</th></tr></thead>
+          <thead><tr><th scope="col">Name</th><th scope="col">Group</th><th scope="col">Schedule</th><th scope="col">Window</th><th scope="col">Created</th></tr></thead>
           <tbody id="policyDraftBody"><tr><td colspan="5">No draft policies in this browser.</td></tr></tbody>
         </table></div>
       </section>

@@ -230,7 +230,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   @media(max-width:700px){.charts{grid-template-columns:1fr}}
   .card{background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);overflow:hidden}
   .card-head{padding:16px 18px 8px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .card-head h3{font-family:var(--sans);margin:0;font-size:19px;font-weight:700}
+  .card-head h2,.card-head h3{font-family:var(--sans);margin:0;font-size:19px;font-weight:700}
   .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);font-weight:600}
   .legend i{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:6px}
   .chart-body{padding:6px 12px 12px}
@@ -431,7 +431,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         <h1 class="title">Requests</h1>
         <p class="subtitle">Manage and track service requests across the organization.</p>
         <div class="head-meta">
-          <span class="pill"><span class="live"></span> <span id="reqCountPill">0</span> service requests you can see</span>
+          <span class="pill"><span class="live" id="reqModeDot" aria-hidden="true" style="background:var(--muted,#8a8a8a)"></span> <span id="reqCountPill">…</span> service requests you can see</span>
           <span class="pill">NULL ITSM &middot; V1.0</span>
         </div>
       </section>
@@ -463,7 +463,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
       <!-- Charts + Quick Actions, as on the board -->
       <div class="charts">
         <section class="card" aria-label="Request volume">
-          <div class="card-head"><h3>Request Volume</h3>
+          <div class="card-head"><h2>Request Volume</h2>
             <span class="legend"><span><i style="background:#4a7256"></i>Submitted</span><span><i style="background:#97ba9c"></i>Completed</span></span>
           </div>
           <div class="chart-body"><div class="chart-empty">No request volume yet &mdash; a chart appears here once requests are recorded.</div></div>
@@ -506,7 +506,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
         </div>
         <div class="table-wrap">
         <table aria-label="My requests">
-          <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Status</th><th>Submitted</th><th>Last Update</th></tr></thead>
+          <thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Last Update</th></tr></thead>
           <tbody id="reqBody">
             <tr class="empty-row" id="noRows"><td colspan="6">No requests yet &mdash; create a request from the Service Catalog to see it here.</td></tr>
           </tbody>
@@ -661,6 +661,7 @@ html[data-theme="dark"] .null-mention-chip { background: var(--purple-soft); bor
     window.NULLTickets.listAllTickets({request_type: "service_request"}).then(function(res){
       if(seq !== requestsSeq) return;
       markStale('reqBody', false);
+      var dot=document.getElementById('reqModeDot'); if(dot) dot.style.background='var(--green)';
       var rows = res.tickets || [];
       if(dn){
         dn.textContent = res.truncated

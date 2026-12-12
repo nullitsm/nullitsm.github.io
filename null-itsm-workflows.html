@@ -199,12 +199,12 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   <div class="kpi-grid" id="kpiGrid"></div>
 
   <div class="tabs" role="tablist" aria-label="Workflow sections">
-    <button type="button" class="tab active" data-tab="workflows" role="tab" aria-selected="true">Workflows</button>
-    <button type="button" class="tab" data-tab="rules" role="tab" aria-selected="false">Automation rules</button>
-    <button type="button" class="tab" data-tab="history" role="tab" aria-selected="false">Execution history</button>
+    <button type="button" class="tab active" data-tab="workflows" role="tab" id="null-tab-workflows" aria-selected="true" aria-controls="panel-workflows">Workflows</button>
+    <button type="button" class="tab" data-tab="rules" role="tab" id="null-tab-rules" aria-selected="false" aria-controls="panel-rules">Automation rules</button>
+    <button type="button" class="tab" data-tab="history" role="tab" id="null-tab-history" aria-selected="false" aria-controls="panel-history">Execution history</button>
   </div>
 
-  <section class="panel" id="panel-workflows">
+  <section class="panel" id="panel-workflows" role="tabpanel" aria-labelledby="null-tab-workflows">
     <header>
       <div>
         <p class="eyebrow">Manual workflow definitions</p>
@@ -234,7 +234,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     </div>
   </section>
 
-  <section class="panel" id="panel-rules" hidden>
+  <section class="panel" id="panel-rules" hidden role="tabpanel" aria-labelledby="null-tab-rules">
     <header>
       <div>
         <p class="eyebrow">Ticket event automation</p>
@@ -277,7 +277,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
     </div>
   </section>
 
-  <section class="panel" id="panel-history" hidden>
+  <section class="panel" id="panel-history" hidden role="tabpanel" aria-labelledby="null-tab-history">
     <header>
       <div>
         <p class="eyebrow">Automation run records</p>
@@ -497,7 +497,7 @@ html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-purple{color:#
   function emptyRow(text) { return '<div class="empty">' + esc(text) + "</div>"; }
   function tableHtml(headers, rowsHtml) {
     return '<table class="itsm"><thead><tr>' +
-      headers.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+      headers.map(function (h) { return "<th scope='col'>" + esc(h) + "</th>"; }).join("") +
       "</tr></thead><tbody>" + rowsHtml + "</tbody></table>";
   }
   function people() {
